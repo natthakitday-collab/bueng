@@ -113,13 +113,13 @@ const crabRun = jar => {
 
 /* ---------- กดโดนของชิ้นไหน ---------- */
 // ฉากอยู่หลังเนื้อหา จึงดูจากตำแหน่งที่กด ไม่ใช่จากสิ่งที่ถูกกด และไม่แย่งปุ่มหรือกล่องที่อยู่ทับ
-const TOYS = { book: flipBook, jar: crabRun, lamp: flickLamp }, TOY_NAMES = { book: 'หนังสือก้นบึง เปิดหน้าถัดไป', jar: 'ไหก้นบึง กดดูว่ามีอะไร', lamp: 'โคมไฟก้นบึง' };
+const TOYS = { book: flipBook, jar: crabRun, lamp: flickLamp, fish: svg => wakeFish(svg.closest('.dozer')) }, TOY_NAMES = { book: 'หนังสือก้นบึง เปิดหน้าถัดไป', jar: 'ไหก้นบึง กดดูว่ามีอะไร', lamp: 'โคมไฟก้นบึง' };
 const pageBox = document.querySelector('main');
 const toyAt = e => {
   const key = e.target.closest?.('.toykey');
-  if (key) return document.querySelector(`#under .find svg.${key.dataset.toy}`);
+  if (key) return document.querySelector(key.dataset.bed ? `#under .d${key.dataset.bed} svg.fish` : `#under .find svg.${key.dataset.toy}`);
   if (!e.target.closest || !(pageBox.contains(e.target) || e.target.contains(pageBox)) || document.querySelector('dialog[open]') || e.target.closest('button,a,input,select,textarea,label,summary,article,#cal,.set,.round,.task,.under .goal,.under .quad>div')) return;
-  return [...document.querySelectorAll('.sea svg.book,.sea svg.jar,.sea svg.lamp')].find(s => { const r = s.getBoundingClientRect(); return r.width && e.clientX > r.x - 4 && e.clientX < r.right + 4 && e.clientY > r.y - 4 && e.clientY < r.bottom + 4; });
+  return [...document.querySelectorAll('.sea .dozer:not([data-off]) svg.fish,.sea svg.book,.sea svg.jar,.sea svg.lamp')].find(s => { const r = s.getBoundingClientRect(); return r.width && e.clientX > r.x - 4 && e.clientX < r.right + 4 && e.clientY > r.y - 4 && e.clientY < r.bottom + 4; });
 };
 addEventListener('click', e => { const toy = toyAt(e); if (toy) TOYS[toy.classList[0]](toy); });
 let lit = null, litAt = 0;
@@ -141,4 +141,10 @@ const toyKeys = host => { // หน้าหลักมีปุ่มใสท
     if (n === 'lamp') key.setAttribute('aria-pressed', lampOn());
     layer.append(key);
   }
+  for (const [i, bed] of host.querySelectorAll('.dozer').entries()) { // ปลาที่หลับอยู่
+    const key = document.createElement('button');
+    key.type = 'button'; key.className = `d${i} toykey`; key.dataset.bed = i; key.style.cssText = `${bed.style.cssText};width:${bed.dataset.w}px;height:56px`;
+    layer.append(key);
+  }
+  nameBeds();
 };

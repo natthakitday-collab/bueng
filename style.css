@@ -77,7 +77,7 @@ nav a:has(~a:hover){transform:translateY(-6px)}nav a:hover~a{transform:translate
 .navsea .sky{left:0;top:0;width:200px;height:92px;fill:var(--ink)}.sea.navsea .wave{top:78px;width:800px}.navsea .wave path:first-child{fill:#1a4851}
 .navsea .boat2{left:-3px;top:20px}.rock{animation:rock 5s ease-in-out infinite alternate;transform-origin:32px 60px}@keyframes rock{from{transform:rotate(-2deg)}to{transform:translateY(1.500px) rotate(2deg)}}.halo{opacity:.18;animation:tw 3s ease-in-out infinite alternate}
 .navsea .weed{left:auto}.sea.navsea .mud.front{height:58px}
-.tackle,.nibbler,.bob{position:absolute;left:0;top:0;pointer-events:none}.tackle{height:100%;overflow:visible}.nibbler{transform-origin:25px 11.500px}.bob{display:none}
+.tackle,.nibbler,.bob{position:absolute;left:0;top:0;pointer-events:none}.tackle{height:100%;overflow:visible}.bob{display:none}
 .pole{fill:none;stroke:#d9b56a;stroke-width:2.600;stroke-linecap:round}.string{fill:none;stroke:#f1ebdc;stroke-width:1.100;opacity:.8}.cork,.dip{transition:opacity .25s}
 @media(hover:hover) and (min-width:601px) and (min-height:560px){nav{padding-top:118px}}
 @media(max-height:559px),(max-width:600px),(hover:none){.navsea,.tackle,.nibbler{display:none}}
@@ -162,8 +162,8 @@ main:has(#page-pond:not([hidden])){padding-bottom:0}html:has(#page-pond:not([hid
 .swim[data-n=scholar]{animation:hover var(--sec) ease-in-out infinite alternate}@keyframes hover{to{transform:translateY(-9px)}}
 .sea .tail{animation:tail .9s ease-in-out infinite alternate}@keyframes tail{from{transform:scaleX(1)}to{transform:scaleX(.72) skewY(5deg)}}
 .sea .fin{animation:fin 1.6s ease-in-out infinite alternate}@keyframes fin{to{transform:rotate(16deg)}}
-.stream{width:20px;height:0}.stream i,.pop{position:absolute;width:var(--s);height:var(--s);border-radius:50%;border:1.3px solid #c5e8e2;background:#c5e8e222}.stream i{animation:rise 9s linear infinite}
-@keyframes rise{0%{transform:translateY(0) scale(.5);opacity:0}12%{opacity:.8}80%{opacity:.6}100%{transform:translate(14px,-300px);opacity:0}}
+.stream{width:20px;height:0}.stream i,.pop{position:absolute;width:var(--s);height:var(--s);border-radius:50%;border:1.3px solid #c5e8e2;background:#c5e8e222}.stream i{animation:bubble 9s linear infinite}
+@keyframes bubble{0%{transform:translateY(0) scale(.5);opacity:0}12%{opacity:.8}80%{opacity:.6}100%{transform:translate(14px,-300px);opacity:0}}
 .sea .mud{left:0;bottom:0;width:100%;height:230px;fill:#081a1e}.sea .mud.back{height:300px;fill:#0d2a30}.sea .mud.front{bottom:-4px;height:154px;fill:#040c0f}
 .sea .weed{bottom:0;transform-origin:50% 100%;animation:sway 6s ease-in-out infinite alternate}@keyframes sway{from{transform:skewX(-5deg)}to{transform:skewX(6deg)}}
 .f0{rotate:-5deg}.f3{rotate:7deg}.f4{rotate:-3deg}.f2{rotate:4deg}
@@ -560,10 +560,11 @@ progress{width:100%;height:10px;accent-color:var(--ok)}
 /* ของที่กดเล่นได้ก้นบึง (toys.js) และปลาหลับตอนกลางคืน (deep.js) */
 .toykeys{position:absolute;inset:0;overflow:hidden;pointer-events:none}.toykey,.toykey:hover{pointer-events:auto;position:absolute;min-height:0;padding:0;border:0;border-radius:18px;background:none}.toykey:active{transform:none}.lit{filter:brightness(1.14)}.ontoy body{cursor:pointer}
 .jarplay{will-change:transform;position:absolute;left:0;top:0;overflow:visible}.glass,.flame{transition:fill .3s}.lampoff .glass{fill:#2c4247}.lampoff .flame{fill:#3d575c}.lampoff .shine{opacity:0;animation:none}
-.bright .dozer,:root:not(.bright) .roost{display:none}.dozer{will-change:transform;animation:settle 2.600s var(--out) backwards}@keyframes settle{from{opacity:0;transform:translateY(-110px)}}
+.dozer{will-change:transform;animation:settle 2.600s var(--out) backwards}@keyframes settle{from{opacity:0;transform:translateY(-110px)}}
 @media(max-width:600px){.under .dozer{zoom:.8}.under .d0{left:20%!important;bottom:20px!important}.under .d1{left:67%!important;bottom:32px!important}.under .d2{display:none}}
 .dozer .fish{transform-origin:50% 100%;animation:doze 3.400s ease-in-out infinite alternate}@keyframes doze{to{transform:scale(1.015,1.060)}}.sea .dozer .tail{animation-duration:4.200s}.sea .dozer .fin{animation-duration:5s}
 .zz{position:absolute;bottom:78%;fill:none;stroke:#cfe9e4;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}.zz path{opacity:0;animation:zz 4.800s linear infinite}.still .zz path:first-child{opacity:.8}@keyframes zz{0%{opacity:0;transform:scale(.6)}20%{opacity:.85}75%{opacity:.6}100%{opacity:0;transform:translate(14px,-34px) scale(1.150)}}
+.gasp{position:absolute;bottom:92%;font:600 26px/1 var(--head);color:var(--gold)}.bright .gasp{color:var(--accent)}.dozer .fleeing{animation:none}.sea .dozer .fleeing .tail{animation-duration:.18s}.sea .dozer .fleeing .fin{animation-duration:.3s}.bright .zz{stroke:#fff}
 /* ไฟรอบเมาส์ตอนกลางคืน (glow.js) */
 #glow{position:fixed;inset:0 auto auto 0;width:220px;height:220px;margin:-110px 0 0 -110px;padding:0;border:0;overflow:visible;background:none;pointer-events:none;opacity:0;transition:opacity .4s;view-transition-name:glow}#glow.on{opacity:1}.bright #glow{display:none}
 #glow::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,#fff3cf66,#ffe7ac4d 14%,#ffd98a33 40%,#ffd98a12 72%,#ffd98a00);animation:glimmer 2.800s ease-in-out infinite alternate}@keyframes glimmer{from{opacity:.82;transform:scale(.96)}}

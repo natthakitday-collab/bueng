@@ -27,18 +27,19 @@ FINDS.trap = [230, 92, '<path d="M8 46C40 6 120 2 176 24L222 8C214 34 214 58 222
 const weed = (x, h, c, d, slim) => `<svg class="weed" viewBox="0 0 60 200" preserveAspectRatio="none" style="left:${x}%;height:${h}px;width:${h * .3}px;animation-delay:-${d}s"><path fill="${c}" d="${slim ? 'M12 200C4 140 20 100 10 40 26 96 20 150 24 200ZM34 200C30 150 46 120 40 70 56 120 48 160 46 200Z' : 'M24 200C10 170 18 150 8 128 24 136 24 112 14 92 32 100 32 74 24 50 40 66 40 34 40 6 54 40 40 66 54 88 40 92 44 116 56 128 42 134 44 170 38 200Z'}"/></svg>`;
 
 const pic = (n, [w, h, body], width) => `<svg class="${n}" viewBox="0 0 ${w} ${h}" width="${width}" height="${(width * h / w).toFixed(1)}">${body}</svg>`;
-const swimmer = ([n, x, y, w, far, sec, left], late, more = '') => `<div class="swim${more}" data-n="${n}" style="left:${x}%;top:${y}%;--far:${far * 100}vw;--sec:${sec}s;animation-delay:-${late}s"><div class="dart"${left ? ' style="scale:-1 1"' : ''}>${pic('fish', ART[n], w)}</div></div>`;
-// ปลาหลับก้นบึง เห็นเฉพาะตอนฟ้ามืด: [ชื่อ, ซ้าย %, สูงจากก้น px, กว้าง px, เอียงกี่องศา, หันซ้าย]   ตัวเดียวกันนี้กลางวันว่ายอยู่ข้างบน (ใส่ ' roost' ใน swimmer)
-const shutEye = body => body.replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="#081317"\/><circle[^>]*\/>/, (m, x, y, r) => `<path d="M${x - r * 1.4} ${y}q${r * 1.4} ${r * 1.7} ${r * 2.8} 0" fill="none" stroke="#081317" stroke-width="1.800" stroke-linecap="round"/>`);
-const sleeper = ([n, x, y, w, lean, left], i = 0) => { const [vw, vh, body] = ART[n]; return `<div class="dozer d${i}" style="left:${x}%;bottom:${y}px"><div style="rotate:${lean}deg${left ? ';scale:-1 1' : ''}">${pic('fish', [vw, vh, shutEye(body)], w)}</div><svg class="zz" viewBox="0 0 30 46" width="30" height="46" style="${left ? 'left' : 'right'}:${Math.round(w * .02)}px">${[0, 1, 2].map(k => `<path d="M2 36h7l-7 8h7" style="animation-delay:${k * 1.6 - i * .9}s"/>`).join('')}</svg></div>`; };
+// ปลาที่เปลี่ยนชนิดตามเวลา (ชื่อขึ้นต้นด้วยเลข = ขนาดเทียบกับปกติ) fish.js เป็นคนใส่ตัวให้
+const swimmer = ([n, x, y, w, far, sec, left], late) => `<div class="swim" ${typeof n === 'number' ? `data-w="${n}"` : `data-n="${n}"`} style="left:${x}%;top:${y}%;--far:${far * 100}vw;--sec:${sec}s;animation-delay:-${late}s"><div class="dart"${left ? ' style="scale:-1 1"' : ''}>${typeof n === 'number' ? '' : pic('fish', ART[n], w)}</div></div>`;
+// ที่นอนก้นบึง: [ซ้าย %, สูงจากก้น px, กว้างได้กี่ px, เอียงกี่องศา, หันซ้าย]   ใครนอนอยู่บ้าง fish.js เป็นคนเลือก
+const shutEye = body => body.replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="#081317"\/><circle[^>]*\/>/g, (m, x, y, r) => `<path d="M${x - r * 1.4} ${y}q${r * 1.4} ${r * 1.7} ${r * 2.8} 0" fill="none" stroke="#081317" stroke-width="1.800" stroke-linecap="round"/>`);
+const bunk = ([x, y, w, lean, left], i = 0) => `<div class="dozer d${i}" data-i="${i}" data-w="${w}" data-lean="${lean}"${left ? ' data-left="1"' : ''} style="left:${x}%;bottom:${y}px"></div>`;
 const findOf = ([n, x, y, w, wide], i) => `<div class="find f${i}${wide ? ' wide' : ''}" style="left:${x}%;bottom:${y}px">${n === 'lamp' ? '<i class="shine"></i>' : ''}${pic(n, FINDS[n], w)}</div>`;
 const streamOf = ([x, y], i) => `<div class="stream" style="left:${x}%;bottom:${y}%">${[0, 1, 2, 3].map(k => `<i style="--s:${5 + (k * 5 + i * 3) % 9}px;left:${(k * 7) % 16}px;animation-delay:-${(k * 2.3 + i * 1.1).toFixed(1)}s"></i>`).join('')}</div>`;
 const underPond = host => {
   const rnd = seeded(77), pick = (a, b) => a + (b - a) * rnd();
   const swims = [
-    ['minnow', 26, 3, 120, .24, 34], ['red', 58, 6, 118, .32, 46], ['minnow', 72, 15, 96, .2, 41, 1], ['turtle', 8, 24, 118, .1, 58], ['gold', 40, 34, 128, .42, 52, 1], ['betta', 91, 30, 92, .05, 30, 1],
-    ['red', 46, 49, 104, .44, 60], ['shrimp', 4, 52, 70, .03, 26], ['minnow', 88, 56, 110, .1, 38, 1], ['gold', 90, 68, 92, .1, 47, 1], ['catfish', 34, 74, 168, .3, 66],
-  ].map((f, i) => swimmer(f, (rnd() * f[5]).toFixed(1), i > 8 || i === 6 ? ' roost' : '')).join('');
+    [1.05, 26, 3, 0, .24, 34], [1, 58, 6, 0, .32, 46], [.84, 72, 15, 0, .2, 41, 1], ['turtle', 8, 24, 118, .1, 58], [1.1, 40, 34, 0, .42, 52, 1], [.92, 91, 30, 0, .05, 30, 1],
+    [.9, 46, 49, 0, .44, 60], ['shrimp', 4, 52, 70, .03, 26], [.95, 88, 56, 0, .1, 38, 1], [.8, 90, 68, 0, .1, 47, 1], [1, 34, 74, 0, .3, 66],
+  ].map(f => swimmer(f, (rnd() * f[5]).toFixed(1))).join('');
   const finds = [['boat', 5, 74, 300, 1], ['root', 60, 20, 210], ['jar', 80, 78, 142], ['lamp', 44, 74, 54], ['book', 50.5, 62, 122], ['snail', 33, 50, 42], ['snail', 87, 174, 34]].map(findOf).join('');
   const dots = Array.from({ length: 46 }, (_, i) => `<circle class="${i % 3 ? '' : 'speck'}" style="animation-delay:-${i * .7}s" cx="${pick(0, 100).toFixed(1)}%" cy="${(6 + 92 * rnd() ** .7).toFixed(1)}%" r="${pick(.8, 2.1).toFixed(1)}"/>`).join('');
   const streams = [[12, 22], [31, 60], [84, 20], [66, 48], [95, 70]].map(streamOf).join('');
@@ -46,14 +47,15 @@ const underPond = host => {
   host.insertAdjacentHTML('afterbegin', `<div class="sea" aria-hidden="true">
     <svg class="wave" viewBox="0 0 1600 26" preserveAspectRatio="none"><path d="M0 14${'q100-13 200 0t200 0'.repeat(4)}V26H0Z"/><path class="crest" d="M0 14${'q100-13 200 0t200 0'.repeat(4)}"/></svg>
     ${[8, 24, 43, 62, 82].map((x, i) => `<i class="ray" style="left:${x}%;width:${[90, 150, 70, 170, 100][i]}px;animation-delay:-${i * 2.4}s"></i>`).join('')}
-    ${stems}<svg class="dots">${dots}</svg>${swims}${streams}
+    ${PELT}${stems}<svg class="dots">${dots}</svg>${swims}${streams}
     <svg class="mud back" viewBox="0 0 1000 200" preserveAspectRatio="none"><path d="M0 70C120 20 220 60 330 84 450 108 540 40 660 52 780 64 860 20 1000 60V200H0Z"/></svg>
     ${[[2, 190, '#17463f', 1], [17, 230, '#1b5047', 3, 1], [38, 170, '#17463f', 5], [57, 250, '#1b5047', 2, 1], [75, 200, '#17463f', 4], [93, 260, '#1b5047', 6]].map(w => weed(...w)).join('')}
     <svg class="mud" viewBox="0 0 1000 200" preserveAspectRatio="none"><path d="M0 96C90 70 200 84 320 108 430 128 520 92 640 100 770 108 860 74 1000 92V200H0Z"/></svg>${finds}
     <div class="swim" data-n="scholar" style="left:59%;bottom:104px;--far:.6vw;--sec:9s"><div class="dart" style="scale:-1 1">${pic('fish', ART.scholar, 92)}</div></div>
     ${[[-1, 130, '#0e3630', 2], [25, 104, '#0f3b34', 4, 1], [71, 120, '#0e3630', 1, 1], [97, 150, '#0f3b34', 5]].map(w => weed(...w)).join('')}
-    ${[['catfish', 13, 24, 172, 4], ['red', 76, 26, 112, 9, 1], ['gold', 91.5, 40, 104, -8, 1]].map(sleeper).join('')}
+    ${[[13, 24, 172, 4], [74, 26, 128, 7, 1], [90.5, 40, 112, -6, 1]].map(bunk).join('')}
     <svg class="mud front" viewBox="0 0 1000 200" preserveAspectRatio="none"><path d="M0 150C140 120 240 168 390 158 540 148 640 176 780 160 880 148 940 130 1000 140V200H0Z"/></svg></div>`);
+  stock(host.querySelector('.sea'));
   lively(host, host.querySelector('.sea'), '.quad>div,.goal,.round');
 };
 // ปลาว่ายหนีเมื่อเมาส์หรือนิ้วเข้าใกล้ แตะน้ำแล้วมีฟองลอยขึ้น   skip: แตะตรงไหนที่ไม่นับว่าแตะน้ำ

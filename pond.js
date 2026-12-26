@@ -18,14 +18,14 @@ const Pond = (host, { moving, sky, solo } = {}) => {
   const id = 'pond' + ++ponds, rnd = seeded(4242), HORIZON = 332;
   const stars = Array.from({ length: 74 }, (_, i) => `<circle cx="${rnd() * 1500 - 150 | 0}" cy="${rnd() * 620 - 350 | 0}" r="${(.7 + rnd() * 1.3).toFixed(1)}" ${i % 4 ? '' : `class="star" style="animation-delay:-${i / 5}s"`}/>`).join('');
   const glints = Array.from({ length: 11 }, (_, i) => `<ellipse class="glint" style="animation-delay:-${i * 1.3}s" cx="${[0, 6, -8, 4][i % 4]}" cy="${344 + i * i * 1.7 + i * 5}" rx="${26 + i * 5}" ry="${1.4 + i * .22}"/>`).join('');
-  const palm = (x, y, s) => `<g transform="translate(${x} ${y})scale(${s})"><path d="M-3 0C-2-40 4-70 10-96l5 1C10-68 5-38 5 0Z"/>${[-160, -128, -95, -58, -24, 8].map(a => `<path transform="translate(12-96)rotate(${a})" d="M0 0C18-15 40-14 58 6 38-2 18 0 0 4Z"/>`).join('')}</g>`;
+  const palm = (x, y, s) => `<g transform="translate(${x} ${y})scale(${s})"><g class="palm" style="animation-delay:-${Math.abs(x) % 7 / 3}s"><path d="M-3 0C-2-40 4-70 10-96l5 1C10-68 5-38 5 0Z"/>${[-160, -128, -95, -58, -24, 8].map(a => `<path transform="translate(12-96)rotate(${a})" d="M0 0C18-15 40-14 58 6 38-2 18 0 0 4Z"/>`).join('')}</g></g>`;
   host.insertAdjacentHTML('afterbegin', `<svg class="pond" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="${id}s" x2="0" y2="1"><stop stop-color="#081317"/><stop offset="1" stop-color="#2a5a60"/></linearGradient>
     <linearGradient id="${id}w" x2="0" y2="1"><stop stop-color="#24525a"/><stop offset="1" stop-color="#0c1b20"/></linearGradient>
     <radialGradient id="${id}g"><stop stop-color="#f6e6b4" stop-opacity=".34"/><stop offset="1" stop-color="#f6e6b4" stop-opacity="0"/></radialGradient></defs>
     <rect x="-900" y="-1400" width="3000" height="1440" fill="#081317"/><rect x="-900" width="3000" height="336" fill="url(#${id}s)"/><g fill="#f1ebdc">${stars}</g>
     <g class="moon"${moving ? ' opacity=".26"' : ''}><circle r="40" fill="#0f262c"/>${Sky.luna(40)}${SUN}</g>
-    <g class="clouds">${CLOUDS}</g>
+    <g class="clouds">${CLOUDS}</g>${RAINBOW}
     <path d="M-900 290L0 300C120 262 210 280 330 296 470 250 560 268 680 292 800 262 930 246 1040 280 1110 268 1160 274 1200 284L2100 292V336H-900Z" fill="#1d474e"/>
     <g fill="#0f2c32"><path d="M-900 306L0 312C90 296 180 306 260 318 420 326 560 318 700 322 860 316 1000 304 1200 310L2100 306V336H-900Z"/>${palm(300, 326, .9)}${palm(338, 328, .65)}${palm(1010, 322, 1)}${palm(960, 326, .7)}${palm(-60, 318, .9)}${palm(1290, 318, .85)}
     <path d="M400 298 446 268 492 298 484 300V326H480V318H412V326H408V300Z"/></g>
@@ -34,7 +34,7 @@ const Pond = (host, { moving, sky, solo } = {}) => {
     <g class="moon low" fill="#f6e6b4" opacity=".5">${glints}</g>
     <g class="loose"></g><g class="rings" fill="none" stroke="#cfe3dd"></g><g class="flowers"></g>
     <g fill="#f6e6b4">${[[520, 400], [640, 380], [760, 410], [880, 372], [450, 430]].map(([x, y], i) => `<circle class="fly" style="animation-delay:-${i * 2.1}s" cx="${x}" cy="${y}" r="2.6"/>`).join('')}</g>
-    <g fill="#071115"><path class="reed" d="M0 0V-170C16-120 20-80 22 0ZM30 0C34-80 52-130 74-160 62-100 56-50 52 0ZM60 0C72-50 96-80 124-94 100-60 88-30 82 0Z"/><path class="reed" d="M0 0V-190C-20-130-24-70-26 0ZM-36 0C-40-70-60-120-88-148-70-90-64-40-60 0Z"/></g></svg>`);
+    <g fill="#071115"><path class="reed" d="M0 0V-170C16-120 20-80 22 0ZM30 0C34-80 52-130 74-160 62-100 56-50 52 0ZM60 0C72-50 96-80 124-94 100-60 88-30 82 0Z"/><path class="reed" d="M0 0V-190C-20-130-24-70-26 0ZM-36 0C-40-70-60-120-88-148-70-90-64-40-60 0Z"/></g></svg>${RAIN}`);
   const svg = host.querySelector('.pond'), find = q => svg.querySelector(q), flowers = find('.flowers'), rings = find('.rings'), water = find('.water'), loose = find('.loose'), reeds = svg.querySelectorAll('.reed'), [moon, low] = svg.querySelectorAll('.moon');
   let box = null, list = [], sig = '', at = new Map(), shine = .5;
 
@@ -73,6 +73,7 @@ const Pond = (host, { moving, sky, solo } = {}) => {
   const moonAt = () => {
     const small = box.w < 700, x = moving ? box.x + box.w * (.3 + .4 * shine) : box.x + box.w * (small ? .8 : .73), y = moving ? HORIZON - 97 - 150 * Math.sin(Math.PI * shine) : small ? HORIZON - 66 : 176;
     moon.style.transform = `translate(${x}px,${y}px) scale(${moving ? 2.4 : small ? .62 : 1.1})`; low.style.transform = `translate(${x}px,0)`;
+    svg.style.setProperty('--bow', `translate(${(x > 600 ? box.x + box.w * .34 : box.x + box.w * .66).toFixed(0)}px,${HORIZON}px) scale(${Math.min(1.5, box.w / 1000).toFixed(2)})`); // รุ้งอยู่ตรงข้ามดวงอาทิตย์
   };
   const fit = () => {
     const W = host.clientWidth, H = host.clientHeight;

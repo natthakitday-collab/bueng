@@ -18,7 +18,7 @@ navBox.insertAdjacentHTML('beforeend', `<svg class="tackle" width="200" height="
   <g class="cork"><path d="M0-12V-7" stroke="#f1ebdc" stroke-width="1.500"/><path d="M-4.500 0A4.500 6.500 0 0 1 4.500 0Z" fill="#e0523f"/><path d="M-4.500 0A4.500 6.500 0 0 0 4.500 0Z" fill="#f1ebdc"/></g>
   <g class="hook"><path d="M0-15V1a5.500 5.500 0 0 1-11 0V-3M-11-3l-3 4" fill="none" stroke="#081317" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M0-15V1a5.500 5.500 0 0 1-11 0V-3M-11-3l-3 4" fill="none" stroke="#f1ebdc" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/><circle cy="-16" r="2.200" fill="none" stroke="#f1ebdc" stroke-width="1.600"/><path d="M-5.500 6C-10 11-7 15-3 13-1 10-3 7-5.500 6Z" fill="#ff93a8"/></g>
   <circle class="nudge" r="13" fill="none" stroke="#ff93a8" stroke-width="2" opacity="0"/></svg>
-  <svg class="nibbler" viewBox="0 0 132 60" width="50" height="23" aria-hidden="true">${ART.gold[2]}</svg>
+  <svg class="nibbler" viewBox="0 0 132 60" width="50" height="23" aria-hidden="true"></svg><div class="navrain"><i class="fall mid"></i><i class="fall near"></i></div>
   <i class="bob" aria-hidden="true"><svg viewBox="-12 -20 24 32" width="24" height="32"><path d="M0-18V-10" stroke="#f1ebdc" stroke-width="2" stroke-linecap="round"/><path d="M-7 0A7 10 0 0 1 7 0Z" fill="#e0523f"/><path d="M-7 0A7 10 0 0 0 7 0Z" fill="#f1ebdc"/></svg></i>`);
 const tk = Object.fromEntries(['pole', 'string', 'dip', 'cork', 'hook', 'nudge'].map(k => [k, navBox.querySelector('.' + k)])), nibbler = navBox.querySelector('.nibbler');
 const rig = { on: false, last: 0, turn: UPRIGHT, turnV: 0, y: 40, yV: 0, sway: 0, swayV: 0, aim: 0, item: null, still: true };
@@ -38,6 +38,13 @@ const paintRig = () => {
   return { hx, hy };
 };
 const splash = () => { const r = navBox.getBoundingClientRect(); burst(r.x + 178, r.y + SEA_Y); };
+const bite = { w: 50, h: 23 };
+const newBite = () => { // ปลาที่มากินเบ็ดสุ่มจากชุดที่ตื่นอยู่ตอนนี้
+  const all = [...new Set([...awake().usual, ...awake().wet])], pickFrom = all.filter(n => n !== nibbler.dataset.n), n = pickFrom[Math.random() * pickFrom.length | 0], [w, tall, body] = ART[n], wide = Math.min(62, FISH_WIDE[n] * .43);
+  nibbler.dataset.n = n; nibbler.innerHTML = body; nibbler.setAttribute('viewBox', `0 0 ${w} ${tall}`); nibbler.setAttribute('width', wide.toFixed(1)); nibbler.setAttribute('height', (wide * tall / w).toFixed(1));
+  bite.w = wide; bite.h = wide * tall / w; nibbler.style.transformOrigin = `${bite.w / 2}px ${bite.h / 2}px`;
+};
+newBite(); Sky.onChange(newBite);
 const swimFish = (t, dt, { hx, hy }, open) => {
   const low = navLinks.at(-1).offsetTop + 44, floor = navBox.clientHeight - 74, f = goldfish;
   nibbler.style.display = floor - low > 90 ? '' : 'none';
@@ -47,17 +54,17 @@ const swimFish = (t, dt, { hx, hy }, open) => {
   if (f.state === 'roam' && deep && t > f.cool) f.state = 'chase';
   if (f.state === 'chase' && !deep) f.state = 'roam';
   if (f.state === 'chase') { // ปากปลาอยู่ข้างหน้าตัว
-    const side = hx - 8 > f.x ? 1 : -1, dx = hx - 8 - side * 22 - f.x, dy = hy + 6 - f.y, d = Math.hypot(dx, dy);
+    const side = hx - 8 > f.x ? 1 : -1, dx = hx - 8 - side * (bite.w / 2 - 3) - f.x, dy = hy + 6 - f.y, d = Math.hypot(dx, dy);
     f.vx = side; f.x += dx / (d || 1) * Math.min(d, 120 * dt); f.y += dy / (d || 1) * Math.min(d, 120 * dt);
     if (d < 5) { f.state = 'hooked'; f.since = t; rig.yV += 130; }
   } else if (f.state === 'hooked') {
-    f.x = hx - 7; f.y = hy + 26; f.tilt = -86 + Math.sin(t / 45) * 13; f.vx = 1;
+    f.x = hx - 7; f.y = hy + bite.w / 2 + 1; f.tilt = -86 + Math.sin(t / 45) * 13; f.vx = 1;
     if (hy < SEA_Y + 28 || t - f.since > 2600) { f.state = 'dive'; f.since = t; f.cool = t + 4200; f.tilt = 62; rig.yV -= 60; splash(); }
   } else {
-    if (f.state === 'dive') { f.y += 150 * dt; f.x -= 26 * dt; f.tilt *= 1 - dt * .8; if (f.y > low + (floor - low) * .55) { f.state = 'roam'; f.tilt = 0; } }
+    if (f.state === 'dive') { f.y += 150 * dt; f.x -= 26 * dt; f.tilt *= 1 - dt * .8; if (f.y > low + (floor - low) * .55) { f.state = 'roam'; f.tilt = 0; newBite(); if (!calm.matches) nibbler.animate([{ opacity: 0 }, {}], 700); } }
     else { f.x += f.vx * 22 * dt; if (f.x > 168) f.vx = -1; if (f.x < 30) f.vx = 1; f.y += (low + (floor - low) * .55 + Math.sin(t / 900) * 14 - f.y) * dt; }
   }
-  nibbler.style.transform = `translate(${f.x - 25}px,${f.y - 12}px)rotate(${f.state === 'roam' || f.state === 'chase' ? 0 : f.tilt}deg)scaleX(${f.vx})`;
+  nibbler.style.transform = `translate(${(f.x - bite.w / 2).toFixed(1)}px,${(f.y - bite.h / 2).toFixed(1)}px)rotate(${f.state === 'roam' || f.state === 'chase' ? 0 : f.tilt}deg)scaleX(${f.vx})`;
 };
 const fish_ = t => { // วาดเฉพาะตอนเมนูกาง หรือยังไม่นิ่ง
   const open = isOpen(), dt = Math.min(.032, (t - rig.last) / 1000 || .016), reel = goldfish.state === 'hooked';
@@ -82,7 +89,7 @@ const aimAt = (a, y) => {
   wakeRig();
 };
 navBox.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; rig.swayV += Math.max(-60, Math.min(60, e.movementX * -3)); aimAt(e.target.closest('a'), e.clientY - navBox.getBoundingClientRect().y); });
-navBox.addEventListener('pointerleave', wakeRig);
+navBox.addEventListener('pointerleave', wakeRig); navBox.addEventListener('pointerenter', () => { if (goldfish.state === 'roam') newBite(); });
 navBox.addEventListener('transitionrun', e => { if (e.target === navBox) wakeRig(); }); // เมนูเริ่มกางหรือหุบ ไม่ว่าจากเมาส์หรือคีย์บอร์ด
 navBox.addEventListener('focusin', e => aimAt(e.target.closest('a'), 0)); navBox.addEventListener('focusout', wakeRig);
 navBox.addEventListener('click', e => { if (e.target.closest('a') && roomy.matches && !calm.matches) { rig.yV -= 520; rig.swayV -= 90; splash(); wakeRig(); } }); // กดแล้วสายกระตุกเหมือนปลาฮุบ

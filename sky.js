@@ -1,9 +1,11 @@
-// ฟ้าเหนือบึง: กลางวัน กลางคืน หรือตามเวลาจริง และพระจันทร์ตามข้างขึ้นข้างแรมจริง
+// ฟ้าเหนือบึง: กลางวัน กลางคืน หรือตามเวลาจริง พระจันทร์ตามข้างขึ้นข้างแรมจริง และฝนที่ตกเองทุก 2 ชั่วโมง (ภาพฝนอยู่ใน weather.js)
 // โหลดใน <head> ก่อนวาดหน้า หน้าเว็บจะได้ไม่กะพริบเปลี่ยนสี   สีของกลางวันอยู่ใน day.css
 const Sky = (() => {
   const KEY = 'bueng-sky', DAY = 864e5, root = document.documentElement, rad = Math.PI / 180, sin = d => Math.sin(d * rad), cos = d => Math.cos(d * rad), changed = [];
-  const mode = () => { try { const m = localStorage.getItem(KEY); return ['day', 'night'].includes(m) ? m : 'real'; } catch { return trial ?? 'real'; } };
-  let trial = null, face = '';
+  const mode = () => { try { const m = localStorage.getItem(KEY); return MODES.includes(m) ? m : 'real'; } catch { return trial ?? 'real'; } };
+  // โหมดที่เลือกฝนเอง: sun ฝนกลางวันมีรุ้ง dusk ฝนกลางคืน storm ฝนกระหน่ำฟ้าผ่า
+  const WET = { dayrain: 'sun', nightrain: 'dusk', storm: 'storm' }, MODES = ['day', 'night', ...Object.keys(WET)], EVERY = 72e5, SHOWER = 9e5; // ฝนตกเองทุก 2 ชั่วโมงตรง ครั้งละ 15 นาที เวลาไทย ทุกเครื่องจึงเห็นพร้อมกัน
+  let trial = null, face = '', wet = null;
 
   // ตะวันขึ้นและตกที่กรุงเทพฯ ของวันนั้น คลาดเคลื่อนไม่เกิน 2 นาที
   const sun = (ms = Date.now()) => {
@@ -42,20 +44,33 @@ const Sky = (() => {
   };
   const luna = r => `<g class="luna" data-r="${r}">${moon(r)}</g>`;
 
-  const now = (ms = Date.now()) => { const m = trial ?? mode(); if (m !== 'real') return { m, day: m === 'day', gold: false }; const s = sun(ms), day = ms > s.rise && ms < s.set; return { m, day, gold: day && Math.min(ms - s.rise, s.set - ms) < 45 * 6e4, s }; };
+  const shower = (ms = Date.now(), day = true) => { // ฝนรอบนี้ หรือ null   กลางคืนราวหนึ่งในสี่เป็นฝนกระหน่ำ
+    const t = ms + 7 * 36e5, n = Math.floor(t / EVERY);
+    return t % EVERY >= SHOWER ? null : day ? 'sun' : (n * 7 + Math.floor(n / 12) * 5) % 4 ? 'dusk' : 'storm';
+  };
+  const nextShower = (ms = Date.now()) => (Math.floor((ms + 7 * 36e5) / EVERY) + 1) * EVERY - 7 * 36e5;
+  const now = (ms = Date.now()) => {
+    const m = trial ?? mode();
+    if (WET[m]) return { m, day: m === 'dayrain', gold: false, rain: WET[m] };
+    if (m !== 'real') return { m, day: m === 'day', gold: false, rain: shower(ms, m === 'day') };
+    const s = sun(ms), day = ms > s.rise && ms < s.set;
+    return { m, day, gold: day && Math.min(ms - s.rise, s.set - ms) < 45 * 6e4, s, rain: shower(ms, day) };
+  };
   const paint = () => { // เรียกบ่อยได้ เปลี่ยนเฉพาะตอนที่ฟ้าเปลี่ยนจริง
-    const { day, gold } = now(), was = root.classList.contains('bright'), shape = Math.round(phase(Date.now()) * 200) + (rahu() ? 'r' : '');
+    const { day, gold, rain } = now(), was = root.classList.contains('bright'), shape = Math.round(phase(Date.now()) * 200) + (rahu() ? 'r' : '');
     root.classList.toggle('bright', day); root.classList.toggle('golden', gold); root.classList.toggle('rahu', !!rahu());
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', day ? '#eef6f3' : '#0c1b20');
     if (shape !== face) { face = shape; for (const g of document.querySelectorAll('.luna')) g.innerHTML = moon(+g.dataset.r); }
-    if (day !== was) for (const f of changed) f(day);
+    const washed = rain !== wet; wet = rain;
+    if (rain) root.dataset.rain = rain; else delete root.dataset.rain;
+    if (day !== was || washed) for (const f of changed) f(day);
   };
   const set = m => { try { m === 'real' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, m); } catch { trial = m; } paint(); };
   paint();
   setInterval(() => { if (!document.hidden) paint(); }, 30e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
   addEventListener('storage', e => { if (e.key === KEY) paint(); }); // เปิดไว้หลายแท็บ เปลี่ยนพร้อมกัน
-  return { mode, set, now, sun, phase, nextPhase, rahu, nextRahu, moon, luna, paint, RAHU, onChange: f => changed.push(f) };
+  return { mode, set, now, shower, nextShower, SHOWER, sun, phase, nextPhase, rahu, nextRahu, moon, luna, paint, RAHU, onChange: f => changed.push(f) };
 })();
 
 // หน้าต่างเลือกโหมดฟ้า เปิดจากปุ่มบนแถบบน
@@ -63,10 +78,16 @@ const openSky = () => {
   const when = (ms, o) => new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', ...o }).format(ms), clock = ms => when(ms, { hour: '2-digit', minute: '2-digit', hour12: false }), date = ms => when(ms, { day: 'numeric', month: 'short', year: 'numeric' });
   const palm = '<path d="M0 0C1-9 3-15 5-20l1.500 .3C3.500-14 2-8 2 0ZM5.500-20C-1-24-7-23-10-18-5-20 0-20 5.500-19ZM5.500-20C1-27-3-29-8-28-3-26 1-24 5.500-19ZM5.500-20C8-27 13-29 17-27 12-26 9-23 5.500-19ZM5.500-20C12-23 18-21 20-16 15-19 10-19 5.500-19Z"/>';
   const half = (day, clip = '') => `<g${clip}><rect width="120" height="76" fill="${day ? '#a9ddea' : '#12303a'}"/><rect y="20" width="120" height="30" fill="${day ? '#fbeecb' : '#2a5a60'}" opacity=".55"/>${day ? '<circle cx="34" cy="21" r="10" fill="#ffd45e"/><path d="M68 18q5-7 11-3 7-3 9 4h-21Z" fill="#fff"/>' : '<g fill="#f1ebdc"><circle cx="66" cy="10" r="1"/><circle cx="104" cy="16" r="1"/><circle cx="76" cy="26" r=".9"/></g><g transform="translate(88 20)"><path d="M0-9A9 9 0 1 1-6 7 9 9 0 0 0 0-9Z" fill="#f6e6b4"/></g>'}<path d="M0 44Q30 34 60 42T120 38V52H0Z" fill="${day ? '#7dbd9b' : '#0f2c32'}"/><g transform="translate(20 46)" fill="${day ? '#3f8a68' : '#081f24'}">${palm}</g><rect y="49" width="120" height="27" fill="${day ? '#5fbcc0' : '#17383f'}"/><path d="M52 62C46 57 47 50 60 45 73 50 74 57 68 62Z" fill="#ff93a8"/><path d="M53 62C52 55 55 50 60 46 65 50 68 55 67 62Z" fill="#ffc3cc"/><ellipse cx="60" cy="63" rx="20" ry="4" fill="${day ? '#3f9a76' : '#2b7061'}"/></g>`;
-  const pics = { day: half(true), night: half(false), real: `<defs><clipPath id="skyA"><path d="M0 0H72L48 76H0Z"/></clipPath><clipPath id="skyB"><path d="M72 0H120V76H48Z"/></clipPath></defs>${half(true, ' clip-path="url(#skyA)"')}${half(false, ' clip-path="url(#skyB)"')}` };
+  const bars = (n, len, c) => `<path d="${Array.from({ length: n }, (_, i) => `M${(i * 37) % 124} ${(i * 23) % 70}l-${len / 5} ${len}`).join('')}" stroke="${c}" stroke-width="1.200" stroke-linecap="round" fill="none"/>`, gloom = (c, o) => `<rect width="120" height="76" fill="${c}" opacity="${o}"/>`;
+  const bow = ['#e4685a', '#f0a04b', '#f3d35c', '#6fbf7f', '#5aa5d8', '#8a74c9'].map((c, i) => `<path d="M${10 + i * 2.2} 46A${46 - i * 2.2} ${40 - i * 2.2} 0 0 1 ${102 - i * 2.2} 46" fill="none" stroke="${c}" stroke-width="2.300"/>`).join('');
+  const heap = c => `<path d="M6 22C2 8 20 2 30 10 38-2 60-2 66 9 78 0 98 4 98 14 112 12 118 24 108 28H14C8 28 6 26 6 22Z" fill="${c}"/>`;
+  const pics = { dayrain: `${half(true)}<g opacity=".75">${bow}</g>${bars(18, 9, '#4f8ea6')}`, nightrain: `${half(false)}${gloom('#04090c', .42)}${heap('#0c1a20')}${bars(24, 11, '#9fc0c4')}`, storm: `${half(false)}${gloom('#020507', .58)}${heap('#0a1418')}<path d="M84 22L72 40H81L70 58 95 34H85L93 22Z" fill="#f6e6b4"/>${bars(40, 17, '#b4d2d4')}`, day: half(true), night: half(false), real: `<defs><clipPath id="skyA"><path d="M0 0H72L48 76H0Z"/></clipPath><clipPath id="skyB"><path d="M72 0H120V76H48Z"/></clipPath></defs>${half(true, ' clip-path="url(#skyA)"')}${half(false, ' clip-path="url(#skyB)"')}` };
   const says = h('p', { class: 'when', role: 'status' }), box = h('fieldset', { class: 'skies' }, h('legend', {}, 'ตอนนี้ให้บึงเป็น')), t = Date.now();
-  box.insertAdjacentHTML('beforeend', [['day', 'กลางวัน'], ['night', 'กลางคืน'], ['real', 'ตามเวลาจริง']].map(([k, name]) => `<label><input type="radio" name="sky" id="sky-${k}" value="${k}"${Sky.mode() === k ? ' checked' : ''}><svg viewBox="0 0 120 76" aria-hidden="true">${pics[k]}</svg><span>${name}</span></label>`).join(''));
-  const tell = () => { const s = Sky.sun(); says.textContent = Sky.mode() === 'real' ? `วันนี้สว่าง ${clock(s.rise)} น. มืด ${clock(s.set)} น. ตามดวงอาทิตย์ที่กรุงเทพฯ บึงเปลี่ยนให้เอง` : 'ค้างแบบนี้ไว้จนกว่าจะเลือกใหม่ จำเฉพาะเครื่องนี้'; };
+  box.insertAdjacentHTML('beforeend', [['day', 'กลางวัน'], ['night', 'กลางคืน'], ['real', 'ตามเวลาจริง'], ['dayrain', 'กลางวันฝนตก'], ['nightrain', 'กลางคืนฝนตก'], ['storm', 'ฝนกระหน่ำ ฟ้าผ่า']].map(([k, name]) => `<label><input type="radio" name="sky" id="sky-${k}" value="${k}"${Sky.mode() === k ? ' checked' : ''}><svg viewBox="0 0 120 76" aria-hidden="true">${pics[k]}</svg><span>${name}</span></label>`).join(''));
+  const tell = () => {
+    const s = Sky.sun(), m = Sky.mode(), auto = !m.includes('rain') && m !== 'storm', falling = auto && Sky.now().rain, next = Sky.nextShower();
+    says.replaceChildren(m === 'real' ? `วันนี้สว่าง ${clock(s.rise)} น. มืด ${clock(s.set)} น. ตามดวงอาทิตย์ที่กรุงเทพฯ บึงเปลี่ยนให้เอง` : 'ค้างแบบนี้ไว้จนกว่าจะเลือกใหม่ จำเฉพาะเครื่องนี้', ...(auto ? [h('br'), falling ? `ตอนนี้ฝนกำลังตก หยุดราว ${clock(next - 72e5 + Sky.SHOWER)} น.` : `ฝนตกเองทุก 2 ชั่วโมง ครั้งละ ${Sky.SHOWER / 6e4} นาที ครั้งต่อไป ${clock(next)} น.`] : []));
+  };
   box.onchange = e => swap(() => { Sky.set(e.target.value); tell(); });
 
   const f = Sky.phase(t), lit = Math.round((1 - Math.cos(2 * Math.PI * f)) * 50), full = Sky.nextPhase(.5, t), dark = Sky.nextPhase(0, t), e = Sky.nextRahu(t), tonight = Sky.rahu(t);
