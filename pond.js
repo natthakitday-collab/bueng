@@ -83,7 +83,7 @@ const Pond = (host, { moving, sky, solo } = {}) => {
     at = new Map(list.map((m, i) => [m.id, spots[i]]));
     flowers.innerHTML = [...list].sort((a, b) => at.get(a.id).y - at.get(b.id).y).map((m, i) => {
       const { x, y, z } = at.get(m.id);
-      return `<g class="seat" data-id="${list.indexOf(m)}"><ellipse class="glow" cx="${x}" cy="${y}" rx="${130 * z}" ry="${46 * z}" fill="url(#${id}g)"/>${pad(x, y, z)}<g transform="translate(${x} ${y})scale(${z})"><g class="lotus" style="animation-delay:-${(i * 1.7) % 6}s">${lotusArt(m.bloom, m.hue, m.form, m.asleep)}</g></g><text class="tag" transform="translate(${x} ${y + 30 * z + 8})"><tspan class="who"></tspan><tspan class="left"${box.w < 700 ? ' dx="5"' : ' x="0" dy="19"'}></tspan></text></g>`;
+      return `<g class="seat" data-id="${list.indexOf(m)}"><ellipse class="glow" cx="${x}" cy="${y}" rx="${130 * z}" ry="${46 * z}" fill="url(#${id}g)"/>${pad(x, y, z)}<g transform="translate(${x} ${y})scale(${z})"><g class="lotus" style="animation-delay:-${(i * 1.7) % 6}s">${lotusArt(m.bloom, m.hue, m.form, m.asleep)}</g></g>${m.plant ? `<g transform="translate(${x + (solo ? 74 : 54) * z} ${y + 4 * z})scale(${z * (solo ? .6 : .46)})"><g class="beside"></g></g>` : ''}<text class="tag" transform="translate(${x} ${y + 30 * z + 8})"><tspan class="who"></tspan><tspan class="left"${box.w < 700 ? ' dx="5"' : ' x="0" dy="19"'}></tspan></text></g>`;
     }).join('');
     for (const g of flowers.children) g.querySelector('.who').textContent = list[g.dataset.id].name ?? '';
   };
@@ -92,6 +92,8 @@ const Pond = (host, { moving, sky, solo } = {}) => {
       const m = list[g.dataset.id], bloom = g.querySelector('.bloom'), left = g.querySelector('.left'), b = String(Math.round(m.bloom * 200) / 200);
       if (bloom.style.getPropertyValue('--b') !== b) bloom.style.setProperty('--b', b);
       if (g.dataset.asleep !== String(!!m.asleep)) { g.dataset.asleep = !!m.asleep; const t = tones(m.hue, m.asleep); for (const p of bloom.querySelectorAll('.petal')) p.style.fill = t[p.dataset.t]; g.classList.toggle('lit', !m.asleep); }
+      const plant = g.querySelector('.beside');
+      if (plant && plant.dataset.key !== String(m.plant.key)) { plant.dataset.key = m.plant.key; plant.innerHTML = m.plant.art(); }
       if (left.textContent !== (m.note ?? '')) left.textContent = m.note ?? '';
     }
   };
@@ -134,9 +136,9 @@ const Pond = (host, { moving, sky, solo } = {}) => {
   host.addEventListener('pointermove', touch);
   host.addEventListener('pointerdown', touch);
   return {
-    // next: [{id, hue, form, bloom 0-1, asleep, name, note}] คนแรกคือดอกกลางแถวหน้า   p: ตำแหน่งดวงจันทร์ 0-1
+    // next: [{id, hue, form, bloom 0-1, asleep, name, note, plant: {key, art} ของที่ปลูกไว้ข้างบัว}] คนแรกคือดอกกลางแถวหน้า   p: ตำแหน่งดวงจันทร์ 0-1
     set(next, p = .5) {
-      const s = next.map(m => [m.id, m.hue, m.form, m.name].join('~')).join('|');
+      const s = next.map(m => [m.id, m.hue, m.form, m.name, !!m.plant].join('~')).join('|');
       list = next;
       if (!box) return;
       if (s !== sig || flowers.childElementCount !== next.length) { sig = s; build(); }

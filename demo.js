@@ -164,7 +164,7 @@ window.openDemo = () => {
     leave(); topSheet()?.close(); askStop?.(); askStop = null; userStop?.(); userStop = null;
     for (const m of [people, items, mine, live, months, asks, logs, bases, memo, roomMine, qCards, greeted, logsAt.ids]) m.clear();
     Object.assign(keep, { ticks: {}, marks: {}, srs: {}, me: {} }); Object.assign(S, JSON.parse(fresh));
-    week = {}; lastWeek = {}; club = null; Object.assign(boards, { at: 0, rows: null, shut: false }); setMenu = null; rankTab = rankSet = ''; page = null; picker = null; askMine = null; cNow = null; often = null; wasLit = null; logMore = true; ver++;
+    week = {}; lastWeek = {}; club = null; Object.assign(boards, { at: 0, rows: null, shut: false }); setMenu = null; rankTab = rankSet = ''; page = null; picker = null; askMine = null; cNow = null; often = null; wasLit = null; forgetPlant(); logMore = true; ver++;
     me = null; cb({ uid: id, email: id === 'new' ? 'newfriend@example.com' : id + '@example.com' });
   };
   document.body.prepend(bar); paint();

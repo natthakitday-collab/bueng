@@ -175,11 +175,11 @@ const rollTime = time => { // ตัวเลขใหม่ลอยขึ้�
 };
 let heroAt = 0, wasLit = null;
 const drawPond = () => { // ทั้งกลุ่มอยู่ในบึงเดียวกัน คนที่กำลังอ่านบัวจะบาน
-  const lit = new Set(), small = innerWidth < 700, all = crew().sort((a, b) => (b.id === me.uid) - (a.id === me.uid));
+  const lit = new Set(), small = innerWidth < 700, crop = plantNow(), all = crew().sort((a, b) => (b.id === me.uid) - (a.id === me.uid));
   hero.set(all.map(p => {
     const l = liveOf(p.id);
     if (l) lit.add(p.id);
-    return { id: p.id, hue: p.v.hue, form: p.v.form, name: p.id === me.uid ? 'คุณ' : p.v.name, bloom: l ? Math.max(.3, l.bloom) : .06, asleep: !l, note: l ? (small ? leftText(l).replace('อีก ', '') : leftText(l)) : '' };
+    return { id: p.id, hue: p.v.hue, form: p.v.form, name: p.id === me.uid ? 'คุณ' : p.v.name, bloom: l ? Math.max(.3, l.bloom) : .06, asleep: !l, note: l ? (small ? leftText(l).replace('อีก ', '') : leftText(l)) : '', plant: crop?.id === p.id && besideArt(crop) };
   }));
   if (wasLit) for (const p of all) if (lit.has(p.id) !== wasLit.has(p.id)) hero.ring(p.id, 1.4);
   wasLit = lit;
@@ -189,7 +189,7 @@ const drawPond = () => { // ทั้งกลุ่มอยู่ในบึ�
   put('hero-me', sec ? `วันนี้คุณอ่านแล้ว ${spell(sec)}` : 'วันนี้คุณยังไม่ได้จับเวลาอ่าน');
 };
 const draw = () => {
-  growMine();
+  growMine(); growPlant();
   if (!me) return;
   const time = mmss(remaining()), on = busy(), exam = S.mode === 'exam', loop = S.round ? ` รอบ ${S.loop}/${S.round.loops}` : '';
   const label = exam ? S.exam?.name || 'กำลังสอบ' : S.mode === 'wait' ? 'รอเริ่มพร้อมกัน' : S.end ? (S.round ? NAME[S.mode] + 'พร้อมกัน' + loop : 'กำลัง' + NAME[S.mode] + (S.mode === 'read' && S.subject ? ' ' + S.subject : '')) : on ? 'หยุดชั่วคราว' : !done ? 'พร้อมเมื่อไรกดเริ่ม' : S.mode === 'rest' ? 'ครบเวลาอ่านแล้ว' : 'หมดเวลาพักแล้ว';
@@ -211,7 +211,8 @@ const draw = () => {
   if (page === 'read' && readTab === 'timer' && sec % 5 === 0 && sec !== roundAt) { roundAt = sec; renderRounds($('rounds')); }
   if (!$('focus').hidden) {
     const v = people.get(me.uid)?.v ?? { hue: 0, form: 0 }, p = progress(), pals = S.round ? inRound(S.round.id).filter(x => x.id !== me.uid).slice(0, 8) : [], fin = S.round ? 0 : Math.min(8, readToday().filter(s => s.done).length);
-    deep.set([{ id: 'me', ...v, name: '', bloom: S.mode === 'read' ? p : S.mode === 'rest' ? 1 : 0 }, ...pals.map(x => ({ id: x.id, ...people.get(x.id).v, bloom: Math.max(.25, x.bloom) })), ...Array.from({ length: fin }, (_, i) => ({ id: 'n' + i, hue: v.hue, form: v.form, name: '', bloom: 1 }))], on ? p : .5);
+    const crop = plantNow();
+    deep.set([{ id: 'me', ...v, name: '', plant: crop?.mine && besideArt(crop), bloom: S.mode === 'read' ? p : S.mode === 'rest' ? 1 : 0 }, ...pals.map(x => ({ id: x.id, ...people.get(x.id).v, bloom: Math.max(.25, x.bloom) })), ...Array.from({ length: fin }, (_, i) => ({ id: 'n' + i, hue: v.hue, form: v.form, name: '', bloom: 1 }))], on ? p : .5);
     rollTime(time); put('fo-label', label + (pals.length ? ` กับเพื่อน ${pals.length} คน` : '')); put('fo-go', go); $('fo-go').hidden = !!S.round; $('fo-reset').hidden = !on; put('fo-reset', S.round ? 'ออกจากรอบ' : 'รีเซ็ต');
   }
 };
