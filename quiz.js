@@ -406,7 +406,7 @@ const readPaste = async text => {
   let got;
   try { got = JSON.parse(text.trim()); } catch { throw 'อ่านไม่ออก ให้ใช้ไฟล์หรือข้อความจาก Claude โดยไม่แก้'; }
   const list = Array.isArray(got) ? got : got?.questions, have = new Set(bank().map(q => q.v.ask.trim()));
-  if (!Array.isArray(list) || !list.length) throw 'ไม่พบโจทย์ในข้อความนี้';
+  if (!Array.isArray(list) || !list.length) throw got?.periods ? 'ไฟล์นี้เป็นตารางเรียน ใส่ที่ ปฏิทินส่งงาน แท็บ ตารางเรียน ปุ่ม เพิ่มคาบ' : 'ไม่พบโจทย์ในข้อความนี้';
   const out = [];
   let skip = 0;
   for (const q of list.slice(0, 500)) {

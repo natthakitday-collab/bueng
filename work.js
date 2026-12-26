@@ -289,6 +289,10 @@ const periodForm = (x, init = {}) => {
   const day = h('select', { id: 'pd-day' }, DAYS.slice(1).map((n, i) => h('option', { value: i + 1 }, 'วัน' + n))), from = h('input', { type: 'time', id: 'pd-from', required: true, value: v.from }), to = h('input', { type: 'time', id: 'pd-to', required: true, value: v.to });
   const room = h('input', { id: 'pd-room', maxlength: 40, autocomplete: 'off', value: v.room }), teacher = h('input', { id: 'pd-teacher', maxlength: 40, autocomplete: 'off', value: v.teacher });
   day.value = v.day;
+  const file = h('input', { type: 'file', id: 'pd-file', class: 'ghost', accept: '.json,application/json,text/plain', onchange: async () => {
+    const f = file.files[0]; file.value = '';
+    if (f) try { const got = readTable(await f.text()); d.dirty = false; d.close(); openTable(got); } catch (e) { d.err.textContent = typeof e === 'string' ? e : 'เปิดไฟล์นี้ไม่ได้'; }
+  } });
   const d = sheet(x ? 'แก้คาบเรียน' : 'เพิ่มคาบเรียน', h('form', { onsubmit: async e => {
     e.preventDefault();
     const data = { subject: subject.name(), day: +day.value, from: from.value, to: to.value, room: room.value.trim(), teacher: teacher.value.trim() }, ops = [], more = e.submitter?.value === 'more';
@@ -299,10 +303,42 @@ const periodForm = (x, init = {}) => {
     if (!await send(ops)) return;
     tableDay = data.day; d.dirty = false; d.close(); refresh();
     if (more) periodForm(null, { day: data.day, from: data.to }); else toast(x ? 'แก้คาบเรียนแล้ว' : 'เพิ่มคาบเรียนแล้ว');
-  } }, field('วิชา', subject.input), subject.colors, field('วัน', day), h('div', { class: 'two' }, field('เริ่ม', from), field('จบ', to)), h('div', { class: 'two' }, field('ห้อง (ไม่ใส่ก็ได้)', room), field('ครู (ไม่ใส่ก็ได้)', teacher)),
+  } }, !x && h('div', { class: 'btns tight' }, h('label', { class: 'fake' }, file, 'ใส่ทั้งตารางจากไฟล์')), field('วิชา', subject.input), subject.colors, field('วัน', day), h('div', { class: 'two' }, field('เริ่ม', from), field('จบ', to)), h('div', { class: 'two' }, field('ห้อง (ไม่ใส่ก็ได้)', room), field('ครู (ไม่ใส่ก็ได้)', teacher)),
     h('div', { class: 'btns' }, h('button', { class: 'main' }, 'บันทึก'), !x && h('button', { value: 'more' }, 'บันทึกแล้วเพิ่มคาบต่อไป'))));
   subject.sync();
   subject.input.focus();
+};
+// ทั้งตารางจากไฟล์: {"bueng":1,"periods":[{subject,day,from,to,room,teacher}],"colors":{"ชื่อวิชา":0-7}}
+const readTable = text => {
+  let got;
+  try { got = JSON.parse(text.trim()); } catch { throw 'อ่านไม่ออก ให้ใช้ไฟล์จาก Claude โดยไม่แก้'; }
+  const clock = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t), name = s => str(s).trim().slice(0, 40), out = [];
+  for (const p of arr(got?.periods).slice(0, 120)) {
+    const v = { subject: name(p?.subject), day: p?.day, from: p?.from, to: p?.to, room: name(p?.room), teacher: name(p?.teacher) };
+    if (v.subject && Number.isInteger(v.day) && v.day > 0 && v.day < 8 && clock(v.from) && clock(v.to) && v.from < v.to) out.push(v);
+  }
+  if (!out.length) throw 'ไม่พบคาบเรียนในไฟล์นี้';
+  return { list: out.sort((a, b) => a.day - b.day || a.from.localeCompare(b.from)), colors: got.colors ?? {} };
+};
+const openTable = ({ list, colors }) => { // ให้ดูทั้งตารางก่อน แล้วใส่รวดเดียว
+  const clash = p => kinds('period').find(x => x.v.day === p.day && x.v.from < p.to && p.from < x.v.to), left = list.filter(p => !clash(p)), total = left.length, skip = list.length - total;
+  const bar = h('progress', { max: total, value: 0, hidden: true, 'aria-label': 'ใส่ไปแล้ว' }), state = h('p', { class: 'sub', role: 'status' }), go = h('button', { class: 'main', disabled: !total }, `ใส่ทั้ง ${total} คาบ`);
+  const days = [...new Set(list.map(p => p.day))].map(n => h('section', {}, h('h3', {}, 'วัน' + DAYS[n]), h('ul', { class: 'readtable' }, list.filter(p => p.day === n).map(p => { const old = clash(p); return h('li', { class: old ? 'skip' : '' }, h('span', { class: 'when' }, `${p.from} ถึง ${p.to}`), h('b', {}, p.subject), h('span', { class: 'when' }, old ? `ไม่ใส่ มี ${old.v.subject} อยู่แล้ว` : [p.room && 'ห้อง ' + p.room, p.teacher].filter(Boolean).join(' '))); }))));
+  const d = sheet('ใส่ตารางเรียนจากไฟล์', [h('p', {}, total ? `อ่านได้ ${list.length} คาบ ตรวจดูข้างล่างก่อน แล้วค่อยกดใส่` : 'ทุกคาบในไฟล์นี้มีอยู่ในตารางแล้ว'), h('p', { class: 'sub' }, `${skip && total ? `ข้าม ${skip} คาบที่เวลาชนกับคาบที่มีอยู่แล้ว ` : ''}${total ? 'ทุกคนในกลุ่มจะเห็นตารางนี้ แก้ทีละคาบได้ทีหลัง' : ''}`), bar, state, h('div', { class: 'btns' }, go), days], { wide: true });
+  go.onclick = async () => {
+    go.disabled = true; bar.hidden = false; d.err.textContent = ''; d.dirty = true;
+    while (left.length && d.open) { // หยุดกลางทางแล้วเลือกไฟล์เดิมซ้ำได้ คาบที่ใส่แล้วจะถูกข้าม
+      const p = left[0], ops = [], c = colors[p.subject];
+      put(state, `ใส่แล้ว ${total - left.length} จาก ${total} คาบ อย่าเพิ่งปิดหน้านี้`);
+      useSubject(ops, p.subject, Number.isInteger(c) && COLORS[c] ? c : undefined);
+      addItem(ops, 'period', p);
+      if (!await send(ops)) break;
+      left.shift(); bar.value = total - left.length;
+    }
+    d.dirty = false;
+    if (left.length) { put(state, `ใส่แล้ว ${total - left.length} จาก ${total} คาบ`); put(go, 'ทำต่อ'); go.disabled = false; if (!d.open) toast(`หยุดไว้ที่ ${total - left.length} จาก ${total} คาบ เลือกไฟล์เดิมเพื่อใส่ต่อ`); return; }
+    d.close(); refresh(); toast(`ใส่ตารางเรียน ${total} คาบแล้ว`);
+  };
 };
 const renderTable = () => {
   const list = kinds('period'), wd = new Date().getDay() || 7, clock = hhmm(Date.now()), last = Math.max(5, ...list.map(p => p.v.day)), days = Array.from({ length: last }, (_, i) => i + 1), shown = tableDay || Math.min(wd, last);

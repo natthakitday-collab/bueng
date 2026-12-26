@@ -2,12 +2,12 @@
 const asks = new Map(); // คำขอเข้ากลุ่ม เห็นแค่เจ้าของเว็บ
 const seenAt = () => keep.me.seen ?? people.get(me.uid)?.at ?? 0;
 const QUIET = ['round', 'note']; // note คือของเก่า ไม่มีหน้าแล้ว ข้อมูลยังเก็บไว้
-const batchN = new Map(); // โจทย์หรือชุดสอบที่คนเดียวใส่รวดเดียวหลายรายการ นับเป็นข่าวเดียว ไม่กลบงานที่ต้องส่ง
+const BATCH = { set: 'ชุด', question: 'ข้อ', period: 'คาบ', subject: 'วิชา' }, batchN = new Map(); // โจทย์ ชุดสอบ หรือคาบเรียนที่คนเดียวใส่รวดเดียวหลายรายการ นับเป็นข่าวเดียว ไม่กลบงานที่ต้องส่ง
 const sameBatch = () => {
   const head = new Map();
   return x => {
-    if (x.kind !== 'set' && (x.kind !== 'question' || x.act !== 'add' || x.gone)) return true;
-    const key = [x.kind, x.act, x.ed, x.v.subject].join('|'), first = head.get(key);
+    if (!BATCH[x.kind] || (x.kind !== 'set' && (x.act !== 'add' || x.gone))) return true;
+    const key = [x.kind, x.act, x.ed, x.kind === 'period' ? '' : x.v.subject].join('|'), first = head.get(key);
     if (first && first.at - x.mod < 6e5) { first.at = x.mod; batchN.set(first.id, batchN.get(first.id) + 1); return false; }
     head.set(key, { id: x.id, at: x.mod }); batchN.set(x.id, 1);
     return true;
@@ -17,7 +17,7 @@ const news = () => [...items.values()].filter(x => x.ed !== me.uid && !QUIET.inc
 const freshNews = () => news().filter(x => x.mod > seenAt());
 const flagged = () => [...items.values()].filter(x => alive(x) && x.kind !== 'note' && flagsOf(x).length && (x.by === me.uid || isOwner()));
 const newsRow = (x, spot, fresh) => h('li', { class: fresh ? 'new' : '' }, face(x.ed), h(alive(x) && OPEN[x.kind] ? 'button' : 'div', { class: 'open', id: `${spot}-${x.id}`, onclick: alive(x) ? () => openThing(x) : null },
-  h('span', {}, h('b', {}, nameOf(x.ed)), ` ${verbOf(x.act, x.kind, x.v)} `, h('span', { class: 'thing' }, (x.act === 'add' || x.kind === 'set') && batchN.get(x.id) > 1 ? `${batchN.get(x.id)} ${x.kind === 'set' ? 'ชุด' : 'ข้อ'} ${x.v.subject}` : titleOf(x.kind, x.v))), h('span', { class: 'when' }, x.of && items.get(x.of) ? `ใน${KIND[items.get(x.of).kind]} ${cutTo(titleOf(items.get(x.of).kind, items.get(x.of).v), 40)} ` : '', ago(x.mod))));
+  h('span', {}, h('b', {}, nameOf(x.ed)), ` ${verbOf(x.act, x.kind, x.v)} `, h('span', { class: 'thing' }, (x.act === 'add' || x.kind === 'set') && batchN.get(x.id) > 1 ? `${batchN.get(x.id)} ${BATCH[x.kind]}${x.kind === 'period' || !x.v.subject ? '' : ' ' + x.v.subject}` : titleOf(x.kind, x.v))), h('span', { class: 'when' }, x.of && items.get(x.of) ? `ใน${KIND[items.get(x.of).kind]} ${cutTo(titleOf(items.get(x.of).kind, items.get(x.of).v), 40)} ` : '', ago(x.mod))));
 const approve = async a => {
   const ops = [], old = people.get(a.id), log = entry(ops, 'members', a.id, null, null, 'join', old?.log, a.v);
   ops.push(old ? ['update', 'members/' + a.id, { ok: true, v: a.v, up: Cloud.NOW, log }] : ['set', 'members/' + a.id, { ok: true, at: Cloud.NOW, up: Cloud.NOW, log, v: a.v }], ['del', 'asks/' + a.id]);
