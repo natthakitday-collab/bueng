@@ -46,7 +46,7 @@ document.getElementById('app').prepend(scene);
 lively(window, scene, 'button,a,input,select,textarea,label,article,dialog,nav,#cal,#table,.set,.round,.task,summary', () => scene.isConnected && !scene.hidden && !document.querySelector('dialog[open]'));
 const dress = to => { // เปลี่ยนหน้า = เปลี่ยนฉาก เก็บไว้ทีละฉากเดียว เครื่องจะได้ไม่หนัก
   scene.hidden = !SCENES[to];
-  scene.innerHTML = SCENES[to] ? SCENES[to]() + '<i class="flash"></i><i class="veil"></i>' : '';
+  scene.innerHTML = SCENES[to] ? SCENES[to]() + CRAGS + '<i class="flash"></i><i class="veil"></i>' : '';
   scene.dataset.pick = PAGES.indexOf(to); stock(scene);
   growMine(true);
 };

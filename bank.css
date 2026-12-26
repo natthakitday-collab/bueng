@@ -1,0 +1,45 @@
+/* ริมบึง (bank.js): บ้าน สะพานไม้ ศาลา ยอ ควาย นกกระยาง ธูปฤาษี ต้นลำพู ต้นไม้ของกลุ่ม และกบ */
+:root{--wood:#0b2126;--deck:#173a40;--wall:#0f2c32;--roof:#0a2126;--tile:#15383f;--leaf1:#0f3236;--leaf2:#154245;--leaf3:#1e5551;--bark:#0a2024;--mudbank:#0f2c32;--hide:#26393f;--hide2:#374d53;--horn:#7f918f;--feather:#b9c8c6;--plume:#dfe8e5;--spike:#5c3c2a;--mesh:#cfe3dd;--frog1:#5f9f4d;--frog2:#4a8440;--frog3:#cfe0a4;--blossom:#f0a5b8;--pane:#f6e6b4}
+.bright{--wood:#7d5636;--deck:#b28757;--wall:#c99b68;--roof:#a34a33;--tile:#c4624a;--leaf1:#33825a;--leaf2:#4a9c68;--leaf3:#74b97c;--bark:#6d4e34;--mudbank:#7f9f78;--hide:#566067;--hide2:#7a858a;--horn:#e2dcc8;--feather:#dfe8ea;--plume:#fff;--spike:#8a5230;--mesh:#fff;--frog1:#6db255;--frog2:#548f43;--frog3:#e6f0be;--blossom:#f4849f;--pane:#fff2bd}
+.pond .line{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wood{stroke:var(--wood)}path.wood:not(.line){fill:var(--wood);stroke:none}.deck{fill:var(--deck)}.wall{fill:var(--wall)}.roof{fill:var(--roof)}.roof.line{stroke:var(--roof)}.roof2{fill:var(--tile)}
+.bark{fill:var(--bark)}.bark.line{stroke:var(--bark)}.mudbank{fill:var(--mudbank)}
+:is(.pond) .leaf1{fill:var(--leaf1)}.pond .leaf2{fill:var(--leaf2)}.pond .leaf3{fill:var(--leaf3)}.pond .leaf2.line{fill:none;stroke:var(--leaf2)}.spike{stroke:var(--spike)}.blossom{fill:var(--blossom)}
+.shade{fill:#04101466}.bright .shade{fill:#1d5c6640}.ripple{stroke:#cfe3dd;opacity:.45}
+.hide{fill:var(--hide)}.hide2{fill:var(--hide2)}.horn{fill:var(--horn)}.white{fill:var(--plume)}.white.line{stroke:var(--plume)}.feather{fill:var(--feather)}.leg{stroke:#3a3a34}.beak{fill:#e0b04a}
+.pane{fill:var(--pane);transition:fill .3s}.pond .winks{fill:var(--pane);opacity:.5}.homedark{--pane:#0b1d21}.homedark .winks{display:none}.bright.homedark{--pane:#8d7a5e}
+/* ไฟหน้าต่าง: มีแสงนวลรอบ ๆ ตอนกลางคืน */
+.home .lampglow{fill:#f6e6b4;opacity:.1}.bright .lampglow,.homedark .lampglow{display:none}
+/* ยอ */
+.pole{stroke:#2f5f64}.bright .pole{stroke:#8f6a45}.mesh{fill:var(--mesh);fill-opacity:.16;stroke:var(--mesh);stroke-opacity:.6;stroke-width:1}.string{stroke:var(--mesh);opacity:.45}.silver{fill:#c9d6d8}
+.yoarm{transform-origin:-46px -14px;transform:rotate(-26deg);transition:transform 2.400s cubic-bezier(.5,.1,.3,1)}.yoweb{transform-origin:-128px -52px;transform:rotate(26deg);transition:transform 2.400s cubic-bezier(.5,.1,.3,1)}
+.yo.up .yoarm{transform:rotate(27deg)}.yo.up .yoweb{transform:rotate(-27deg)}.caught{opacity:0;transition:opacity .6s 1s}.yo.up .caught{opacity:1;transition-delay:.9s}.yo.up .caught>g>path{animation:flap .28s ease-in-out infinite alternate}@keyframes flap{from{transform:rotate(-16deg)}to{transform:rotate(18deg)}}
+/* ควายกระดิกหู นกกระยางยืนนิ่ง */
+.ear{transform-origin:-22px -19px;animation:ear 7s linear infinite}@keyframes ear{0%,80%,88%,100%{transform:none}82%,86%{transform:rotate(-34deg)}84%{transform:rotate(16deg)}}
+.nod{transform-origin:0 0;animation:nodding 11s ease-in-out infinite}@keyframes nodding{0%,60%,100%{transform:none}75%{transform:rotate(-4deg)}}
+.cattail{transform-origin:0 0;animation:reedy 7s ease-in-out infinite alternate}@keyframes reedy{from{transform:skewX(-2deg)}to{transform:skewX(3deg)}}[data-rain=storm] .cattail{animation-duration:1.500s;animation-name:reedstorm}@keyframes reedstorm{from{transform:skewX(-8deg)}to{transform:skewX(-20deg)}}
+/* หิ่งห้อย */
+.ff{fill:#f6f0a8}.ff0{animation:blink 2.800s ease-in-out infinite}.ff1{animation:blink 2.800s ease-in-out -.9s infinite}.ff2{animation:blink 4.300s ease-in-out infinite}@keyframes blink{0%,100%{opacity:.12}40%,55%{opacity:1}}
+.bright .ff,[data-rain] .ff{display:none}
+/* กบ */
+.frog1{fill:var(--frog1)}.frog2{fill:var(--frog2)}.frog3{fill:var(--frog3)}
+.froggy{transform-origin:0 8px;animation:croak 3.400s ease-in-out infinite}@keyframes croak{0%,100%{transform:none}50%{transform:scale(1.03,.96)}}
+.napping{display:none}.nap .napping{display:inline}.nap .awake{display:none}.nap .froggy{animation:snooze 4.400s ease-in-out infinite}@keyframes snooze{0%,100%{transform:scale(1.08,.8)}50%{transform:scale(1.12,.86)}}
+.awake{animation:blinkeye 5.200s linear infinite;transform-origin:0 -19px}@keyframes blinkeye{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+.snore{fill:none;stroke:#f1ebdc;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round;animation:snore 3.200s ease-in-out infinite}.bright .snore{stroke:#24505a}@keyframes snore{0%{opacity:0;transform:translateY(5px)}40%{opacity:1}100%{opacity:0;transform:translate(4px,-7px)}}
+/* ที่ให้กดบนภาพ */
+.spot,.spot:hover{position:absolute;min-width:0;min-height:0;padding:0;border:0;border-radius:18px;background:none;box-shadow:none}.spot:hover{background:#f6e6b414}
+.newest.fresh{transform-box:fill-box;transform-origin:50% 100%;animation:sprout 2.200s cubic-bezier(.2,1.500,.4,1)}@keyframes sprout{from{transform:scale(0)}}
+/* ทะเลสีดำ: สัตว์หลบไปหมด */
+[data-sea=black] :is(.buffalobox,.egretbox,.frogbox){display:none}[data-sea=black] .cattail{animation-duration:.8s}
+/* โขดหินกับสาหร่ายข้างจอ */
+.crag{display:none;--gap:calc((100vw - 1100px)/2);overflow:visible}.barnacle{stroke:#3f6e74}.bright .barnacle{stroke:#a6d0d4}
+@media(min-width:1240px){.crag{display:block;width:clamp(80px,calc(var(--gap)*.86),320px)}.crag:is(.a,.b,.e){left:0}.crag:is(.c,.d,.f){right:0;scale:-1 1}
+.crag.a{top:19%}.crag.b{top:54%;width:clamp(70px,calc(var(--gap)*.64),240px)}.crag.c{top:33%;width:clamp(70px,calc(var(--gap)*.7),260px)}.crag.d{top:63%}.crag:is(.e,.f){width:clamp(200px,calc(var(--gap)*.86),320px)}.crag.e{bottom:78px;left:-34px}.crag.f{bottom:96px;right:-30px}
+#scene .crag{display:none}}
+@media(min-width:1500px){#scene .crag:is(.a,.d){display:block;width:clamp(70px,calc((100vw - 1240px)/2*.8),250px)}#scene .crag.a{top:24%}#scene .crag.d{top:46%}}
+.boulder{fill:#12333a}.boulder2{fill:#1b454c}.boulder3{fill:#0b242a}.bright .boulder{fill:#5b9aa6}.bright .boulder2{fill:#79b4bc}.bright .boulder3{fill:#43818f}
+.kelp1{fill:#1f5f52}.kelp2{fill:#2b7564}.kelp3{fill:#5a3a50}.bright .kelp1{fill:#2f9179}.bright .kelp2{fill:#43ab8b}.bright .kelp3{fill:#b56a8e}
+.kelp{transform-box:fill-box;transform-origin:50% 100%;animation:sway 6s ease-in-out infinite alternate}
+/* เรือกล้วยปิ้ง */
+.smoke circle{opacity:0;animation:smoke 2.700s ease-out infinite}@keyframes smoke{0%{opacity:0;transform:none}20%{opacity:.5}100%{opacity:0;transform:translate(-16px,-46px)}}

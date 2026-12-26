@@ -21,7 +21,7 @@ $('goal-link').onclick = () => { readTab = 'rank'; };
 $('privacy').append(privacyBox());
 
 /* ---------- หน้าก่อนเข้ากลุ่ม ---------- */
-const gatePond = Pond($('gate-pond'), { sky: .5 });
+const gatePond = Pond($('gate-pond'), { sky: .5, side: true });
 const GUESTS = [[0, 0], [10, 2], [7, 1], [3, 0], [9, 4], [6, 2], [11, 3]].map(([hue, form], i) => ({ id: 'g' + i, hue, form, name: '' }));
 const showGuests = b => gatePond.set(GUESTS.map((g, i) => ({ ...g, bloom: b ? .55 + .45 * ((i * 37 % 10) / 10) : .05, asleep: !b })));
 showGuests(false); setTimeout(showGuests, 300, true);
@@ -103,6 +103,7 @@ const enter = async () => {
     hear(mineAt('keep'), {}, s => { for (const x of s.changed) { if (x.id === 'ticks' || x.id === 'marks') keep[x.id] = x.m ?? {}; else if (x.id === 'srs') keep.srs = { m: x.m ?? {}, decks: x.decks ?? {} }; else if (x.id === 'me') keep.me = x; } }),
     hear('live', {}, s => { for (const x of s.changed) live.set(x.id, x); for (const id of s.removed) live.delete(id); }),
     hear('weeks/nonstop', null, x => { nonstop = x ?? {}; }),
+    hear('weeks/tree', null, x => { treeDoc = x ?? {}; }),
     follow('items', items, () => { ver++; refresh(); if (ready) callRounds(); }, lost),
     follow(mineAt('mine'), mine, () => { ver++; refresh(); }, lost),
   ];

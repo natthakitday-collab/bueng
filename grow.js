@@ -65,6 +65,7 @@ const runningSec = uid => { // ช่วงที่กำลังอ่าน�
   if (uid === me.uid) return S.mode === 'read' && busy() ? (S.acc + (S.from ? Math.max(0, Math.min(Date.now(), S.end ?? Infinity) - S.from) : 0)) / 1000 : 0;
   const t = now(), l = live.get(uid), r = l?.mode === 'round' && items.get(l.round);
   if (!l || !(l.until > t)) return 0;
+  if (l.mode === 'rest') return 0;
   if (l.mode !== 'round') return Math.max(0, t - l.from) / 1000;
   const q = r && !r.gone ? phaseAt(r.v, t) : null;
   return q?.mode === 'read' ? (t - q.from) / 1000 : 0;

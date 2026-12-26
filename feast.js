@@ -166,10 +166,11 @@ const feastTick = () => {
 setInterval(feastTick, 1000);
 
 /* ---------- เจ้าของเว็บลองดูได้ทุกอย่างโดยไม่ต้องรอ ---------- */
-const endTry = () => { trying = tryBlack = tryBottle = false; $('fo-show').hidden = true; $('focus').classList.remove('trying'); document.querySelector('.sparkle')?.remove(); leaping.turn++; Sky.omen(black()); showBottles(); };
+const endTry = () => { trying = tryBlack = tryBottle = false; $('fo-show').hidden = true; $('focus').classList.remove('trying'); document.querySelector('.sparkle')?.remove(); for (const g of document.querySelectorAll('.passer')) g.getAnimations().forEach(a => a.cancel()); leaping.turn++; Sky.omen(black()); showBottles(); };
 $('feast-try').onclick = () => {
   trying = true; $('focus').classList.add('trying');
   $('fo-show').replaceChildren(...FEAST.map(x => h('button', { type: 'button', id: 'try-' + x.at, onclick: () => { if (x.keep) { tryBottle = false; showBottles(); tryBottle = true; } play(x, deep); } }, `${x.at} นาที ${x.name}`)),
+    ...SHOWS.map(([k, name, run]) => h('button', { type: 'button', id: 'try-' + k, onclick: () => run(deep) }, name)),
     h('button', { type: 'button', id: 'try-600', 'aria-pressed': 'false', onclick: e => { tryBlack = !tryBlack; e.currentTarget.setAttribute('aria-pressed', String(tryBlack)); Sky.omen(black()); draw(); } }, `เกิน ${TOO_MUCH} นาที ทะเลสีดำ`),
     h('button', { type: 'button', class: 'main', id: 'try-exit', onclick: closeFocus }, 'ออก'));
   $('fo-show').hidden = false;

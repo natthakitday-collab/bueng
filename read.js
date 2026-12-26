@@ -10,6 +10,7 @@ const liveOf = uid => {
     return q.mode === 'over' ? null : { mode: q.mode, end: q.end, loop: q.loop, bloom: q.mode === 'read' ? (t - q.from) / (r.v.read * 60000) : q.mode === 'rest' ? 1 : 0, round: r.id };
   }
   if (l.round === 'open') return { mode: 'read', end: l.until, bloom: Math.min(1, (t - l.from) / 36e5), round: null, ran: t - l.from };
+  if (l.mode === 'rest') return { mode: 'rest', end: l.until, bloom: 1, round: null };
   return { mode: 'read', end: l.until, bloom: Math.min(1, Math.max(0, (t - l.from) / Math.max(1, l.until - l.from))), round: null };
 };
 const leftText = p => p.mode === 'wait' ? 'รอเริ่มรอบ' : !p.end ? 'หยุดพักอยู่' : p.ran != null ? (p.ran < 6e4 ? 'เพิ่งเริ่มอ่าน' : `อ่านมา ${spell(Math.floor(p.ran / 6e4) * 60)}`) : (p.mode === 'rest' ? 'พัก ' : '') + (p.end - now() < 60000 ? 'ใกล้ครบแล้ว' : `อีก ${minsLeft(p.end - now())}`);
@@ -209,7 +210,7 @@ addEventListener('click', () => { if (S.end && !osc) arm(); }); // หลัง�
 
 /* ---------- วาดเวลาและบึง ---------- */
 underPond($('under')); toyKeys($('under'));
-const hero = Pond($('hero')), deep = Pond($('focus-pond'), { moving: true, solo: true });
+const hero = Pond($('hero')), deep = Pond($('focus-pond'), { moving: true, solo: true, side: true });
 const rollTime = time => { // ตัวเลขใหม่ลอยขึ้นแทนตัวเก่า
   const box = $('fo-time'), old = [...box.children];
   box.classList.toggle('long', time.length > 7);
@@ -218,20 +219,20 @@ const rollTime = time => { // ตัวเลขใหม่ลอยขึ้�
 };
 let heroAt = 0, wasLit = null;
 const drawPond = () => { // ทั้งกลุ่มอยู่ในบึงเดียวกัน คนที่กำลังอ่านบัวจะบาน
-  const lit = new Set(), small = innerWidth < 700, crop = plantNow(), all = crew().sort((a, b) => (b.id === me.uid) - (a.id === me.uid));
+  const lit = new Set(), resting = new Set(), small = innerWidth < 700, crop = plantNow(), all = crew().sort((a, b) => (b.id === me.uid) - (a.id === me.uid));
   hero.set(all.map(p => {
     const l = liveOf(p.id);
-    if (l) lit.add(p.id);
-    return { id: p.id, hue: p.v.hue, form: p.v.form, name: p.id === me.uid ? 'คุณ' : p.v.name, bloom: l ? Math.max(.3, l.bloom) : .06, asleep: !l, note: l ? (small ? leftText(l).replace(/^(อีก|อ่านมา) /, '') : leftText(l)) : '', plant: crop?.id === p.id && besideArt(crop) };
+    if (l) (l.mode === 'rest' ? resting : lit).add(p.id);
+    return { id: p.id, hue: p.v.hue, form: p.v.form, name: p.id === me.uid ? 'คุณ' : p.v.name, bloom: l ? Math.max(.3, l.bloom) : .06, asleep: !l, note: l ? (small ? leftText(l).replace(/^(อีก|อ่านมา) /, '') : leftText(l)) : '', plant: crop?.id === p.id && besideArt(crop), frog: !l ? '' : l.mode === 'rest' || !l.end ? 'nap' : 'up' };
   }));
   if (wasLit) for (const p of all) if (lit.has(p.id) !== wasLit.has(p.id)) hero.ring(p.id, 1.4);
   wasLit = lit;
-  const n = lit.size, names = [...lit].filter(id => id !== me.uid).map(nameOf), sec = sum(readToday(), s => s.sec);
-  put('hero-title', !n ? 'บึงยังเงียบอยู่' : n === 1 && lit.has(me.uid) ? 'คุณเริ่มก่อนใคร' : `ตอนนี้มี ${n} คนกำลังอ่าน`);
+  const n = lit.size, names = [...(n ? lit : resting)].filter(id => id !== me.uid).map(nameOf), sec = sum(readToday(), s => s.sec);
+  put('hero-title', !n ? (resting.size ? `ตอนนี้มี ${resting.size} คนกำลังพัก` : 'บึงยังเงียบอยู่') : n === 1 && lit.has(me.uid) ? 'คุณเริ่มก่อนใคร' : `ตอนนี้มี ${n} คนกำลังอ่าน`);
   const eclipse = Sky.rahu(), hm = ms => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   $('hero-sky').hidden = !eclipse || Date.now() > eclipse.to;
   if (eclipse) put('hero-sky', `คืนนี้ราหูอมจันทร์ ${hm(eclipse.from)} ถึง ${hm(eclipse.to)} น. มืดสุด ${hm(eclipse.peak)} น.`);
-  put('hero-who', !n ? 'เริ่มอ่านแล้วต้นของคุณจะบานให้เพื่อนเห็น' : names.length ? names.slice(0, 4).join(' ') + (names.length > 4 ? ` และอีก ${names.length - 4} คน` : '') : 'เพื่อนเปิดเข้ามาจะเห็นต้นของคุณกำลังบาน');
+  put('hero-who', !n && !resting.size ? 'เริ่มอ่านแล้วต้นของคุณจะบานให้เพื่อนเห็น' : names.length ? names.slice(0, 4).join(' ') + (names.length > 4 ? ` และอีก ${names.length - 4} คน` : '') : 'เพื่อนเปิดเข้ามาจะเห็นต้นของคุณกำลังบาน');
   if (black()) put('hero-who', TOO_LONG);
   put('hero-me', sec ? `วันนี้คุณอ่านแล้ว ${spell(sec)}` : 'วันนี้คุณยังไม่ได้จับเวลาอ่าน');
 };
@@ -264,7 +265,7 @@ const draw = () => {
   if (!$('focus').hidden) {
     const v = people.get(me.uid)?.v ?? { hue: 0, form: 0 }, p = progress(), pals = S.round ? inRound(S.round.id).filter(x => x.id !== me.uid).slice(0, 8) : [], fin = S.round ? 0 : Math.min(8, readToday().filter(s => s.done).length);
     const crop = plantNow();
-    deep.set([{ id: 'me', ...v, name: '', plant: crop?.mine && besideArt(crop), bloom: S.mode === 'read' ? p : S.mode === 'rest' ? 1 : 0 }, ...pals.map(x => ({ id: x.id, ...people.get(x.id).v, bloom: Math.max(.25, x.bloom) })), ...Array.from({ length: fin }, (_, i) => ({ id: 'n' + i, hue: v.hue, form: v.form, name: '', bloom: 1 }))], on ? p : .5);
+    deep.set([{ id: 'me', ...v, name: '', plant: crop?.mine && besideArt(crop), frog: !on ? '' : S.mode === 'rest' || !S.end ? 'nap' : 'up', bloom: S.mode === 'read' ? p : S.mode === 'rest' ? 1 : 0 }, ...pals.map(x => ({ id: x.id, ...people.get(x.id).v, bloom: Math.max(.25, x.bloom) })), ...Array.from({ length: fin }, (_, i) => ({ id: 'n' + i, hue: v.hue, form: v.form, name: '', bloom: 1 }))], on ? p : .5);
     rollTime(time); put('fo-label', trying ? 'ลองดู เวลายังไม่เดิน' : black() ? TOO_LONG : label + (pals.length ? ` กับเพื่อน ${pals.length} คน` : '')); put('fo-go', go); $('fo-go').hidden = !!S.round; $('fo-reset').hidden = !on; put('fo-reset', S.round ? 'ออกจากรอบ' : 'รีเซ็ต');
   }
 };

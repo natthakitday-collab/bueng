@@ -325,7 +325,7 @@ const readToday = () => reads().filter(s => s.date === today);
 let tellAgain = 0; // เซิร์ฟเวอร์รับเวลาล่วงหน้าไม่เกินหนึ่งวัน อ่านนานกว่านั้นค่อยบอกใหม่
 const tellLive = () => {
   if (!ready) return;
-  const on = S.round ? { mode: 'round', round: S.round.id, from: S.round.start, until: S.round.start + roundSpan(S.round) } : S.end && S.mode === 'read' ? freeRun() ? { mode: 'read', round: 'open', from: S.from, until: S.end } : { mode: 'read', round: null, from: S.end - span(), until: S.end } : null, far = Date.now() + 864e5 - 6e4;
+  const on = S.round ? { mode: 'round', round: S.round.id, from: S.round.start, until: S.round.start + roundSpan(S.round) } : S.end && S.mode === 'read' ? freeRun() ? { mode: 'read', round: 'open', from: S.from, until: S.end } : { mode: 'read', round: null, from: S.end - span(), until: S.end } : S.end && S.mode === 'rest' ? { mode: 'rest', round: null, from: S.end - span(), until: S.end } : null, far = Date.now() + 864e5 - 6e4;
   tellAgain = on && on.until > far ? Date.now() + 432e5 : 0;
   Cloud.commit([['set', 'live/' + me.uid, { mode: on?.mode ?? 'read', round: on?.round ?? null, from: on ? Math.round(on.from + skew) : 0, until: on ? Math.round(Math.min(on.until, far) + skew) : 0, up: Cloud.NOW }]]).catch(() => {});
 };
@@ -378,7 +378,8 @@ const closeRound = (at, finished) => { // จบรอบอ่าน: เก็
 const start = () => {
   if (S.left === null) S.free = false;
   S.end = Date.now() + remaining(); S.left = null; done = false;
-  if (S.mode === 'read') { S.sid ??= 's' + Date.now(); S.from = Date.now(); tellLive(); }
+  if (S.mode === 'read') { S.sid ??= 's' + Date.now(); S.from = Date.now(); }
+  if (S.mode !== 'exam') tellLive();
   arm(); save(); draw(); refresh();
 };
 const startOpen = () => { S.mode = 'read'; S.free = true; S.sid = null; S.acc = 0; S.left = WEEK_MS; start(); };
@@ -386,11 +387,11 @@ const pause = () => {
   S.left = remaining();
   if (freeRun() && Date.now() - S.from >= 6e4) closeRound(Date.now(), false); // แบบไม่กำหนด หยุดเมื่อไรก็เก็บเวลาทันที ไม่ต้องรอรีเซ็ต
   else { keepBest(Date.now()); S.acc += S.from ? Date.now() - S.from : 0; S.from = null; }
-  S.end = null; disarm(); save(); if (S.mode === 'read') tellLive(); draw(); refresh();
+  S.end = null; disarm(); save(); tellLive(); draw(); refresh();
 };
 const reset = () => {
   if (S.round) return leaveRound();
-  const telling = S.mode === 'read' && S.end;
+  const telling = S.end || done; // พักเลยเวลาไปแล้วเพื่อนยังเห็นว่าพักอยู่ กดปิดจึงต้องบอกด้วย
   closeRound(Date.now(), false); S.end = S.left = null; S.free = false; done = false; disarm(); save(); if (telling) tellLive(); draw(); refresh();
 };
 const toggle = () => S.mode === 'exam' ? goTo('#quiz') : S.round ? goTo('#read') : S.end ? pause() : start();

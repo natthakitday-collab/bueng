@@ -118,6 +118,7 @@ window.openDemo = () => {
   liveNow('mind', 'read', at(21), at(-9)); liveNow('james', 'read', at(6), at(-39)); liveNow('prae', 'read', at(84), at(-20 * 60), 'open');
   db.set('weeks/nonstop', { mind: 2.6 * 3600, fon: 9300, james: 6120, ton: 4500, ohm: 3900, june: 5400, prae: 3000, poom: 1500 });
   const monday = mondayOf(today), H = 3600;
+  db.set('weeks/tree', { james: Math.max(0, Math.round((Date.parse(monday) - Date.parse('2026-12-14')) / 6048e5) - 1) * 1000 + 6 }); // ต้นไม้ของกลุ่มมีหกกิ่ง
   db.set('weeks/' + monday, { mind: 8.4 * H, fon: 7.1 * H, james: 6.6 * H, ton: 5.3 * H, june: 4.9 * H, ohm: 4.2 * H, poom: 3.5 * H, prae: 3.1 * H, nam: 2.6 * H, aom: 2.2 * H, win: 1.7 * H, pin: 1.2 * H, beam: .8 * H });
   const solved = { mind: [96, 118], james: [81, 95], fon: [74, 80], ohm: [52, 71], june: [47, 60], poom: [33, 58], prae: [28, 31], aom: [15, 24], beam: [6, 13] };
   db.set('weeks/quiz-right', Object.fromEntries(Object.entries(solved).map(([u, [r]]) => [u, r]))); db.set('weeks/quiz-done', Object.fromEntries(Object.entries(solved).map(([u, [, d]]) => [u, d])));
