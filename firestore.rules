@@ -1,0 +1,213 @@
+rules_version = '2';
+
+// กติกาของ "บึงอ่านหนังสือ"
+// เซิร์ฟเวอร์ของ Google ตรวจตามนี้ทุกครั้งที่มีคนอ่านหรือเขียน ถึงจะแก้โค้ดหน้าเว็บเองก็ข้ามไม่ได้
+//   - คนที่เจ้าของเว็บยังไม่กดรับ อ่านอะไรไม่ได้เลย
+//   - แก้และลบได้เฉพาะคนที่สร้างรายการนั้น กับเจ้าของเว็บ
+//   - ทุกการเปลี่ยนแปลงต้องเขียนประวัติมาพร้อมกัน และประวัติแก้หรือลบทีหลังไม่ได้
+//   - ของที่ลบอยู่ในถังขยะ 30 วันก่อนลบจริง
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function now() { return request.resource.data; } // ข้อมูลหลังเขียน
+    function was() { return resource.data; }         // ข้อมูลเดิม
+    function uid() { return request.auth.uid; }
+    function ms() { return request.time.toMillis(); }
+    function only(keys) { return now().diff(was()).affectedKeys().hasOnly(keys); }
+    function str(x, min, max) { return x is string && x.size() >= min && x.size() <= max; }
+    function whole(x, min, max) { return x is int && x >= min && x <= max; }
+
+    function inside() { return request.auth != null && get(/databases/$(db)/documents/members/$(uid())).data.ok == true; }
+    function owner() { return request.auth != null && get(/databases/$(db)/documents/club/main).data.owner == uid(); }
+
+    // บรรทัดประวัติที่เขียนมาพร้อมกันต้องตรงกับสิ่งที่เปลี่ยนจริง และต่อจากบรรทัดก่อนหน้า
+    function noted(col, id, act, prev) {
+      let l = getAfter(/databases/$(db)/documents/log/$(now().log)).data;
+      return now().up == request.time && l.at == request.time && l.by == uid() && l.act == act
+        && l.col == col && l.item == id && l.prev == prev && l.v == now().v;
+    }
+
+    /* ---------- กลุ่มและสมาชิก ---------- */
+    match /club/{id} {
+      function goal() { return now().v.keys().hasOnly(['goal']) && whole(now().v.goal, 1, 2000); }
+      allow get: if id == 'main' && request.auth != null && (resource == null || inside());
+      // คนแรกที่เปิดเว็บหลังติดตั้งเป็นเจ้าของ หลังจากนั้นสร้างซ้ำไม่ได้
+      allow create: if id == 'main' && request.auth != null && now().keys().hasOnly(['owner', 'up', 'log', 'v'])
+        && now().owner == uid() && goal() && noted('club', id, 'open', null);
+      allow update: if owner() && only(['v', 'up', 'log']) && goal() && noted('club', id, 'goal', was().log);
+    }
+
+    function face(v) {
+      return v.keys().hasOnly(['name', 'hue', 'form']) && str(v.name, 1, 20) && whole(v.hue, 0, 30) && whole(v.form, 0, 30);
+    }
+
+    match /members/{who} {
+      function first() {
+        return who == uid() && !exists(/databases/$(db)/documents/club/main)
+          && getAfter(/databases/$(db)/documents/club/main).data.owner == uid();
+      }
+      allow get: if request.auth != null && (who == uid() || inside());
+      allow list: if inside();
+      allow create: if request.auth != null && (owner() || first())
+        && now().keys().hasOnly(['ok', 'at', 'up', 'log', 'v']) && now().ok == true && now().at == request.time
+        && face(now().v) && noted('members', who, 'join', null);
+      allow update: if inside() && who == uid() && only(['v', 'up', 'log']) && face(now().v) && noted('members', who, 'me', was().log);
+      allow update: if owner() && who != uid() && only(['ok', 'v', 'up', 'log']) && now().ok is bool && face(now().v)
+        && noted('members', who, now().ok ? 'join' : 'out', was().log);
+    }
+
+    // คำขอเข้ากลุ่ม: เห็นได้แค่คนขอกับเจ้าของเว็บ ลบทิ้งเมื่อเจ้าของกดรับหรือปฏิเสธ
+    match /asks/{who} {
+      allow get: if request.auth != null && (who == uid() || owner());
+      allow list: if owner();
+      allow create, update: if request.auth != null && who == uid() && now().keys().hasOnly(['at', 'email', 'v'])
+        && now().at == request.time && now().email == request.auth.token.email && face(now().v);
+      allow delete: if request.auth != null && (who == uid() || owner());
+    }
+
+    /* ---------- ประวัติ: เพิ่มได้อย่างเดียว ---------- */
+    match /log/{id} {
+      allow read: if inside();
+      allow create: if request.auth != null && getAfter(/databases/$(db)/documents/members/$(uid())).data.ok == true
+        && now().keys().hasOnly(['by', 'at', 'act', 'col', 'item', 'kind', 'of', 'prev', 'v', 'why'])
+        && now().by == uid() && now().at == request.time && now().col in ['items', 'members', 'club']
+        // ต้องมีรายการจริงที่เปลี่ยนพร้อมกันชี้มาที่บรรทัดนี้ แต่งเรื่องขึ้นเองไม่ได้
+        && getAfter(/databases/$(db)/documents/$(now().col)/$(now().item)).data.log == id;
+    }
+
+    /* ---------- ของที่ใช้ร่วมกันทุกอย่าง ---------- */
+    match /items/{id} {
+      function marks() { return ['up', 'mod', 'ed', 'act', 'log']; }
+      function stamped(act, prev) {
+        return now().mod == request.time && now().ed == uid() && now().act == act && noted('items', id, act, prev);
+      }
+      function mine() { return was().by == uid() || owner(); }
+      function alive() { return was().gone == null && now().gone == null; }
+
+      function day(x) { return x is string && x.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'); }
+      function hour(x) { return x is string && x.matches('([0-9]{2}:[0-9]{2})?'); }
+      function shape(k, v) {
+        return k == 'task' ? v.keys().hasOnly(['subject', 'detail', 'date', 'time', 'imgs']) && str(v.subject, 1, 40) && str(v.detail, 0, 1000) && day(v.date) && hour(v.time) && v.imgs is list && v.imgs.size() <= 4
+          : k == 'say' ? v.keys().hasOnly(['text']) && str(v.text, 1, 1000)
+          : k == 'part' ? v.keys().hasOnly(['text', 'who', 'done']) && str(v.text, 1, 200) && str(v.who, 0, 128) && v.done is bool
+          : k == 'question' ? v.keys().hasOnly(['subject', 'ask', 'choices', 'answer', 'why', 'img']) && str(v.subject, 0, 40) && str(v.ask, 1, 4000) && v.choices is list && v.choices.size() >= 2 && v.choices.size() <= 5 && whole(v.answer, 0, v.choices.size() - 1) && str(v.why, 0, 4000)
+          : k == 'explain' ? v.keys().hasOnly(['text']) && str(v.text, 1, 4000)
+          : k == 'exam' ? v.keys().hasOnly(['name', 'date', 'time']) && str(v.name, 1, 60) && day(v.date) && hour(v.time)
+          : k == 'period' ? v.keys().hasOnly(['subject', 'day', 'from', 'to', 'room', 'teacher']) && str(v.subject, 1, 40) && whole(v.day, 1, 7) && hour(v.from) && hour(v.to) && str(v.room, 0, 40) && str(v.teacher, 0, 40)
+          : k == 'subject' ? v.keys().hasOnly(['name', 'color']) && str(v.name, 1, 40) && whole(v.color, 0, 30)
+          : k == 'deck' ? v.keys().hasOnly(['title', 'subject', 'cards']) && str(v.title, 1, 80) && str(v.subject, 0, 40) && v.cards is list && v.cards.size() <= 200
+          : k == 'note' ? v.keys().hasOnly(['title', 'subject', 'body']) && str(v.title, 0, 120) && str(v.subject, 0, 40) && str(v.body, 0, 20000)
+          : k == 'room' ? v.keys().hasOnly(['name', 'subject', 'qs', 'min', 'close']) && str(v.name, 1, 60) && str(v.subject, 0, 40) && v.qs is list && v.qs.size() >= 1 && v.qs.size() <= 100 && whole(v.min, 1, 240) && v.close is int
+          : k == 'round' ? v.keys().hasOnly(['read', 'rest', 'loops', 'start']) && whole(v.read, 5, 120) && whole(v.rest, 0, 60) && whole(v.loops, 1, 12) && v.start is int
+          : false;
+      }
+      // ความเห็น งานย่อย และวิธีคิด ต้องอยู่ใต้รายการที่ยังไม่ถูกลบ
+      function rooted() {
+        return now().kind in ['say', 'part', 'explain']
+          ? now().of is string && get(/databases/$(db)/documents/items/$(now().of)).data.gone == null
+          : now().of == null;
+      }
+      // สนามสอบเลื่อนได้แค่เวลาปิด และต้องก่อนปิดไปแล้ว ส่วนรอบอ่านแก้ไม่ได้
+      function allowed() {
+        return was().kind == 'round' ? false
+          : was().kind == 'room' ? was().v.close > ms() && now().v.diff(was().v).affectedKeys().hasOnly(['close'])
+          : true;
+      }
+
+      allow read: if inside();
+
+      allow create: if inside()
+        && now().keys().hasOnly(['kind', 'of', 'by', 'at', 'up', 'mod', 'ed', 'act', 'log', 'gone', 'flags', 'likes', 'v'])
+        && now().by == uid() && now().at == request.time && now().gone == null
+        && now().flags.size() == 0 && now().likes.size() == 0
+        && shape(now().kind, now().v) && rooted() && stamped('add', null);
+
+      // แก้: คนสร้างหรือเจ้าของเว็บ
+      allow update: if inside() && mine() && alive() && only(marks().concat(['v', 'flags']))
+        && (now().flags.size() == 0 || now().flags == was().flags)
+        && shape(was().kind, now().v) && allowed() && stamped('edit', was().log);
+      // ลบลงถังขยะ และกู้คืน: คนสร้างหรือเจ้าของเว็บ
+      allow update: if inside() && mine() && was().gone == null && now().gone == request.time
+        && only(marks().concat(['gone'])) && stamped('trash', was().log);
+      allow update: if inside() && mine() && was().gone != null && now().gone == null
+        && only(marks().concat(['gone'])) && stamped('back', was().log);
+      // แจ้งว่าผิด: ทุกคน แต่แตะได้แค่คำแจ้งของตัวเอง
+      allow update: if inside() && alive() && only(marks().concat(['flags']))
+        && now().flags.diff(was().flags).affectedKeys().hasOnly([uid()])
+        && uid() in now().flags && str(now().flags[uid()], 1, 300)
+        && getAfter(/databases/$(db)/documents/log/$(now().log)).data.why == now().flags[uid()] && stamped('flag', was().log);
+      allow update: if inside() && alive() && only(marks().concat(['flags']))
+        && now().flags.diff(was().flags).affectedKeys().hasOnly([uid()])
+        && !(uid() in now().flags) && stamped('unflag', was().log);
+      // ยืนยันว่าถูกแล้ว: คนสร้างหรือเจ้าของเว็บ
+      allow update: if inside() && mine() && alive() && only(marks().concat(['flags'])) && now().flags.size() == 0 && stamped('fine', was().log);
+      // กดว่าเข้าใจง่าย: ทุกคน แตะได้แค่ของตัวเอง ไม่ลงประวัติ
+      allow update: if inside() && was().kind == 'explain' && alive() && only(['likes', 'up']) && now().up == request.time
+        && now().likes.diff(was().likes).affectedKeys().hasOnly([uid()]) && (!(uid() in now().likes) || now().likes[uid()] == true);
+      // งานย่อย: คนที่รับทำติ๊กเสร็จหรือคืนงานได้ งานที่ยังไม่มีคนรับ ใครก็รับได้
+      allow update: if inside() && was().kind == 'part' && alive() && only(marks().concat(['v']))
+        && now().v.diff(was().v).affectedKeys().hasOnly(['who', 'done']) && now().v.done is bool
+        && was().v.who in [uid(), ''] && now().v.who in [uid(), ''] && stamped('part', was().log);
+
+      // ลบจริง: ครบ 30 วันในถังขยะ หรือของแม่ถูกลบจริงแล้ว หรือรอบอ่านที่จบไปนานแล้ว
+      allow delete: if inside() && (
+        (was().gone != null && request.time > was().gone + duration.value(30, 'd'))
+        || (was().of != null && !existsAfter(/databases/$(db)/documents/items/$(was().of)))
+        || (was().kind == 'round' && was().v.start < ms() - 172800000));
+
+      // ผลสอบในสนาม: ของคนอื่นเปิดดูได้หลังเวลาปิดเท่านั้น
+      match /results/{who} {
+        function room() { return get(/databases/$(db)/documents/items/$(id)).data; }
+        allow get: if inside() && (who == uid() || ms() > room().v.close);
+        allow list: if inside() && ms() > room().v.close;
+        allow create: if inside() && who == uid() && room().kind == 'room' && room().gone == null && ms() < room().v.close
+          && now().keys().hasOnly(['at']) && now().at == request.time;
+        allow update: if inside() && who == uid() && !('right' in was()) && ms() < room().v.close + 300000
+          && only(['right', 'total', 'sec', 'done']) && now().done == request.time
+          && now().total == room().v.qs.size() && whole(now().right, 0, now().total) && whole(now().sec, 0, 86400);
+        allow delete: if inside() && !existsAfter(/databases/$(db)/documents/items/$(id));
+      }
+    }
+
+    // รูป: ย่อแล้วเก็บเป็นเอกสาร เปิดอ่านเฉพาะตอนกดดู
+    match /images/{id} {
+      function host() { return get(/databases/$(db)/documents/items/$(was().of)).data; }
+      allow get: if inside();
+      allow create: if inside() && now().keys().hasOnly(['by', 'at', 'of', 'w', 'h', 'data']) && now().by == uid() && now().at == request.time
+        && now().data is bytes && now().data.size() <= 400000 && whole(now().w, 1, 4000) && whole(now().h, 1, 4000)
+        && (getAfter(/databases/$(db)/documents/items/$(now().of)).data.by == uid() || owner());
+      allow delete: if inside() && (was().by == uid() || owner() || !existsAfter(/databases/$(db)/documents/items/$(was().of)) || host().by == uid());
+    }
+
+    // นับว่าข้อไหนคนทำผิดบ่อย เก็บแค่จำนวน ไม่เก็บว่าใคร
+    match /tally/{q} {
+      allow read: if inside();
+      allow create: if inside() && now().keys().hasOnly(['n', 'miss']) && now().n == 1 && now().miss in [0, 1]
+        && exists(/databases/$(db)/documents/items/$(q));
+      allow update: if inside() && only(['n', 'miss']) && now().n == was().n + 1 && now().miss in [was().miss, was().miss + 1];
+      allow delete: if inside() && !existsAfter(/databases/$(db)/documents/items/$(q));
+    }
+
+    /* ---------- อ่านด้วยกัน ---------- */
+    match /live/{who} {
+      allow read: if inside();
+      allow create, update: if inside() && who == uid() && now().keys().hasOnly(['from', 'until', 'mode', 'round', 'up'])
+        && now().from is int && now().until is int && now().until < ms() + 86400000 && now().mode in ['read', 'rest', 'round']
+        && (now().round == null || str(now().round, 1, 40)) && now().up == request.time;
+      allow delete: if inside() && who == uid();
+    }
+
+    // เวลาอ่านรวมรายสัปดาห์: แต่ละคนเขียนได้แค่ช่องของตัวเอง
+    match /weeks/{monday} {
+      function sane() { return uid() in now() && whole(now()[uid()], 0, 604800); }
+      allow read: if inside();
+      allow create: if inside() && now().keys().hasOnly([uid()]) && sane();
+      allow update: if inside() && only([uid()]) && sane();
+    }
+
+    /* ---------- ของส่วนตัว: เห็นและแก้ได้แค่เจ้าตัว ---------- */
+    match /users/{who}/{rest=**} {
+      allow read, write: if inside() && who == uid();
+    }
+  }
+}

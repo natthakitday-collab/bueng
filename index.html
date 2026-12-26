@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>บึงอ่านหนังสือ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ที่อ่านหนังสือของกลุ่มเพื่อน งานที่ต้องส่ง คลังโจทย์ การ์ด โน้ต และการอ่านพร้อมกัน">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c1b20">
+<meta property="og:title" content="บึงอ่านหนังสือ">
+<meta property="og:description" content="งานที่ต้องส่ง คลังโจทย์ การ์ด โน้ต และการอ่านพร้อมกันของกลุ่มเรา">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Trirong:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="gate"><div id="gate-pond"></div><div id="gate-box"></div></div>
+
+<div id="app" hidden>
+<nav aria-label="เมนู">
+  <a href="#pond"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19c-3-3-3-9 0-13 3 4 3 10 0 13ZM12 19C7 19 4 15 3.500 10.500 7 11 10.500 14 12 19ZM12 19c5 0 8-4 8.500-8.500C17 11 13.500 14 12 19Z"/></svg><span>บึง</span></a>
+  <a href="#work"><b class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4"/></svg><i class="badge" id="due-n" title="งานที่ต้องส่งวันนี้หรือพรุ่งนี้ และที่เลยกำหนด" hidden></i></b><span>งาน</span></a>
+  <a href="#quiz"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3M9 3h6v3H9ZM9 12l1.500 1.500L13.500 10.500M9 17h6"/></svg><span>ข้อสอบ</span></a>
+  <a href="#cards"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="8" width="13" height="12" rx="2"/><path d="M8 4.500h10.500a2 2 0 0 1 2 2V16"/></svg><span>การ์ด</span></a>
+  <a href="#notes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5ZM15 4v4h4M8.500 12h7M8.500 16h5"/></svg><span>โน้ต</span></a>
+  <a href="#read"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg><span>อ่าน</span></a>
+  <a href="#log"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500M12 8v4.500l3 1.800"/></svg><span>ประวัติ</span></a>
+</nav>
+<header id="topbar"><a class="brand" href="#pond">บึงอ่านหนังสือ</a><div><button id="bell"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4ZM10 21h4"/></svg><i class="badge" id="bell-n" hidden></i></button><a id="me" href="#club" aria-label="บัวของฉันและกลุ่ม"></a></div></header>
+
+<main>
+  <section id="page-pond" hidden>
+    <div class="hero" id="hero"><div class="over">
+      <h1 id="hero-title"></h1>
+      <p id="hero-who"></p>
+      <p class="dimmer" id="hero-me"></p>
+      <div class="btns"><button class="main" id="hero-go"></button><button id="hero-round">อ่านพร้อมกัน</button><button id="hero-focus">โหมดโฟกัส</button></div>
+    </div></div>
+    <div class="wrap">
+      <ul class="rounds" id="hero-rounds" hidden></ul>
+      <a class="goal" href="#read" id="goal-link"><span class="goalrow" id="goal-row"></span><span id="home-goal"></span></a>
+      <div class="quad">
+        <div><div class="head"><h2>งานใกล้ส่ง</h2><button class="small" id="home-task-add">เพิ่มงาน</button></div><ul class="tasks" id="home-due"></ul></div>
+        <div><div class="head"><h2>ของใหม่จากเพื่อน</h2><a href="#log">ประวัติทั้งหมด</a></div><ul class="news" id="home-news"></ul></div>
+        <div><div class="head"><h2>วันสอบ</h2><button class="small" id="home-exam-add">เพิ่มวันสอบ</button></div><div id="home-exams"></div></div>
+        <div><div class="head"><h2>ทบทวนของคุณ</h2></div><div id="review"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-work" class="wrap" hidden>
+    <div class="head big"><h1>งานและตารางเรียน</h1><div class="btns"><button id="exam-add">เพิ่มวันสอบ</button><button class="main" id="work-add"></button></div></div>
+    <div class="bar"><div class="seg" id="work-seg" role="group" aria-label="มุมมอง"></div></div>
+    <div id="work-cal">
+      <div id="cal">
+        <button id="cal-today" title="กลับไปเดือนนี้"></button>
+        <div class="calhead"><h2 id="cal-month"></h2><button id="cal-prev" aria-label="เดือนก่อน">▲</button><button id="cal-next" aria-label="เดือนถัดไป">▼</button></div>
+        <div class="days" aria-hidden="true"><span class="wd">จ</span><span class="wd">อ</span><span class="wd">พ</span><span class="wd">พฤ</span><span class="wd">ศ</span><span class="wd">ส</span><span class="wd">อา</span></div>
+        <div class="days" id="cal-days"></div>
+      </div>
+      <h2 class="gap">งานที่ต้องส่ง</h2>
+      <ul class="tasks" id="due"></ul>
+    </div>
+    <div id="work-table" hidden><div class="seg" id="table-days" role="group" aria-label="วัน"></div><div id="table"></div><p class="sub" id="table-note"></p></div>
+  </section>
+
+  <section id="page-quiz" class="wrap" hidden>
+    <div class="head big" id="quiz-head"><h1>ข้อสอบ</h1><button class="main" id="q-add">เพิ่มโจทย์</button></div>
+    <div class="bar" id="quiz-bar"><div class="seg" id="quiz-seg" role="group" aria-label="มุมมอง"></div><label class="pick" id="q-pick">วิชา<select id="q-subject"></select></label><label class="check" id="q-only"><input type="checkbox" id="q-new">เฉพาะข้อที่ฉันยังไม่เคยทำ</label></div>
+    <p class="sub" id="q-sub"></p>
+    <div id="test" hidden>
+      <div id="t-run"></div>
+      <div id="t-home">
+        <div class="head"><h2>สนามของกลุ่ม</h2><button id="room-add">เปิดสนามให้ทุกคน</button></div>
+        <ul class="roomlist" id="rooms"></ul>
+        <form class="set" id="solo"><h2>สอบคนเดียว</h2><p class="when">สุ่มข้อ ซ่อนเฉลยจนกว่าจะส่ง หยุดเวลาไม่ได้ ผลเห็นแค่คุณ</p>
+          <label>วิชา<select id="m-subject"></select></label>
+          <div class="two"><label>กี่ข้อ<input id="m-num" type="number" min="1" value="20" inputmode="numeric"></label><label>กี่นาที<input id="m-min" type="number" min="1" max="240" value="30" inputmode="numeric"></label></div>
+          <div class="btns tight"><button class="main" id="m-go">เริ่มสอบ</button><span class="when" id="m-pool"></span></div></form>
+      </div>
+    </div>
+    <div id="list"></div>
+    <button id="q-more" hidden></button>
+  </section>
+
+  <section id="page-cards" class="wrap" hidden>
+    <div class="head big"><h1>แฟลชการ์ด</h1><button class="main" id="c-add">ทำชุดการ์ด</button></div>
+    <div class="bar"><label class="pick">ทบทวน<select id="c-deck"></select></label><span class="sub" id="c-left"></span></div>
+    <div id="deck"></div>
+    <h2 class="gap">ชุดการ์ดทั้งหมด</h2>
+    <ul class="tasks" id="decks"></ul>
+  </section>
+
+  <section id="page-notes" class="wrap" hidden>
+    <div class="head big"><h1>โน้ตย่อ</h1><button class="main" id="n-add">โน้ตใหม่</button></div>
+    <div class="bar"><div class="seg" id="note-seg" role="group" aria-label="มุมมอง"></div></div>
+    <div class="notes" id="notes">
+      <div><input id="n-search" type="search" placeholder="ค้นหาในโน้ต" aria-label="ค้นหาในโน้ต"><div id="n-list"></div></div>
+      <form id="n-form" hidden>
+        <button type="button" class="small back" id="n-back">กลับไปรายการ</button>
+        <input id="n-title" placeholder="หัวข้อ" aria-label="หัวข้อ" maxlength="120" autocomplete="off">
+        <input id="n-subject" list="subjects" placeholder="วิชา" aria-label="วิชา" maxlength="40" autocomplete="off">
+        <textarea id="n-body" placeholder="สรุปสั้น ๆ ด้วยคำของตัวเอง" aria-label="เนื้อหา" maxlength="20000"></textarea>
+        <div class="head"><span class="when" id="n-state" role="status"></span><div class="btns" id="n-acts"></div></div>
+      </form>
+      <div id="n-read" hidden></div>
+      <p class="empty" id="n-none">เลือกโน้ตจากรายการ หรือกดโน้ตใหม่</p>
+    </div>
+  </section>
+
+  <section id="page-read" class="wrap" hidden>
+    <div class="head big"><h1>อ่าน</h1><button id="t-focus">โหมดโฟกัส</button></div>
+    <div class="bar"><div class="seg" id="read-seg" role="group" aria-label="มุมมอง"></div></div>
+    <div id="read-timer">
+      <p class="sub" id="hint"></p>
+      <fieldset class="set" id="set-read"><legend>อ่านกี่นาที</legend><div class="tiles" id="min-read"></div>
+        <label class="line">อ่านวิชาอะไร (ไม่ใส่ก็ได้ เห็นแค่คุณ)<input id="t-subject" list="subjects" maxlength="40" autocomplete="off"></label>
+        <button class="main" id="start-read">เริ่มอ่าน</button></fieldset>
+      <fieldset class="set" id="set-rest"><legend>พักกี่นาที</legend><div class="tiles" id="min-rest"></div><button class="main" id="start-rest">เริ่มพัก</button></fieldset>
+      <div class="head"><h2>อ่านพร้อมกัน</h2><button id="round-add">เปิดรอบใหม่</button></div>
+      <ul class="rounds" id="rounds"></ul><p class="empty" id="rounds-none"></p>
+    </div>
+    <div id="read-rank" hidden>
+      <div class="goal big"><span class="goalrow" id="goal-big"></span><span id="goal-line"></span><button class="small" id="goal-set">ตั้งเป้า</button></div>
+      <div class="head"><h2>ใครอ่านมากที่สุด</h2><div class="seg" id="rank-seg" role="group" aria-label="สัปดาห์"></div></div>
+      <ol id="podium"></ol>
+      <p id="rank-me"></p>
+      <ul id="near"></ul>
+      <p class="when">นับเฉพาะเวลาที่จับด้วยเว็บนี้ เริ่มนับใหม่ทุกวันจันทร์</p>
+    </div>
+    <div id="read-stats" hidden>
+      <div class="head"><p class="sub" id="w-name"></p><div class="btns"><button id="w-prev" aria-label="สัปดาห์ก่อน">◀</button><button id="w-next" aria-label="สัปดาห์ถัดไป">▶</button></div></div>
+      <div id="week"></div>
+      <dl class="nums" id="nums"></dl>
+      <div class="duo"><div><h2>เวลาอ่านแยกวิชา</h2><div id="by-time"></div></div><div><h2>ทำโจทย์ถูกแยกวิชา</h2><div id="by-right"></div></div></div>
+      <h2 class="gap">ผลสอบล่าสุดของคุณ</h2><ul class="tasks" id="mocks"></ul>
+    </div>
+  </section>
+
+  <section id="page-log" class="wrap" hidden>
+    <div class="head big"><h1>ประวัติของกลุ่ม</h1></div>
+    <div class="bar"><div class="seg" id="log-seg" role="group" aria-label="มุมมอง"></div></div>
+    <div id="log-log">
+      <div class="bar"><label class="pick">ใคร<select id="log-who"></select></label><label class="pick">เรื่อง<select id="log-kind"></select></label></div>
+      <ul class="logs" id="logs"></ul>
+      <button id="log-more" hidden>ดูย้อนหลังอีก</button>
+    </div>
+    <div id="log-trash" hidden>
+      <p class="sub">ของที่ลบอยู่ที่นี่ 30 วันแล้วจึงลบจริง กู้คืนได้เฉพาะคนกรอกกับเจ้าของเว็บ</p>
+      <ul class="tasks" id="trash"></ul>
+      <div id="trash-mine" hidden><h2 class="gap">ของส่วนตัวที่คุณลบ</h2><ul class="tasks" id="trash-own"></ul></div>
+    </div>
+  </section>
+
+  <section id="page-club" class="wrap" hidden>
+    <div class="head big"><h1>บัวของฉันและกลุ่ม</h1></div>
+    <div class="clubgrid">
+      <form class="set" id="me-form"></form>
+      <div>
+        <div id="asks-box" hidden><h2>รอคุณกดรับ</h2><ul class="news" id="asks"></ul></div>
+        <div class="head"><h2 id="crew-n"></h2><button class="small" id="club-link">คัดลอกลิงก์ชวนเพื่อน</button></div>
+        <ul id="crew"></ul>
+        <div id="club-goal" hidden><div class="head"><h2>เป้าอ่านรวม</h2><button class="small" id="club-goal-set">ตั้งเป้า</button></div><p class="when" id="club-goal-n"></p></div>
+        <h2 class="gap">ใครเห็นอะไรบ้าง</h2><div id="privacy"></div>
+        <div class="head"><span class="when" id="club-mail"></span><button class="small" id="logout">ออกจากระบบ</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<aside id="box" aria-label="ตัวจับเวลา" hidden>
+  <div><div id="label" role="status"></div><div id="time" role="timer"></div></div>
+  <button class="main" id="go"></button><button id="reset"></button>
+</aside>
+</div>
+
+<div id="tip" role="tooltip" hidden></div>
+<div id="toast" role="status" hidden></div>
+<datalist id="subjects"></datalist>
+
+<div id="focus" role="dialog" aria-modal="true" aria-label="โหมดโฟกัส" hidden>
+  <div id="focus-pond"></div>
+  <div class="mid"><p id="fo-label"></p><div id="fo-time"></div><div class="btns"><button class="main" id="fo-go"></button><button id="fo-reset">รีเซ็ต</button><button id="fo-exit">ออก</button></div></div>
+</div>
+
+<!-- แก้ไฟล์ไหนก็ตาม ให้เพิ่มเลข v ทุกบรรทัดพร้อมกัน เครื่องของเพื่อนจะได้ไม่ใช้ไฟล์เก่าปนใหม่ -->
+<script src="config.js?v=1"></script>
+<script src="pond.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script src="share.js?v=1"></script>
+<script src="work.js?v=1"></script>
+<script src="quiz.js?v=1"></script>
+<script src="learn.js?v=1"></script>
+<script src="read.js?v=1"></script>
+<script src="club.js?v=1"></script>
+<script src="boot.js?v=1"></script>
+</body>
+</html>
