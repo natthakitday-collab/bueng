@@ -108,14 +108,16 @@ const warnRow = ({ x, at }, spot, fresh) => h('li', { class: fresh ? 'new' : '' 
 const warnBox = $('warns');
 let warnSig = '';
 const showWarnings = () => { // ข้อความเด้งตอนเปิดเว็บ ไม่ขึ้นระหว่างสอบ
-  const on = ready && !S.exam, tell = on ? newNotices() : [], list = on ? newWarnings() : [], sig = [...tell.map(x => x.id + nameOf(x.by)), ...list.map(w => w.x.id + w.x.mod + w.at)].join() + today;
-  warnBox.hidden = !list.length && !tell.length;
+  const on = ready && !S.exam, tell = on ? newNotices() : [], list = on ? newWarnings() : [], ask = on && askRing(), sig = [...tell.map(x => x.id + nameOf(x.by)), ...list.map(w => w.x.id + w.x.mod + w.at), ask, ring].join() + today;
+  warnBox.hidden = !list.length && !tell.length && !ask;
   if (warnBox.hidden || sig === warnSig) return;
   warnSig = sig;
+  if (!tell.length && !list.length) return warnBox.replaceChildren(h('div', { class: 'cap', 'data-k': 'due' }, h('b', {}, icon('bell')), h('div', {}, h('h2', {}, 'เปิดแจ้งเตือนไหม'), h('p', {}, 'จะได้ไม่พลาดประกาศของกลุ่ม'))),
+    h('p', { class: 'text' }, 'ประกาศจะเด้งบนเครื่องนี้ แม้ไม่ได้เปิดเว็บ'), h('div', { class: 'btns' }, ringBtn(), h('button', { class: 'small', id: 'ask-later', onclick: ringLater }, 'ไว้ทีหลัง')));
   warnBox.replaceChildren(...[h('div', { class: 'cap', 'data-k': 'due' }, h('b', {}, icon('bell')), h('div', {}, h('h2', {}, tell.length ? 'ประกาศ' : 'ข้อความเตือน'), h('p', {}, tell.length ? `จาก ${nameOf(tell[0].by)} ${ago(tell[0].at)}` : list.length > 1 ? `มี ${list.length} งานใกล้ส่ง` : 'มีงานใกล้ส่ง'))),
     ...tell.slice(0, 3).map(x => h('p', { class: 'text notice' }, linked(x.v.text))), tell.length > 3 && h('p', { class: 'when' }, `และอีก ${tell.length - 3} ประกาศ ดูได้ที่กระดิ่ง`), tell.length > 0 && list.length > 0 && h('h3', {}, 'งานใกล้ส่ง'),
     list.length > 0 && h('ul', { class: 'news' }, list.slice(0, 3).map(w => warnRow(w, 'warn')), list.length > 3 && h('li', { class: 'empty' }, `และอีก ${list.length - 3} งาน ดูได้ที่กระดิ่ง`)),
-    h('div', { class: 'btns' }, h('button', { class: 'main small', id: 'warn-ok', onclick: () => { warnBox.hidden = true; heard(); } }, 'รับทราบ'))].filter(Boolean));
+    h('div', { class: 'btns' }, h('button', { class: 'main small', id: 'warn-ok', onclick: () => { warnBox.hidden = true; heard(); } }, 'รับทราบ'), tell.length > 0 && ring === 'off' && h('button', { class: 'small', id: 'warn-ring', onclick: openRing }, 'ให้เด้งบนเครื่องนี้'))].filter(Boolean));
 };
 const warnPick = value => { // เลือกว่าจะเตือนไหม และเตือนวันไหนบ้าง
   const on = h('input', { type: 'checkbox', id: 'f-warn' }), days = h('div', { class: 'picks' }, [14, 7, 5, 3, 2, 1, 0].map(n => h('label', {}, h('input', { type: 'checkbox', id: 'f-warn-' + n, value: String(n) }), h('span', {}, n ? `${n} วัน` : 'วันส่ง'))));

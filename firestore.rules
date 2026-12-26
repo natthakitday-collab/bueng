@@ -75,8 +75,19 @@ service cloud.firestore {
       allow delete: if inside() && (who == uid() || owner());
     }
 
+    // เครื่องที่เปิดแจ้งเตือนไว้: เจ้าตัวเพิ่มและลบเครื่องของตัวเอง เจ้าของเว็บอ่านเพื่อส่งประกาศ และเอาเครื่องที่ใช้ไม่ได้แล้วออก
+    match /pushes/{who} {
+      allow get: if inside() && (who == uid() || owner());
+      allow list: if inside() && owner();
+      allow create, update: if inside() && who == uid() && now().keys().hasOnly(['d', 'at']) && now().at == request.time
+        && now().d is map && now().d.size() <= 8;
+      allow update: if inside() && owner() && only(['d']) && now().d is map && was().d.keys().hasAll(now().d.keys())
+        && now().d.diff(was().d).changedKeys().size() == 0;
+      allow delete: if inside() && (who == uid() || owner());
+    }
+
     // หน้าเว็บอ่านเลขนี้เพื่อบอกเจ้าของว่ากติกาที่วางไว้เป็นรุ่นล่าสุดหรือยัง ต้องตรงกับ RULES ใน tell.js
-    match /rules/{n} { allow get: if inside() && n == '14'; }
+    match /rules/{n} { allow get: if inside() && n == '15'; }
 
     /* ---------- ประวัติ: เพิ่มได้อย่างเดียว อ่านได้เฉพาะเจ้าของเว็บ ---------- */
     match /log/{id} {

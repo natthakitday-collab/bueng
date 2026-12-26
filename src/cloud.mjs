@@ -1,7 +1,8 @@
 // ตัวเชื่อม Firebase หน้าเว็บเรียกผ่านคำสั่งไม่กี่ตัวนี้เท่านั้น (demo.js มีคำสั่งชุดเดียวกันให้หน้าลองเล่น)
 // แก้ไฟล์นี้แล้วต้องสร้าง cloud.js ใหม่ ดูวิธีใน README.md
 import { initializeApp } from 'firebase/app';
-import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithPopup, signInWithCredential, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithPopup, signInWithCredential, reauthenticateWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { getMessaging, getToken } from 'firebase/messaging';
 import { initializeFirestore, connectFirestoreEmulator, collection, doc, query, where, orderBy, limit, startAfter, getDoc, getDocs, onSnapshot, runTransaction, writeBatch, serverTimestamp, deleteField, arrayUnion, increment, Timestamp, Bytes } from 'firebase/firestore';
 
 const NOW = { $: 'now' }, DEL = { $: 'del' };
@@ -15,7 +16,7 @@ const dec = x => x instanceof Timestamp ? x.toMillis() : x instanceof Bytes ? x.
 const row = s => ({ ...dec(s.data({ serverTimestamps: 'estimate' })), id: s.id, ...(s.metadata.hasPendingWrites && { _wait: true }) });
 
 window.openCloud = config => {
-  const app = initializeApp(config), auth = getAuth(app), db = initializeFirestore(app, {});
+  const app = initializeApp({ messagingSenderId: config.appId?.split(':')[1], ...config }), auth = getAuth(app), db = initializeFirestore(app, {});
   auth.languageCode = 'th';
   if (config.emulator) { connectAuthEmulator(auth, 'http://127.0.0.1:9095', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8085); }
   const ask = (path, o = {}, after) => query(collection(db, path), ...(o.where ?? []).map(([f, op, v]) => where(f, op, enc(v))), ...(o.order ? [orderBy(...o.order)] : []), ...(after ? [startAfter(after)] : []), ...(o.limit ? [limit(o.limit)] : []));
@@ -29,6 +30,12 @@ window.openCloud = config => {
     onUser: cb => onAuthStateChanged(auth, u => cb(u && { uid: u.uid, email: u.email })),
     login: () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return signInWithPopup(auth, p); },
     logout: () => signOut(auth),
+    // แจ้งเตือนบนเครื่อง: เลขเครื่องไว้รับ และสิทธิ์ส่งที่ Google ถามเจ้าของเว็บตอนกด (ใช้ได้ราวหนึ่งชั่วโมง)
+    device: reg => getToken(getMessaging(app), { serviceWorkerRegistration: reg }),
+    pushKey: async () => {
+      const p = new GoogleAuthProvider(); p.addScope('https://www.googleapis.com/auth/firebase.messaging'); p.setCustomParameters({ login_hint: auth.currentUser.email });
+      return GoogleAuthProvider.credentialFromResult(await reauthenticateWithPopup(auth.currentUser, p))?.accessToken;
+    },
     ...(config.emulator && { testLogin: (sub, email) => signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub, email, email_verified: true }))) }),
     // fresh: อ่านผ่าน transaction เพราะกติกาที่ดูเวลาปัจจุบัน (ผลสอบหลังปิดสนาม) อาจใช้เวลาตอนเปิดสายฟังค้างไว้
     read: async (path, { fresh } = {}) => { const r = doc(db, path), s = fresh ? await runTransaction(db, t => t.get(r)) : await getDoc(r); return s.exists() ? row(s) : null; },

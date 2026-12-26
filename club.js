@@ -251,7 +251,7 @@ const plantPicker = v => { // เห็นต้นที่เลือกบ�
 const PRIVACY = [
   ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับต้นไม้ของคุณ สิ่งที่คุณเพิ่มหรือแก้ รวมถึงชุดการ์ดที่คุณทำ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก คะแนนในสนามสอบของกลุ่ม และคะแนนในชุดสอบกลาง ทั้งรอบแรก รอบล่าสุด เวลาที่ใช้ และจำนวนข้อที่เคยทำมาก่อน'],
   ['ไม่ขึ้นให้เพื่อนเห็น', 'งานที่ติ๊กว่าทำแล้ว วิชาที่กำลังอ่าน สมุดข้อผิดว่าผิดข้อไหน คิวทบทวนการ์ด ชุดการ์ดเก่าที่คุณยังไม่ได้กดแบ่ง และผลสอบคนเดียว'],
-  ['เจ้าของเว็บ', 'อ่านประวัติของกลุ่มได้คนเดียว ว่าใครเพิ่ม แก้ หรือลบอะไร เมื่อไร เห็นอีเมล Google ของคุณ และใช้ส่งประกาศถึงกลุ่มทางอีเมล ซึ่งเพื่อนที่ได้รับจะเห็นอีเมลของกัน และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
+  ['เจ้าของเว็บ', 'อ่านประวัติของกลุ่มได้คนเดียว ว่าใครเพิ่ม แก้ หรือลบอะไร เมื่อไร เห็นอีเมล Google ของคุณและเครื่องที่คุณเปิดแจ้งเตือนไว้ และใช้ส่งประกาศถึงกลุ่มทางอีเมล ซึ่งเพื่อนที่ได้รับจะเห็นอีเมลของกัน และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
 ];
 const privacyBox = () => h('dl', { class: 'privacy' }, PRIVACY.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b))));
 
@@ -272,7 +272,7 @@ const renderClub = () => {
     return h('li', {}, face(p.id), h('div', {}, h('b', {}, p.v.name, p.id === me.uid ? ' (คุณ)' : ''), h('span', { class: 'when' }, `${club?.owner === p.id ? 'เจ้าของเว็บ ' : ''}เข้ากลุ่ม ${shortDay(iso(new Date(p.at)))}`)), out);
   }));
   put('club-mail', me.email ? `ล็อกอินด้วย ${me.email}` : '');
-  $('club-tell-box').hidden = !isOwner(); renderRules();
+  $('club-tell-box').hidden = !isOwner(); renderRules(); renderRing();
   $('club-goal').hidden = !isOwner(); put('club-goal-n', `ตอนนี้ตั้งไว้ ${club?.v.goal ?? 50} ชม. ต่อสัปดาห์`);
 };
 $('me-form').onsubmit = async e => {
@@ -289,4 +289,4 @@ $('club-link').onclick = async () => {
   const url = location.origin + location.pathname + '?openExternalBrowser=1'; // ให้ LINE เปิดในเบราว์เซอร์จริง เพราะ Google ไม่ให้ล็อกอินใน LINE
   try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย'); } catch { const d = sheet('ลิงก์สำหรับเพื่อน', [h('p', { class: 'sub' }, 'คัดลอกลิงก์นี้ส่งให้เพื่อน'), h('input', { readonly: true, value: url, onfocus: e => e.target.select(), 'aria-label': 'ลิงก์' })]); d.querySelector('input').focus(); }
 };
-$('logout').onclick = async () => { reset(); await Cloud.logout(); location.reload(); };
+$('logout').onclick = async () => { reset(); await dropRing(); await Cloud.logout(); location.reload(); };

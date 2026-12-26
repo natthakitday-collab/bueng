@@ -119,9 +119,9 @@ const enter = async () => {
   await Promise.all([loadMonth(today.slice(0, 7)), loadMonth(mondayOf(today).slice(0, 7)), measure()]).catch(e => console.warn(e));
   if (S.round || (S.end && S.mode === 'read')) tellLive();
   renderAll(); flush(); tellScore(4000); setTimeout(purge, 9000);
-  openGift(); keepMail();
+  openGift(); keepMail(); startRing();
 };
-const leave = () => { inside = ready = false; for (const s of stops) s(); stops = []; stopWeek?.(); closeLog(); forgetPlant(); picker = null; $('me-form').replaceChildren(); topSheet()?.close(); };
+const leave = () => { inside = ready = false; for (const s of stops) s(); stops = []; stopWeek?.(); closeLog(); forgetPlant(); picker = null; ring = ''; ringPass = null; $('me-form').replaceChildren(); topSheet()?.close(); };
 const askOrWait = async () => { // ยังไม่ใช่สมาชิก: เคยส่งคำขอหรือยัง
   askStop?.();
   askStop = Cloud.watch('asks/' + me.uid, null, (x, { cache }) => {
