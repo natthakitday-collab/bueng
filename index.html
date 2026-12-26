@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Trirong:wght@300;400;500&display=swap">
-<link rel="stylesheet" id="css" href="style.css?v=4">
+<link rel="stylesheet" id="css" href="style.css?v=5">
 </head>
 <body>
 <div id="gate"><div id="gate-pond"></div><div id="gate-box"></div></div>
@@ -73,6 +73,9 @@
     <div id="test" hidden>
       <div id="t-run"></div>
       <div id="t-home">
+        <div class="head"><h2>ชุดสอบกลาง</h2><button id="set-add">สร้างชุดสอบ</button></div>
+        <p class="sub">ทุกคนได้โจทย์ชุดเดียวกัน สอบตอนไหนก็ได้ รอบแรกขึ้นอันดับ</p>
+        <div id="sets"></div>
         <div class="head"><h2>สนามของกลุ่ม</h2><button id="room-add">เปิดสนามให้ทุกคน</button></div>
         <ul class="roomlist" id="rooms"></ul>
         <form class="set" id="solo"><h2>สอบคนเดียว</h2><p class="when">สุ่มข้อ ซ่อนเฉลยจนกว่าจะส่ง หยุดเวลาไม่ได้ คะแนนเห็นแค่คุณ แต่จำนวนข้อที่ถูกนับรวมในอันดับ</p>
@@ -82,9 +85,10 @@
       </div>
     </div>
     <div id="q-rank" hidden>
+      <div class="bar"><div class="seg" id="q-rank-seg" role="group" aria-label="อันดับของอะไร"></div><label class="pick" id="q-rank-pick">ชุด<select id="q-rank-set"></select></label><button class="main" id="q-rank-go" hidden>เข้าสอบชุดนี้</button></div>
       <ol id="q-podium" class="podium"></ol>
       <ul class="ranks" id="q-ranks"></ul>
-      <p class="when">นับข้อละครั้ง ข้อที่เคยผิดแล้วกลับมาทำจนถูกก็นับ เพื่อนเห็นแค่จำนวน ไม่เห็นว่าคุณผิดข้อไหน</p>
+      <p class="when" id="q-rank-note"></p>
     </div>
     <div id="list"></div>
     <button id="q-more" hidden></button>
@@ -191,15 +195,16 @@
 </div>
 
 <!-- แก้ไฟล์ไหนก็ตาม ให้เพิ่มเลข v ทุกบรรทัดพร้อมกัน เครื่องของเพื่อนจะได้ไม่ใช้ไฟล์เก่าปนใหม่ -->
-<script src="config.js?v=4"></script>
-<script src="pond.js?v=4"></script>
-<script src="core.js?v=4"></script>
-<script src="share.js?v=4"></script>
-<script src="work.js?v=4"></script>
-<script src="quiz.js?v=4"></script>
-<script src="learn.js?v=4"></script>
-<script src="read.js?v=4"></script>
-<script src="club.js?v=4"></script>
-<script src="boot.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="pond.js?v=5"></script>
+<script src="core.js?v=5"></script>
+<script src="share.js?v=5"></script>
+<script src="work.js?v=5"></script>
+<script src="quiz.js?v=5"></script>
+<script src="sets.js?v=5"></script>
+<script src="learn.js?v=5"></script>
+<script src="read.js?v=5"></script>
+<script src="club.js?v=5"></script>
+<script src="boot.js?v=5"></script>
 </body>
 </html>

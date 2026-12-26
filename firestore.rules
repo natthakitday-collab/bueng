@@ -86,31 +86,38 @@ service cloud.firestore {
 
       function day(x) { return x is string && x.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'); }
       function hour(x) { return x is string && x.matches('([0-9]{2}:[0-9]{2})?'); }
+      // งานที่ยังไม่รู้วันส่ง: date กับ time ว่าง แล้วบอกเดือนแทน
+      function due(v) {
+        return 'month' in v ? v.date == '' && v.time == '' && v.month is string && v.month.matches('[0-9]{4}-[0-9]{2}') : day(v.date) && hour(v.time);
+      }
       function shape(k, v) {
-        return k == 'task' ? v.keys().hasOnly(['subject', 'detail', 'date', 'time', 'imgs']) && str(v.subject, 1, 40) && str(v.detail, 0, 1000) && day(v.date) && hour(v.time) && v.imgs is list && v.imgs.size() <= 4
+        return k == 'task' ? v.keys().hasOnly(['subject', 'detail', 'date', 'time', 'imgs', 'month']) && str(v.subject, 1, 40) && str(v.detail, 0, 1000) && due(v) && v.imgs is list && v.imgs.size() <= 4
           : k == 'say' ? v.keys().hasOnly(['text']) && str(v.text, 1, 1000)
           : k == 'part' ? v.keys().hasOnly(['text', 'who', 'done']) && str(v.text, 1, 200) && str(v.who, 0, 128) && v.done is bool
           : k == 'question' ? v.keys().hasOnly(['subject', 'ask', 'choices', 'answer', 'why', 'img']) && str(v.subject, 0, 40) && str(v.ask, 1, 4000) && v.choices is list && v.choices.size() >= 2 && v.choices.size() <= 5 && whole(v.answer, 0, v.choices.size() - 1) && str(v.why, 0, 4000)
           : k == 'explain' ? v.keys().hasOnly(['text']) && str(v.text, 1, 4000)
           : k == 'exam' ? v.keys().hasOnly(['name', 'date', 'time']) && str(v.name, 1, 60) && day(v.date) && hour(v.time)
           : k == 'period' ? v.keys().hasOnly(['subject', 'day', 'from', 'to', 'room', 'teacher']) && str(v.subject, 1, 40) && whole(v.day, 1, 7) && hour(v.from) && hour(v.to) && str(v.room, 0, 40) && str(v.teacher, 0, 40)
-          : k == 'subject' ? v.keys().hasOnly(['name', 'color']) && str(v.name, 1, 40) && whole(v.color, 0, 30)
+          : k == 'subject' ? v.keys().hasOnly(['name', 'color', 'under']) && str(v.name, 1, 40) && whole(v.color, 0, 30) && str(v.get('under', ''), 0, 40)
           : k == 'deck' ? v.keys().hasOnly(['title', 'subject', 'cards']) && str(v.title, 1, 80) && str(v.subject, 0, 40) && v.cards is list && v.cards.size() <= 200
           : k == 'note' ? v.keys().hasOnly(['title', 'subject', 'body']) && str(v.title, 0, 120) && str(v.subject, 0, 40) && str(v.body, 0, 20000)
           : k == 'room' ? v.keys().hasOnly(['name', 'subject', 'qs', 'min', 'close']) && str(v.name, 1, 60) && str(v.subject, 0, 40) && v.qs is list && v.qs.size() >= 1 && v.qs.size() <= 100 && whole(v.min, 1, 240) && v.close is int
+          : k == 'set' ? v.keys().hasOnly(['name', 'subject', 'qs', 'min', 'mixq', 'mixc']) && str(v.name, 1, 80) && str(v.subject, 0, 40) && v.qs is list && v.qs.size() >= 1 && v.qs.size() <= 100 && whole(v.min, 1, 240) && v.mixq is bool && v.mixc is bool
+          : k == 'help' ? v.keys().hasOnly(['text', 'done']) && str(v.text, 0, 1000) && v.done is bool
           : k == 'round' ? v.keys().hasOnly(['read', 'rest', 'loops', 'start']) && whole(v.read, 5, 120) && whole(v.rest, 0, 60) && whole(v.loops, 1, 12) && v.start is int
           : false;
       }
-      // ความเห็น งานย่อย และวิธีคิด ต้องอยู่ใต้รายการที่ยังไม่ถูกลบ
+      // ความเห็น งานย่อย วิธีคิด และคำถามใต้โจทย์ ต้องอยู่ใต้รายการที่ยังไม่ถูกลบ
       function rooted() {
-        return now().kind in ['say', 'part', 'explain']
+        return now().kind in ['say', 'part', 'explain', 'help']
           ? now().of is string && get(/databases/$(db)/documents/items/$(now().of)).data.gone == null
           : now().of == null;
       }
-      // สนามสอบเลื่อนได้แค่เวลาปิด และต้องก่อนปิดไปแล้ว ส่วนรอบอ่านแก้ไม่ได้
+      // สนามสอบเลื่อนได้แค่เวลาปิด และต้องก่อนปิดไปแล้ว ชุดสอบเปลี่ยนโจทย์ข้างในไม่ได้ ส่วนรอบอ่านแก้ไม่ได้
       function allowed() {
         return was().kind == 'round' ? false
           : was().kind == 'room' ? was().v.close > ms() && now().v.diff(was().v).affectedKeys().hasOnly(['close'])
+          : was().kind == 'set' ? now().v.qs == was().v.qs && now().v.subject == was().v.subject
           : true;
       }
 
@@ -177,6 +184,28 @@ service cloud.firestore {
         && now().data is bytes && now().data.size() <= 400000 && whole(now().w, 1, 4000) && whole(now().h, 1, 4000)
         && (getAfter(/databases/$(db)/documents/items/$(now().of)).data.by == uid() || owner());
       allow delete: if inside() && (was().by == uid() || owner() || !existsAfter(/databases/$(db)/documents/items/$(was().of)) || host().by == uid());
+    }
+
+    // คะแนนชุดสอบกลาง: ชุดละเอกสาร แต่ละคนเขียนได้แค่ช่องของตัวเอง รอบแรกส่งแล้วแก้ไม่ได้ รอบต่อไปเปลี่ยนได้แค่ผลล่าสุด
+    match /boards/{set} {
+      function row() { return now()[uid()]; }
+      function paper() { return get(/databases/$(db)/documents/items/$(set)).data; }
+      function fits() {
+        return paper().kind == 'set' && paper().gone == null
+          && row().keys().hasOnly(['at', 'right', 'total', 'sec', 'old', 'n', 'last', 'lsec', 'lat', 'e'])
+          && whole(row().last, 0, paper().v.qs.size()) && whole(row().lsec, 0, 86400) && row().lat == request.time && str(row().e, 1, 40);
+      }
+      function first() {
+        return row().at == request.time && row().n == 1 && whole(row().total, 1, paper().v.qs.size()) && whole(row().right, 0, row().total)
+          && whole(row().sec, 0, 86400) && whole(row().old, 0, row().total) && row().last == row().right && row().lsec == row().sec;
+      }
+      function again() {
+        return row().diff(was()[uid()]).affectedKeys().hasOnly(['n', 'last', 'lsec', 'lat', 'e']) && row().n == was()[uid()].n + 1;
+      }
+      allow read: if inside();
+      allow create: if inside() && now().keys().hasOnly([uid()]) && fits() && first();
+      allow update: if inside() && only([uid()]) && uid() in now() && fits() && (uid() in was() ? again() : first());
+      allow delete: if inside() && !existsAfter(/databases/$(db)/documents/items/$(set));
     }
 
     // นับว่าข้อไหนคนทำผิดบ่อย เก็บแค่จำนวน ไม่เก็บว่าใคร

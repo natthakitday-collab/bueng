@@ -90,6 +90,7 @@ const NEAT = { // ข้อมูลมาจากคนอื่น จัด�
   question: v => ({ subject: str(v.subject), ask: str(v.ask), choices: arr(v.choices).map(String), answer: +v.answer || 0, why: str(v.why), img: str(v.img) || null }),
   deck: v => ({ title: str(v.title), subject: str(v.subject), cards: arr(v.cards).filter(c => c?.id).map(c => ({ id: String(c.id), f: String(c.f ?? ''), b: String(c.b ?? '') })) }),
   room: v => ({ ...v, qs: arr(v.qs).map(String) }),
+  set: v => ({ name: str(v.name), subject: str(v.subject), qs: arr(v.qs).map(String), min: +v.min || 30, mixq: !!v.mixq, mixc: !!v.mixc }),
 };
 const neat = x => ({ flags: {}, likes: {}, ...x, raw: x.v, v: NEAT[x.kind]?.(x.v ?? {}) ?? x.v ?? {} }); // raw = ของเดิมเป๊ะ ๆ ใช้เขียนประวัติ
 const alive = x => !!x && !x.gone && (!x.of || (items.has(x.of) && !items.get(x.of).gone));
@@ -103,7 +104,7 @@ const nameOf = uid => people.get(uid)?.v.name ?? 'คนที่ออกไป
 const crew = () => [...people.values()].filter(p => p.ok).sort((a, b) => a.at - b.at);
 const face = (uid, cls = '') => { const p = people.get(uid)?.v, e = h('span', { class: 'face ' + cls }); e.innerHTML = faceArt(p?.hue ?? 11, p?.form ?? 0); return e; };
 const who = uid => h('span', { class: 'by' }, face(uid), h('b', {}, uid === me.uid ? nameOf(uid) + ' (คุณ)' : nameOf(uid)));
-const VERB = { question: 'เพิ่มโดย', deck: 'ทำโดย', note: 'เขียนโดย', room: 'เปิดโดย' };
+const VERB = { question: 'เพิ่มโดย', deck: 'ทำโดย', note: 'เขียนโดย', room: 'เปิดโดย', set: 'สร้างโดย' };
 const byline = x => h('p', { class: 'line-by' }, h('span', {}, VERB[x.kind] ?? 'กรอกโดย'), who(x.by), h('span', {}, ago(x.at)), x.act !== 'add' && x.mod - x.at > 60000 && ['edit', 'part'].includes(x.act) && h('span', {}, `แก้ล่าสุดโดย ${nameOf(x.ed)} ${ago(x.mod)}`));
 
 /* ---------- สีประจำวิชา ---------- */
@@ -252,6 +253,8 @@ const flush = async () => { // ผลที่ต้องไม่หายเ�
         if (s.type === 'read') ops.push(['merge', 'weeks/' + wk, { [me.uid]: Math.min(604800, sum(reads().filter(x => mondayOf(x.date) === wk), x => x.sec)) }]); // เขียนยอดรวม ไม่ใช่บวกเพิ่ม ส่งซ้ำจึงไม่เพี้ยน
       } else if (q.k === 'result') { // ผลสอบในสนาม ส่งได้ครั้งเดียว
         ops.push(['update', `items/${q.room}/results/${me.uid}`, { right: q.right, total: q.total, sec: q.sec, done: Cloud.NOW }]);
+      } else if (q.k === 'board') { // ผลชุดสอบกลาง
+        const op = await sendBoard(q); if (op) ops.push(op);
       } else {
         const m = {};
         for (const [id, ok] of q.list) {
@@ -263,11 +266,13 @@ const flush = async () => { // ผลที่ต้องไม่หายเ�
       }
       await Cloud.commit(ops);
       if (q.k === 'tries') tellScore();
+      if (q.k === 'board') loadBoards(true).catch(() => {});
     } catch (e) {
       console.warn(e);
       if (!['permission-denied', 'not-found', 'invalid-argument'].includes(e?.code)) { setTimeout(flush, 20000); break; } // เน็ตหลุดหรือโควตาหมด เก็บไว้ลองใหม่
       if (q.k === 'tries' && !q.plain) { q.plain = true; continue; } // โจทย์ถูกลบจริงไปแล้ว เก็บเฉพาะผลของตัวเอง
       if (q.k === 'result') toast('ส่งผลสอบไม่ทันเวลาปิดสนาม');
+      if (q.k === 'board') toast('คะแนนรอบนี้ไม่ได้ขึ้นอันดับ ชุดสอบอาจถูกลบไปแล้ว');
     }
     S.queue.shift(); save();
   }

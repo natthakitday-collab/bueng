@@ -238,6 +238,10 @@ p.bad{display:flex;align-items:center;gap:6px;margin:6px 0}
 .room.open{display:flex;margin:0 0 10px;background:var(--up)}
 .room>div:first-child{flex:1 1 280px}.room h3{margin:0;font:400 21px/1.5 var(--head)}.room p{margin:0}.room .btns{align-items:center;justify-content:flex-end;max-width:380px}
 .roomlist{margin-bottom:28px}
+#sets{margin-bottom:28px}#sets details{margin-bottom:10px;padding:4px 20px;border-radius:20px;background:var(--card)}#sets summary .when{margin-left:4px}
+.setlist li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 0;border-top:1px solid var(--line)}
+.setlist li>div:first-child{flex:1 1 300px;min-width:0}.setlist h4{margin:0;font:400 19px/1.5 var(--head);overflow-wrap:anywhere}.setlist .meta{margin:0}.setlist .btns+.btns{flex:1 1 100%}
+.mine{color:var(--moon)}.gain{color:var(--ok)}.seen{color:var(--bad)}
 .scores li{display:flex;align-items:center;gap:12px;padding:8px 0}.scores .face{width:36px;height:36px}.scores div{flex:1}.scores p{margin:0}
 .scores u,.meter u{display:block;height:8px;margin-top:4px;border-radius:4px;background:var(--deep);overflow:hidden}
 .scores i,.meter u i{display:block;height:100%;border-radius:4px;background:var(--moon)}
@@ -403,6 +407,7 @@ nav a span{opacity:1;transform:none}
 @media(max-width:600px){
 .wrap{padding:68px 16px 0}#page-pond .wrap{padding-top:14px}.over{padding:62px 16px 0}#topbar{padding:0 8px 0 16px}
 .hero{height:690px;min-height:0}.over .btns{gap:6px}.over button{padding:0 clamp(7px,2.7vw,11px);font-size:clamp(14px,4vw,15px)}
+.setlist button{padding:0 14px}#sets details{padding-inline:14px}
 article,.set{padding-inline:14px}
 .days{padding-inline:4px;gap:1px}
 .day{min-height:84px;padding-inline:1px}
@@ -428,4 +433,4 @@ dialog>div:not(#toast){padding-inline:16px}
 progress{width:100%;height:10px;accent-color:var(--ok)}
 /* อันดับคนทำโจทย์ */
 .ranks li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px}.ranks .me{background:var(--card)}.ranks .face{width:34px;height:34px}
-.ranks .no{flex:none;width:1.6em;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}.ranks b{overflow-wrap:anywhere;min-width:0}.ranks .got{margin-left:auto;flex:none;text-align:right;line-height:1.4}.ranks .got .when{display:block}
+.ranks .no{flex:none;width:1.6em;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}.ranks b{overflow-wrap:anywhere;min-width:0}.ranks li>div{flex:1;min-width:0}.ranks .marks{display:flex;flex-wrap:wrap;gap:0 12px;font-size:14px;line-height:1.5;color:var(--dim)}.ranks .got{margin-left:auto;flex:none;text-align:right;line-height:1.4}.ranks .got .when{display:block}

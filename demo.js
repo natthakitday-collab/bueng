@@ -105,6 +105,15 @@ window.openDemo = () => {
   const past = add('james', 3 * D, 'room', { name: 'ควิซก่อนกลางภาค รอบแรก', subject: '', qs: [q[0], q[1], q[3], q[4], q[5], q[6], q[7]], min: 20, close: at(20 * 60) });
   [['ton', 6, 540], ['mind', 7, 610], ['poom', 5, 480], ['prae', 5, 700], ['james', 6, 390], ['fon', 7, 520], ['ohm', 4, 830], ['june', 6, 660], ['pin', 3, 900]].forEach(([u, right, sec]) => db.set(`items/${past}/results/${u}`, { at: at(2 * D), right, total: 7, sec, done: at(2 * D - sec / 60) }));
 
+  // ชุดสอบกลาง: ฟิสิกส์สองชุด กับเคมีและชีวะชุดที่คละตัวเลือก
+  const paper = (by, mins, name, subject, qs, min, mixq, mixc, rows) => {
+    const id = add(by, mins, 'set', { name, subject, qs, min, mixq, mixc });
+    db.set('boards/' + id, Object.fromEntries(rows.map(([u, right, sec, old = 0, n = 1, last = right], i) => [u, { at: at(2 * D - i * 50), right, total: qs.length, sec, old, n, last, lsec: sec, lat: at(D - i * 30), e: 'd' + i }])));
+  };
+  paper('james', 3.2 * D, 'ฟิสิกส์ ชุด 1', 'ฟิสิกส์', [q[0], q[1], q[2]], 6, false, false, [['james', 3, 210], ['mind', 3, 250], ['fon', 2, 190, 1], ['poom', 1, 330, 0, 2, 3], ['ton', 2, 260, 2], ['june', 2, 340, 0, 3, 3], ['ohm', 1, 170], ['nam', 0, 400, 0, 2, 2]]);
+  paper('mind', 1.5 * D, 'คณิต ก่อนกลางภาค', 'คณิตศาสตร์', [q[3], q[4], q[5]], 6, true, true, [['fon', 3, 230], ['mind', 2, 200, 1], ['james', 2, 280], ['prae', 1, 310, 0, 2, 2], ['poom', 2, 350]]);
+  paper('mind', 1.4 * D, 'ชีวะ เซลล์และ DNA', 'ชีววิทยา', [q[6], q[7]], 4, false, true, []);
+
   const joint = add('ohm', 14, 'round', { read: 25, rest: 5, loops: 3, start: at(11) });
   const liveNow = (id, mode, from, until, round = null) => db.set('live/' + id, { mode, round, from, until, up: Date.now() });
   for (const u of ['ohm', 'fon', 'june']) liveNow(u, 'round', at(11), at(11) + 85 * 60000, joint);
@@ -158,7 +167,7 @@ window.openDemo = () => {
     leave(); topSheet()?.close(); askStop?.(); askStop = null; userStop?.(); userStop = null;
     for (const m of [people, items, mine, live, months, asks, logs, bases, memo, roomMine, qCards, greeted, logsAt.ids]) m.clear();
     Object.assign(keep, { ticks: {}, marks: {}, srs: {}, me: {} }); Object.assign(S, JSON.parse(fresh));
-    week = {}; lastWeek = {}; club = null; page = null; picker = null; askMine = null; cNow = null; nNow = null; cNote = null; often = null; wasLit = null; logMore = true; ver++;
+    week = {}; lastWeek = {}; club = null; Object.assign(boards, { at: 0, rows: null, shut: false }); setMenu = null; rankTab = rankSet = ''; page = null; picker = null; askMine = null; cNow = null; nNow = null; cNote = null; often = null; wasLit = null; logMore = true; ver++;
     me = null; cb({ uid: id, email: id === 'new' ? 'newfriend@example.com' : id + '@example.com' });
   };
   document.body.prepend(bar); paint();

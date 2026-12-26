@@ -2,12 +2,12 @@
 const asks = new Map(); // คำขอเข้ากลุ่ม เห็นแค่เจ้าของเว็บ
 const seenAt = () => keep.me.seen ?? people.get(me.uid)?.at ?? 0;
 const QUIET = ['round'];
-const batchN = new Map(); // โจทย์ที่คนเดียวใส่รวดเดียวหลายข้อ นับเป็นข่าวเดียว ไม่กลบงานที่ต้องส่ง
+const batchN = new Map(); // โจทย์หรือชุดสอบที่คนเดียวใส่รวดเดียวหลายรายการ นับเป็นข่าวเดียว ไม่กลบงานที่ต้องส่ง
 const sameBatch = () => {
   const head = new Map();
   return x => {
-    if (x.kind !== 'question' || x.act !== 'add' || x.gone) return true;
-    const key = [x.by, x.v.subject].join('|'), first = head.get(key);
+    if (x.kind !== 'set' && (x.kind !== 'question' || x.act !== 'add' || x.gone)) return true;
+    const key = [x.kind, x.act, x.ed, x.v.subject].join('|'), first = head.get(key);
     if (first && first.at - x.mod < 6e5) { first.at = x.mod; batchN.set(first.id, batchN.get(first.id) + 1); return false; }
     head.set(key, { id: x.id, at: x.mod }); batchN.set(x.id, 1);
     return true;
@@ -17,7 +17,7 @@ const news = () => [...items.values()].filter(x => x.ed !== me.uid && !QUIET.inc
 const freshNews = () => news().filter(x => x.mod > seenAt());
 const flagged = () => [...items.values()].filter(x => alive(x) && flagsOf(x).length && (x.by === me.uid || isOwner()));
 const newsRow = (x, spot, fresh) => h('li', { class: fresh ? 'new' : '' }, face(x.ed), h(alive(x) && OPEN[x.kind] ? 'button' : 'div', { class: 'open', id: `${spot}-${x.id}`, onclick: alive(x) ? () => openThing(x) : null },
-  h('span', {}, h('b', {}, nameOf(x.ed)), ` ${verbOf(x.act, x.kind, x.v)} `, h('span', { class: 'thing' }, x.act === 'add' && batchN.get(x.id) > 1 ? `${batchN.get(x.id)} ข้อ ${x.v.subject}` : titleOf(x.kind, x.v))), h('span', { class: 'when' }, x.of && items.get(x.of) ? `ใน${KIND[items.get(x.of).kind]} ${cutTo(titleOf(items.get(x.of).kind, items.get(x.of).v), 40)} ` : '', ago(x.mod))));
+  h('span', {}, h('b', {}, nameOf(x.ed)), ` ${verbOf(x.act, x.kind, x.v)} `, h('span', { class: 'thing' }, (x.act === 'add' || x.kind === 'set') && batchN.get(x.id) > 1 ? `${batchN.get(x.id)} ${x.kind === 'set' ? 'ชุด' : 'ข้อ'} ${x.v.subject}` : titleOf(x.kind, x.v))), h('span', { class: 'when' }, x.of && items.get(x.of) ? `ใน${KIND[items.get(x.of).kind]} ${cutTo(titleOf(items.get(x.of).kind, items.get(x.of).v), 40)} ` : '', ago(x.mod))));
 const approve = async a => {
   const ops = [], old = people.get(a.id), log = entry(ops, 'members', a.id, null, null, 'join', old?.log, a.v);
   ops.push(old ? ['update', 'members/' + a.id, { ok: true, v: a.v, up: Cloud.NOW, log }] : ['set', 'members/' + a.id, { ok: true, at: Cloud.NOW, up: Cloud.NOW, log, v: a.v }], ['del', 'asks/' + a.id]);
@@ -90,8 +90,8 @@ const olderLog = async () => {
   } catch (e) { toast(trouble(e)); }
   logBusy = false; refresh();
 };
-const LOG_KINDS = [['', 'ทุกอย่าง'], ['task', 'งาน'], ['exam', 'วันสอบ'], ['period', 'ตารางเรียน'], ['question', 'โจทย์'], ['deck', 'การ์ด'], ['note', 'โน้ต'], ['room', 'สนามสอบ'], ['say', 'ความเห็น'], ['people', 'สมาชิกและกลุ่ม']];
-const FAMILY = { part: 'task', explain: 'question', subject: 'period', round: 'people' };
+const LOG_KINDS = [['', 'ทุกอย่าง'], ['task', 'งาน'], ['exam', 'วันสอบ'], ['period', 'ตารางเรียน'], ['question', 'โจทย์'], ['deck', 'การ์ด'], ['note', 'โน้ต'], ['room', 'สนามและชุดสอบ'], ['say', 'ความเห็น'], ['people', 'สมาชิกและกลุ่ม']];
+const FAMILY = { set: 'room', part: 'task', explain: 'question', subject: 'period', round: 'people' };
 const renderLog = () => {
   segs($('log-seg'), [['log', 'ประวัติ'], ['trash', 'ถังขยะ']], logTab, v => { logTab = v; renderLog(); });
   $('log-log').hidden = logTab !== 'log'; $('log-trash').hidden = logTab !== 'trash';
@@ -139,6 +139,7 @@ const purge = async () => { // ครบ 30 วันแล้วลบจริ
     try {
       if (x.kind === 'question' && (await Cloud.read('tally/' + x.id))) ops.push(['del', 'tally/' + x.id]);
       if (x.kind === 'room' && now() > x.v.close) for (const p of (await Cloud.list(`items/${x.id}/results`)).rows) ops.push(['del', `items/${x.id}/results/${p.id}`]);
+      if (x.kind === 'set') ops.push(['del', 'boards/' + x.id]);
       await Cloud.commit(ops);
     } catch (e) { console.warn(e); }
     for (const id of [x.id, ...kids.map(k => k.id)]) { items.delete(id); bases.get('items')?.delete(id); }
@@ -167,7 +168,7 @@ const lotusPicker = v => { // เห็นบัวที่เลือกบ�
   return { el: [show, field('ชื่อเล่น', name), hues, forms, taken], get: () => ({ name: name.value.trim(), hue: now.hue, form: now.form }) };
 };
 const PRIVACY = [
-  ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับบัวของคุณ ทุกอย่างที่คุณเพิ่ม แก้ หรือลบ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก และคะแนนในสนามสอบของกลุ่ม'],
+  ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับบัวของคุณ ทุกอย่างที่คุณเพิ่ม แก้ หรือลบ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก คะแนนในสนามสอบของกลุ่ม และคะแนนในชุดสอบกลาง ทั้งรอบแรก รอบล่าสุด เวลาที่ใช้ และจำนวนข้อที่เคยทำมาก่อน'],
   ['ไม่ขึ้นให้เพื่อนเห็น', 'งานที่ติ๊กว่าส่งแล้ว วิชาที่กำลังอ่าน สมุดข้อผิดว่าผิดข้อไหน คิวทบทวนการ์ด โน้ตกับการ์ดที่ไม่ได้แบ่ง และผลสอบคนเดียว'],
   ['เจ้าของเว็บ', 'เห็นอีเมล Google ของคุณตอนกดรับ และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
 ];

@@ -4,8 +4,8 @@ const bank = () => cached('bank', () => [...kinds('question')].sort((a, b) => b.
 const book = () => Object.keys(keep.marks).filter(id => mark(id)?.book && alive(items.get(id)));
 const retry = id => { delete S.ans[id]; delete S.open[id]; delete S.counted[id]; };
 const figure = q => q.v.img && h('figure', {}, thumb(q.v.img, 'ดูรูปโจทย์แบบใหญ่'));
-const optionRows = (q, name, pick, onpick) => h('fieldset', { 'aria-label': 'ตัวเลือก', onchange: e => onpick(+e.target.value) }, q.v.choices.map((c, i) => {
-  const radio = h('input', { type: 'radio', name, id: `${name}-${i}`, value: i }), k = h('span', { class: 'k' }, LETTERS[i]);
+const optionRows = (q, name, pick, onpick, order = q.v.choices.map((_, i) => i)) => h('fieldset', { 'aria-label': 'ตัวเลือก', onchange: e => onpick(+e.target.value) }, order.map((i, at) => { // i = เลขเดิมของตัวเลือก at = ตำแหน่งที่เห็น
+  const c = q.v.choices[i], radio = h('input', { type: 'radio', name, id: `${name}-${i}`, value: i }), k = h('span', { class: 'k' }, LETTERS[at]);
   radio.checked = i === pick;
   k.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 4 22 22"/><path d="M22 4 4 22"/></svg>');
   return h('label', { class: 'opt' }, radio, k, h('span', {}, rich(c)), h('span', { class: 'tag' }));
@@ -99,6 +99,7 @@ const setQuiz = v => {
   if (v === 'wrong') { for (const id of book()) if (S.counted[id]) retry(id); save(); }
   if (v === 'often') loadOften();
   if (v === 'rank') { tellScore(0); loadScores(); }
+  if (v !== 'test') setMenu = null;
   renderQuiz();
 };
 const loadOften = async () => { // นับแค่จำนวน ไม่มีชื่อคน
@@ -151,7 +152,7 @@ const renderQuiz = () => {
   else list = list.filter(q => !quizSubject || q.v.subject === quizSubject);
   const all = list.length, shown = review ? list : list.slice(0, quizCount);
   if (quizTab === 'practice') shown.forEach(q => kept.add(q.id));
-  put('q-sub', quizTab === 'test' ? '' : quizTab === 'rank' ? renderScores() : quizTab === 'wrong' ? (all ? 'ข้อที่คุณเคยตอบผิด เห็นแค่คุณ ตอบถูกสองครั้งติดกันแล้วจะออกจากสมุดเอง' : 'ยังไม่มีข้อผิด ข้อที่ตอบผิดแล้วกดเฉลยจะมาอยู่ที่นี่เอง')
+  put('q-sub', quizTab === 'test' ? '' : quizTab === 'rank' ? renderRankTab() : quizTab === 'wrong' ? (all ? 'ข้อที่คุณเคยตอบผิด เห็นแค่คุณ ตอบถูกสองครั้งติดกันแล้วจะออกจากสมุดเอง' : 'ยังไม่มีข้อผิด ข้อที่ตอบผิดแล้วกดเฉลยจะมาอยู่ที่นี่เอง')
     : quizTab === 'often' ? (!often?.rows ? 'กำลังนับ' : all ? 'ข้อที่คนในกลุ่มทำครั้งแรกแล้วผิดกันมาก ไม่บอกว่าใครผิด' : 'ยังไม่มีข้อที่ผิดกันบ่อย ต้องมีคนทำข้อนั้นอย่างน้อย 3 คนก่อน')
     : bank().length ? (all ? `มี ${all} ข้อ กดเลือกคำตอบก่อน ปุ่มเฉลยจะขึ้นที่มุมขวาบนของข้อนั้น` : 'ไม่มีข้อที่ตรงกับตัวเลือกนี้') : 'คลังยังว่าง กดเพิ่มโจทย์เพื่อใส่ข้อแรก');
   const rate = new Map((often?.rows ?? []).map(r => [r.id, r])), els = shown.map((q, i) => qCard(q, review ? 'r' : 'q', review ? `ข้อ ${i + 1}` : quizTab === 'often' ? `ทำครั้งแรกผิด ${rate.get(q.id).miss} จาก ${rate.get(q.id).n} คน` : ''));
@@ -174,7 +175,7 @@ const settle = (id, p) => { // เก็บผลลงสมุดข้อผ�
 };
 const showPaper = (id, p) => { // เปิดเฉลยทั้งชุดให้ทบทวน
   for (const q of p.ids) { retry(q); if (p.ans[q] !== undefined) S.ans[q] = p.ans[q]; S.open[q] = true; S.counted[q] = 1; }
-  S.result = { id, ids: p.ids, right: p.right, total: p.ids.length, sec: p.sec, late: p.late, room: p.room };
+  S.result = { id, ids: p.ids, right: p.right, total: p.ids.length, sec: p.sec, late: p.late, room: p.room, set: p.set, was: p.was, mixed: p.mixed };
   save();
 };
 const settleRooms = () => { // สนามปิดแล้วจึงเก็บผล เพราะก่อนหน้านั้นยังไม่ควรรู้ว่าข้อไหนผิด
@@ -185,9 +186,9 @@ const settleRooms = () => { // สนามปิดแล้วจึงเก�
   }
 };
 const shuffled = (list, rnd = Math.random) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const startExam = (ids, min, subject, room) => {
+const startExam = (ids, min, subject, room, more) => { // more = ชุดสอบกลาง
   if (S.round) leaveRound(); else if (busy()) reset(); // กำลังอ่านอยู่ก็เก็บเวลาอ่านไว้ก่อน
-  S.exam = { id: 'e' + Date.now(), ids, ans: {}, min, subject, at: Date.now(), room: room?.id ?? null, name: room?.v.name ?? '' };
+  S.exam = { id: 'e' + Date.now(), ids, ans: {}, min, subject, at: Date.now(), room: room?.id ?? null, name: room?.v.name ?? '', ...more };
   S.result = null; S.mode = 'exam'; S.end = Math.min(Date.now() + min * 60000, room ? room.v.close - skew : Infinity); S.left = null; done = false;
   arm(); save(); draw(); quizTab = 'test'; renderQuiz(); scrollTo(0, 0);
 };
@@ -204,13 +205,13 @@ const endExam = at => {
   const x = S.exam;
   S.mode = 'read'; S.end = S.left = null; S.exam = null; disarm();
   if (x) {
-    const right = x.ids.filter(id => items.has(id) && x.ans[id] === items.get(id).v.answer).length, p = { ids: x.ids, ans: x.ans, right, sec: Math.round((at - x.at) / 1000), at, subject: x.subject, late: at >= x.at + x.min * 60000, room: x.room };
+    const right = x.ids.filter(id => items.has(id) && x.ans[id] === items.get(id).v.answer).length, p = { ids: x.ids, ans: x.ans, right, sec: Math.max(0, Math.round((at - x.at) / 1000)), at, subject: x.subject, late: at >= x.at + x.min * 60000, room: x.room, set: x.set, was: x.was, mixed: !!x.mix };
     if (x.room) {
       S.held[x.room] = p;
       roomMine.set(x.room, { at: x.at, done: now() });
       enqueue({ k: 'result', room: x.room, right, total: x.ids.length, sec: p.sec });
       toast('ส่งข้อสอบแล้ว คะแนนของทุกคนจะขึ้นพร้อมกันตอนสนามปิด');
-    } else { showPaper(x.id, p); settle(x.id, p); }
+    } else { showPaper(x.id, p); settle(x.id, p); if (x.set) enqueue({ k: 'board', set: x.set, e: x.id, right, total: x.ids.length, sec: p.sec, old: x.old }); }
   }
   quizTab = 'test'; save(); draw(); refresh();
   if (page === 'quiz') scrollTo(0, 0);
@@ -219,7 +220,7 @@ let testSig = '';
 const renderTest = () => {
   const run = $('t-run'), sig = S.exam ? 'run' + S.exam.id + S.exam.ids.filter(id => items.has(id)).length : S.result ? 'res' + S.result.id : 'home';
   $('t-home').hidden = sig !== 'home';
-  if (sig === 'home') { testSig = sig; run.replaceChildren(); return renderRooms(); }
+  if (sig === 'home') { testSig = sig; run.replaceChildren(); renderSets(); return renderRooms(); }
   if (sig === testSig) return;
   testSig = sig;
   if (S.exam) {
@@ -227,7 +228,7 @@ const renderTest = () => {
     list.forEach((q, i) => {
       jumps.push(h('button', { class: S.exam.ans[q.id] !== undefined ? 'on' : '', 'aria-label': 'ไปข้อ ' + (i + 1), onclick: () => arts[i].scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }) }, String(i + 1)));
       arts.push(h('article', {}, h('div', { class: 'top' }, h('h2', {}, `ข้อ ${i + 1}`)), h('p', { class: 'ask' }, rich(q.v.ask)), figure(q),
-        optionRows(q, 'm-' + q.id, S.exam.ans[q.id], n => { if (!S.exam) return; S.exam.ans[q.id] = n; save(); jumps[i].className = 'on'; warn.textContent = ''; submit.textContent = 'ส่งข้อสอบ'; })));
+        optionRows(q, 'm-' + q.id, S.exam.ans[q.id], n => { if (!S.exam) return; S.exam.ans[q.id] = n; save(); jumps[i].className = 'on'; warn.textContent = ''; submit.textContent = 'ส่งข้อสอบ'; }, S.exam.mix ? mixedOrder(q, S.exam.mix) : undefined)));
     });
     submit.onclick = () => {
       const left = list.filter(q => S.exam.ans[q.id] === undefined).length;
@@ -237,9 +238,10 @@ const renderTest = () => {
     return run.replaceChildren(h('h1', {}, S.exam.name || 'กำลังสอบ'), h('div', { class: 'jump' }, jumps), ...arts, warn, submit);
   }
   const r = S.result;
-  run.replaceChildren(h('p', { class: 'sub' }, r.room ? 'เฉลยของสนาม ' + (items.get(r.room)?.v.name ?? '') : r.late ? 'หมดเวลา ระบบส่งให้แล้ว' : 'ส่งข้อสอบแล้ว'), h('div', { class: 'score' }, `${r.right}/${r.total}`),
+  run.replaceChildren(h('p', { class: 'sub' }, r.set && !r.late ? 'ส่งแล้ว ' + (items.get(r.set)?.v.name ?? '') : r.room ? 'เฉลยของสนาม ' + (items.get(r.room)?.v.name ?? '') : r.late ? 'หมดเวลา ระบบส่งให้แล้ว' : 'ส่งข้อสอบแล้ว'), h('div', { class: 'score' }, `${r.right}/${r.total}`),
     h('p', {}, `ใช้เวลา ${spell(r.sec)} ${r.right < r.total ? 'ข้อที่ผิดอยู่ในสมุดข้อผิดแล้ว' : 'ถูกทุกข้อ'}`),
-    h('div', { class: 'btns', style: 'margin-bottom:28px' }, h('button', { class: 'main', onclick: () => { S.result = null; save(); renderQuiz(); } }, 'กลับไปหน้าสอบ')));
+    r.set && h('p', {}, setNote(r)), r.mixed && h('p', { class: 'when' }, 'เฉลยข้างล่างเรียงตัวเลือกตามไฟล์ เลขข้อในคำอธิบายจึงตรงกัน'),
+    h('div', { class: 'btns', style: 'margin-bottom:28px' }, r.set && h('button', { class: 'main', id: 't-rank', onclick: () => { S.result = null; save(); showRank(r.set); } }, 'ดูอันดับ'), h('button', { class: r.set ? '' : 'main', onclick: () => { S.result = null; save(); renderQuiz(); } }, 'กลับไปหน้าสอบ')));
 };
 const roomState = r => {
   const closed = r.v.close <= now(), res = S.held[r.id] ? { done: 1 } : checkRoom(r.id);

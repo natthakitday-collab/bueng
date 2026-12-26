@@ -52,6 +52,7 @@
 | `katex/` | ตัวเขียนสูตร KaTeX 0.19.1 (สัญญาอนุญาต MIT) โหลดเฉพาะตอนเจอสูตร |
 | `share.js` | สิ่งที่รายการของกลุ่มทุกแบบมีเหมือนกัน: ใครกรอก แก้ ลบ แจ้งว่าผิด ประวัติ รูป |
 | `work.js` `quiz.js` `learn.js` `read.js` `club.js` | หน้างาน ข้อสอบ การ์ดกับโน้ต อ่าน ประวัติกับกลุ่ม |
+| `sets.js` | ชุดสอบกลาง และอันดับคะแนนสอบ |
 | `pond.js` | วาดบึงบัว |
 | `boot.js` | หน้าก่อนเข้ากลุ่ม และเริ่มเว็บ (โหลดไฟล์สุดท้าย) |
 | `cloud.js` | ตัวเชื่อม Firebase สร้างจาก `src/cloud.mjs` ห้ามแก้ตรง ๆ |
@@ -80,6 +81,7 @@ log/{id}                   { by, at, act, col, item, kind, of, prev, v, why }   
 live/{uid}                 { from, until, mode, round, up }             ใครกำลังอ่านอยู่
 weeks/{วันจันทร์}            { uid: วินาทีที่อ่าน }                         แต่ละคนเขียนได้แค่ช่องของตัวเอง
 weeks/quiz-right quiz-done { uid: จำนวนข้อ }                          อันดับโจทย์: ข้อที่เคยทำถูก และข้อที่ทำแล้ว ใช้กติกาเดียวกับ weeks
+boards/{id ชุดสอบ}          { uid: {at, right, total, sec, old, n, last, lsec, lat, e} }   คะแนนชุดสอบกลาง right กับ sec คือรอบแรก last กับ lsec คือรอบล่าสุด n จำนวนรอบ old ข้อที่เคยทำมาก่อน e รหัสการสอบรอบล่าสุด
 tally/{id โจทย์}            { n, miss }                                  จำนวนครั้งที่ทำและที่ผิด ไม่เก็บว่าใคร
 users/{uid}/...            ของส่วนตัว: keep/ticks keep/marks keep/srs keep/me months/{YYYY-MM} mine/{id}
 ```
@@ -87,13 +89,15 @@ users/{uid}/...            ของส่วนตัว: keep/ticks keep/marks
 `items` ใช้โครงเดียวกันทุกแบบ `by` คือคนกรอก `ed` คือคนแก้ล่าสุด `gone` คือเวลาที่ลงถังขยะ `of` คือ id ของรายการแม่ ส่วน `v` ต่างกันตาม `kind`:
 
 ```
-task      { subject, detail, date, time, imgs }     say     { text }             ความเห็นใต้งาน
+task      { subject, detail, date, time, imgs, month? }   month ใช้แทน date เมื่อยังไม่รู้วันส่ง
+say       { text }             ความเห็นใต้งาน       help    { text, done }       คำถามใต้โจทย์
 part      { text, who, done }  งานย่อย               explain { text }             วิธีคิดใต้โจทย์
 question  { subject, ask, choices, answer, why, img }                           answer เริ่มนับที่ 0
 exam      { name, date, time }                      period  { subject, day, from, to, room, teacher }
-subject   { name, color }                           deck    { title, subject, cards:[{id, f, b}] }
+subject   { name, color, under? }  under = วิชาแม่    deck    { title, subject, cards:[{id, f, b}] }
 note      { title, subject, body }                  round   { read, rest, loops, start }
 room      { name, subject, qs, min, close }         สนามสอบ
+set       { name, subject, qs, min, mixq, mixc }    ชุดสอบกลาง mixq สุ่มลำดับโจทย์ mixc สุ่มตัวเลือก
 ```
 
 ทุกครั้งที่เปลี่ยน `items` `members` หรือ `club` ต้องเขียนบรรทัดใหม่ใน `log` มาพร้อมกันในชุดเดียว ไม่อย่างนั้นกติกาไม่ให้บันทึก
