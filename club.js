@@ -1,7 +1,7 @@
 /* ---------- ของใหม่ และเรื่องที่รอจัดการ ---------- */
 const asks = new Map(); // คำขอเข้ากลุ่ม เห็นแค่เจ้าของเว็บ
 const seenAt = () => keep.me.seen ?? people.get(me.uid)?.at ?? 0;
-const QUIET = ['round', 'note']; // note คือของเก่า ไม่มีหน้าแล้ว ข้อมูลยังเก็บไว้
+const QUIET = ['round', 'note', 'notice']; // ประกาศมีหัวข้อของตัวเองในกระดิ่ง note คือของเก่า ไม่มีหน้าแล้ว ข้อมูลยังเก็บไว้
 const BATCH = { set: 'ชุด', question: 'ข้อ', period: 'คาบ', subject: 'วิชา' }, batchN = new Map(); // โจทย์ ชุดสอบ หรือคาบเรียนที่คนเดียวใส่รวดเดียวหลายรายการ นับเป็นข่าวเดียว ไม่กลบงานที่ต้องส่ง
 const sameBatch = () => {
   const head = new Map();
@@ -31,7 +31,7 @@ const askRow = a => {
 };
 let bellWas = 0;
 const badgeBell = () => {
-  const n = newWarnings().length + freshNews().length + asks.size + flagged().length;
+  const n = newNotices().length + newWarnings().length + freshNews().length + asks.size + flagged().length;
   if (n > bellWas) ringBell(); bellWas = n;
   put('bell-n', n > 99 ? '99+' : String(n)); $('bell-n').hidden = !n;
   $('bell').setAttribute('aria-label', n ? `ของใหม่ ${n} อย่าง` : 'ของใหม่');
@@ -41,12 +41,13 @@ $('bell').onclick = () => {
   d.paint = () => {
     const a = [...asks.values()], f = flagged(), all = news().slice(0, 40);
     const w = warnings();
-    todo.replaceChildren(...(w.length ? [h('h3', {}, 'ข้อความเตือนส่งงาน'), h('ul', { class: 'news', id: 'bell-warns' }, w.map(y => warnRow(y, 'bwarn', y.at > old)))] : []), ...(a.length || f.length ? [h('h3', {}, 'รอคุณจัดการ'), h('ul', { class: 'news' }, a.map(askRow), f.map(x => h('li', {}, h('span', { class: 'face bad' }, icon('flag')), h('button', { class: 'open', id: 'todo-' + x.id, onclick: () => openThing(x) }, h('span', {}, `มีคนแจ้งว่า${KIND[x.kind]}ผิด `, h('span', { class: 'thing' }, titleOf(x.kind, x.v))), h('span', { class: 'when' }, flagsOf(x).map(([u, w]) => `${nameOf(u)}: ${cutTo(str(w), 60)}`).join(' ')))))), h('h3', {}, 'ที่เพื่อนเพิ่มหรือแก้')] : []));
+    const told = notices();
+    todo.replaceChildren(...(isOwner() ? [h('div', { class: 'btns tight' }, h('button', { class: 'small', id: 'bell-tell', onclick: tellForm }, 'ประกาศถึงทุกคน'))] : []), ...(told.length ? [h('h3', {}, 'ประกาศ'), h('ul', { class: 'news', id: 'bell-told' }, told.map(x => noticeRow(x, 'told', x.by !== me.uid && x.at > old)))] : []), ...(w.length ? [h('h3', {}, 'ข้อความเตือนส่งงาน'), h('ul', { class: 'news', id: 'bell-warns' }, w.map(y => warnRow(y, 'bwarn', y.at > old)))] : []), ...(a.length || f.length ? [h('h3', {}, 'รอคุณจัดการ'), h('ul', { class: 'news' }, a.map(askRow), f.map(x => h('li', {}, h('span', { class: 'face bad' }, icon('flag')), h('button', { class: 'open', id: 'todo-' + x.id, onclick: () => openThing(x) }, h('span', {}, `มีคนแจ้งว่า${KIND[x.kind]}ผิด `, h('span', { class: 'thing' }, titleOf(x.kind, x.v))), h('span', { class: 'when' }, flagsOf(x).map(([u, w]) => `${nameOf(u)}: ${cutTo(str(w), 60)}`).join(' ')))))), h('h3', {}, 'ที่เพื่อนเพิ่มหรือแก้')] : told.length || w.length ? [h('h3', {}, 'ที่เพื่อนเพิ่มหรือแก้')] : []));
     list.replaceChildren(...(all.length ? all.map(x => newsRow(x, 'news', x.mod > since)) : [h('li', { class: 'empty' }, 'ยังไม่มีอะไรใหม่')]));
   };
   d.paint();
   const top = Math.max(0, ...news().map(x => x.mod));
-  if (top > since || newWarnings().length) send([['merge', mineAt('keep/me'), { seen: Math.max(top, since), warned: now() }]]); // เปิดดูแล้ว ตัวเลขหายไป
+  if (top > since || newWarnings().length || newNotices().length) { S.heard = now(); save(); badgeBell(); send([['merge', mineAt('keep/me'), { seen: Math.max(top, since), warned: S.heard }]]); } // เปิดดูแล้ว ตัวเลขหายไป
 };
 
 /* ---------- หน้าบึง: ส่วนล่าง ---------- */
@@ -134,7 +135,7 @@ const lightUp = (box, terms) => { // แถบสีใต้คำที่เ�
   CSS.highlights.set('found', new Highlight(...spots));
 };
 const LOG_KINDS = [['', 'ทุกอย่าง'], ['task', 'งาน'], ['exam', 'วันสอบ'], ['period', 'ตารางเรียน'], ['question', 'โจทย์'], ['deck', 'การ์ด'], ['room', 'สนามและชุดสอบ'], ['say', 'ความเห็น'], ['people', 'สมาชิกและกลุ่ม']];
-const FAMILY = { set: 'room', part: 'task', explain: 'question', subject: 'period', round: 'people' };
+const FAMILY = { set: 'room', part: 'task', explain: 'question', subject: 'period', round: 'people', notice: 'people' };
 const logView = () => isOwner() ? logTab : 'trash'; // ประวัติอ่านได้เฉพาะเจ้าของเว็บ เซิร์ฟเวอร์กันไว้อีกชั้น คนอื่นใช้หน้านี้กู้คืนของที่ตัวเองลบ
 const nameLog = () => {
   const mineOnly = !isOwner(), a = document.querySelector('nav a[href="#log"]');
@@ -248,7 +249,7 @@ const lotusPicker = v => { // เห็นบัวที่เลือกบ�
 const PRIVACY = [
   ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับบัวของคุณ สิ่งที่คุณเพิ่มหรือแก้ รวมถึงชุดการ์ดที่คุณทำ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก คะแนนในสนามสอบของกลุ่ม และคะแนนในชุดสอบกลาง ทั้งรอบแรก รอบล่าสุด เวลาที่ใช้ และจำนวนข้อที่เคยทำมาก่อน'],
   ['ไม่ขึ้นให้เพื่อนเห็น', 'งานที่ติ๊กว่าทำแล้ว วิชาที่กำลังอ่าน สมุดข้อผิดว่าผิดข้อไหน คิวทบทวนการ์ด ชุดการ์ดเก่าที่คุณยังไม่ได้กดแบ่ง และผลสอบคนเดียว'],
-  ['เจ้าของเว็บ', 'อ่านประวัติของกลุ่มได้คนเดียว ว่าใครเพิ่ม แก้ หรือลบอะไร เมื่อไร เห็นอีเมล Google ของคุณตอนกดรับ และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
+  ['เจ้าของเว็บ', 'อ่านประวัติของกลุ่มได้คนเดียว ว่าใครเพิ่ม แก้ หรือลบอะไร เมื่อไร เห็นอีเมล Google ของคุณ และใช้ส่งประกาศถึงกลุ่ม โดยเพื่อนไม่เห็นอีเมลของกัน และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
 ];
 const privacyBox = () => h('dl', { class: 'privacy' }, PRIVACY.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b))));
 
@@ -265,10 +266,11 @@ const renderClub = () => {
   put('crew-n', `สมาชิก ${crew().length} คน`);
   $('crew').replaceChildren(...crew().map(p => {
     const out = isOwner() && p.id !== me.uid && h('button', { class: 'small', id: 'out-' + p.id }, 'เอาออก');
-    if (out) out.onclick = sure(out, async () => { const ops = [], log = entry(ops, 'members', p.id, null, null, 'out', p.log, p.v); ops.push(['update', 'members/' + p.id, { ok: false, v: p.v, up: Cloud.NOW, log }]); if (await send(ops)) toast(`เอา ${p.v.name} ออกจากกลุ่มแล้ว สิ่งที่เขาเพิ่มไว้ยังอยู่`); }, 'กดอีกครั้งเพื่อยืนยัน');
+    if (out) out.onclick = sure(out, async () => { const ops = [], log = entry(ops, 'members', p.id, null, null, 'out', p.log, p.v); ops.push(['update', 'members/' + p.id, { ok: false, v: p.v, up: Cloud.NOW, log }]); if (await send(ops)) { dropMail(p.id); toast(`เอา ${p.v.name} ออกจากกลุ่มแล้ว สิ่งที่เขาเพิ่มไว้ยังอยู่`); } }, 'กดอีกครั้งเพื่อยืนยัน');
     return h('li', {}, face(p.id), h('div', {}, h('b', {}, p.v.name, p.id === me.uid ? ' (คุณ)' : ''), h('span', { class: 'when' }, `${club?.owner === p.id ? 'เจ้าของเว็บ ' : ''}เข้ากลุ่ม ${shortDay(iso(new Date(p.at)))}`)), out);
   }));
   put('club-mail', me.email ? `ล็อกอินด้วย ${me.email}` : '');
+  $('club-tell-box').hidden = !isOwner(); renderRules();
   $('club-goal').hidden = !isOwner(); put('club-goal-n', `ตอนนี้ตั้งไว้ ${club?.v.goal ?? 50} ชม. ต่อสัปดาห์`);
 };
 $('me-form').onsubmit = async e => {

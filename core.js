@@ -96,6 +96,7 @@ const NEAT = { // ข้อมูลมาจากคนอื่น จัด�
   deck: v => ({ title: str(v.title), subject: str(v.subject), cards: arr(v.cards).filter(c => c?.id).map(c => ({ id: String(c.id), f: String(c.f ?? ''), b: String(c.b ?? '') })) }),
   room: v => ({ ...v, qs: arr(v.qs).map(String) }),
   set: v => ({ name: str(v.name), subject: str(v.subject), qs: arr(v.qs).map(String), min: +v.min || 30, mixq: !!v.mixq, mixc: !!v.mixc }),
+  notice: v => ({ text: str(v.text) }),
 };
 const neat = x => ({ flags: {}, likes: {}, ...x, raw: x.v, v: NEAT[x.kind]?.(x.v ?? {}) ?? x.v ?? {} }); // raw = ของเดิมเป๊ะ ๆ ใช้เขียนประวัติ
 const alive = x => !!x && !x.gone && (!x.of || (items.has(x.of) && !items.get(x.of).gone));
@@ -109,7 +110,7 @@ const nameOf = uid => people.get(uid)?.v.name ?? 'คนที่ออกไป
 const crew = () => [...people.values()].filter(p => p.ok).sort((a, b) => a.at - b.at);
 const face = (uid, cls = '') => { const p = people.get(uid)?.v, e = h('span', { class: 'face ' + cls }); e.innerHTML = faceArt(p?.hue ?? 11, p?.form ?? 0); return e; };
 const who = uid => h('span', { class: 'by' }, face(uid), h('b', {}, uid === me.uid ? nameOf(uid) + ' (คุณ)' : nameOf(uid)));
-const VERB = { question: 'เพิ่มโดย', deck: 'ทำโดย', note: 'เขียนโดย', room: 'เปิดโดย', set: 'สร้างโดย' };
+const VERB = { question: 'เพิ่มโดย', deck: 'ทำโดย', note: 'เขียนโดย', room: 'เปิดโดย', set: 'สร้างโดย', notice: 'ประกาศโดย' };
 const byline = x => h('p', { class: 'line-by' }, h('span', {}, VERB[x.kind] ?? 'กรอกโดย'), who(x.by), h('span', {}, ago(x.at)), x.act !== 'add' && x.mod - x.at > 60000 && ['edit', 'part'].includes(x.act) && h('span', {}, `แก้ล่าสุดโดย ${nameOf(x.ed)} ${ago(x.mod)}`));
 
 /* ---------- สีประจำวิชา ---------- */

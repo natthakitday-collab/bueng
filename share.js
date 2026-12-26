@@ -1,5 +1,5 @@
 /* ---------- สิ่งที่ทุกรายการมีเหมือนกัน: ชื่อคนกรอก แก้ ลบ กู้คืน แจ้งผิด ประวัติ รูป ---------- */
-const KIND = { task: 'งาน', exam: 'วันสอบ', period: 'คาบเรียน', subject: 'วิชา', question: 'โจทย์', deck: 'ชุดการ์ด', note: 'โน้ต', say: 'ความเห็น', part: 'งานย่อย', explain: 'วิธีคิด', room: 'สนามสอบ', set: 'ชุดสอบ', round: 'รอบอ่าน' };
+const KIND = { task: 'งาน', exam: 'วันสอบ', period: 'คาบเรียน', subject: 'วิชา', question: 'โจทย์', deck: 'ชุดการ์ด', note: 'โน้ต', say: 'ความเห็น', part: 'งานย่อย', explain: 'วิธีคิด', room: 'สนามสอบ', set: 'ชุดสอบ', round: 'รอบอ่าน', notice: 'ประกาศ' };
 const DAYS = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสฯ', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
 const LETTERS = ['1', '2', '3', '4', '5']; // เลขหน้าตัวเลือก ใช้ตัวเลขตามหนังสือ เพราะคำอธิบายเฉลยอ้างเป็นเลข
 
@@ -40,7 +40,7 @@ const clockText = t => t ? t + ' น.' : 'ไม่ระบุ';
 const stampText = ms => `${dayText(iso(new Date(ms)))} ${hhmm(ms)} น.`;
 const TITLE = {
   task: v => `${v.subject} ${quote(v.detail)}`, exam: v => v.name, period: v => `${v.subject} วัน${DAYS[v.day]} ${v.from}`, subject: v => v.name, question: v => `${v.subject} ${quote(plain(str(v.ask)))}`,
-  deck: v => v.title, note: v => v.title || quote(v.body), say: v => quote(v.text), part: v => quote(v.text), explain: v => quote(v.text), room: v => v.name, set: v => v.name, round: v => `อ่าน ${v.read} พัก ${v.rest} นาที ${v.loops} รอบ`,
+  deck: v => v.title, note: v => v.title || quote(v.body), say: v => quote(v.text), part: v => quote(v.text), explain: v => quote(v.text), room: v => v.name, set: v => v.name, round: v => `อ่าน ${v.read} พัก ${v.rest} นาที ${v.loops} รอบ`, notice: v => quote(v.text),
 };
 const titleOf = (kind, v) => (TITLE[kind]?.(v ?? {}) ?? '').trim();
 
@@ -54,7 +54,7 @@ const FIELDS = {
   question: [['subject', 'วิชา'], ['ask', 'โจทย์', x => plain(str(x))], ['choices', 'ตัวเลือก', c => arr(c).map((x, i) => `${LETTERS[i]}. ${plain(str(x))}`).join('  ')], ['answer', 'เฉลย', i => 'ข้อ ' + LETTERS[i]], ['why', 'คำอธิบาย', x => plain(str(x)) || 'ว่าง'], ['img', 'รูป', x => x ? 'มีรูป' : 'ไม่มีรูป']],
   deck: [['title', 'ชื่อชุด'], ['subject', 'วิชา'], ['cards', 'การ์ด', c => arr(c).length + ' ใบ']],
   note: [['title', 'หัวข้อ'], ['subject', 'วิชา'], ['body', 'เนื้อหา']],
-  say: [['text', 'ข้อความ']], explain: [['text', 'ข้อความ']],
+  say: [['text', 'ข้อความ']], explain: [['text', 'ข้อความ']], notice: [['text', 'ข้อความ']],
   part: [['text', 'งาน'], ['who', 'คนทำ', u => u ? nameOf(u) : 'ยังไม่มี'], ['done', 'สถานะ', d => d ? 'เสร็จแล้ว' : 'ยังไม่เสร็จ']],
   room: [['close', 'เวลาปิด', stampText]],
   set: [['name', 'ชื่อ'], ['min', 'เวลา', n => n + ' นาที'], ['mixq', 'ลำดับโจทย์', x => x ? 'สุ่ม' : 'เรียงตามไฟล์'], ['mixc', 'ตัวเลือก', x => x ? 'สุ่ม' : 'เรียงตามไฟล์']],
@@ -70,7 +70,7 @@ const diffs = (kind, a, b) => (FIELDS[kind] ?? []).flatMap(([k, label, show = x 
   const from = show(a?.[k]), to = show(b?.[k]);
   return [from === to ? { label, to: 'เปลี่ยนใหม่' } : { label, from, to }];
 });
-const ADDED = { say: 'แสดงความเห็น', explain: 'เขียนวิธีคิด', room: 'เปิดสนามสอบ', set: 'สร้างชุดสอบ', round: 'เปิดรอบอ่านพร้อมกัน', deck: 'ทำชุดการ์ด', note: 'แบ่งโน้ต' };
+const ADDED = { say: 'แสดงความเห็น', explain: 'เขียนวิธีคิด', room: 'เปิดสนามสอบ', set: 'สร้างชุดสอบ', round: 'เปิดรอบอ่านพร้อมกัน', deck: 'ทำชุดการ์ด', note: 'แบ่งโน้ต', notice: 'ส่งประกาศ' };
 const verbOf = (act, kind, v, was) => act === 'add' ? ADDED[kind] ?? 'เพิ่ม' + KIND[kind] : act === 'edit' ? kind === 'room' ? 'เลื่อนเวลาปิดสนามสอบ' : 'แก้' + KIND[kind]
   : act === 'trash' ? kind === 'round' ? 'ปิดรอบอ่าน' : kind === 'note' ? 'เลิกแบ่ง' + KIND[kind] : 'ลบ' + KIND[kind] : act === 'back' ? 'กู้คืน' + KIND[kind]
   : act === 'flag' ? `แจ้งว่า${KIND[kind]}นี้ผิด` : act === 'unflag' ? 'ถอนคำแจ้งใน' + KIND[kind] : act === 'fine' ? `ยืนยันว่า${KIND[kind]}นี้ถูกแล้ว`
@@ -94,7 +94,7 @@ const logRow = (e, n = 1, under) => { // under = อยู่ใต้หัว�
     h('p', { class: 'when' }, under ? `${hhmm(e.at)} น.` : stampOf(e.at), alive(x) && n === 1 && OPEN[e.kind] && h('button', { class: 'link', onclick: () => openThing(x) }, 'เปิดดู'))));
 };
 const stampOf = ms => { const d = iso(new Date(ms)); return (d === today ? 'วันนี้' : d === plus(today, -1) ? 'เมื่อวาน' : dayText(d)) + ` ${hhmm(ms)} น.`; };
-const OPEN = { task: x => openTask(x.id), say: x => openTask(x.of), part: x => openTask(x.of), exam: x => openExam(x), period: x => openPeriod(x), question: x => openQuestion(x.id), explain: x => openQuestion(x.of), deck: x => openDeck(x), room: () => openTests(), set: () => openTests() };
+const OPEN = { task: x => openTask(x.id), say: x => openTask(x.of), part: x => openTask(x.of), exam: x => openExam(x), period: x => openPeriod(x), question: x => openQuestion(x.id), explain: x => openQuestion(x.of), deck: x => openDeck(x), room: () => openTests(), set: () => openTests(), notice: x => openNotice(x) };
 const openTests = () => { topSheet()?.close(); setQuiz('test'); goTo('#quiz'); };
 const openThing = x => OPEN[x.kind]?.(x);
 const openHistory = async x => {
@@ -138,7 +138,7 @@ const actsOf = (x, { edit, closed, spot = 'd', log = true } = {}) => { // ปุ
   const id = act => `${spot}-${act}-${x.id}`, del = h('button', { type: 'button', class: 'small', id: id('del') }, 'ลบ');
   del.onclick = sure(del, async () => { if (await trash(items.get(x.id))) closed?.(); });
   return [can(x) && edit && h('button', { type: 'button', class: 'small', id: id('edit'), onclick: edit }, 'แก้'), can(x) && del,
-    log && x.by !== me.uid && !['say', 'explain', 'part', 'room', 'set', 'round'].includes(x.kind) && (x.flags[me.uid] === undefined
+    log && x.by !== me.uid && !['say', 'explain', 'part', 'room', 'set', 'round', 'notice'].includes(x.kind) && (x.flags[me.uid] === undefined
       ? h('button', { type: 'button', class: 'small', id: id('flag'), onclick: () => askFlag(x) }, x.kind === 'question' ? 'แจ้งเฉลยผิด' : 'แจ้งว่าข้อมูลผิด')
       : h('button', { type: 'button', class: 'small', id: id('unflag'), onclick: async () => { const ops = []; change(ops, items.get(x.id), 'unflag', { ['flags.' + me.uid]: Cloud.DEL }); await send(ops); } }, 'ถอนคำแจ้ง')),
     log && isOwner() && h('button', { type: 'button', class: 'small', id: id('log'), onclick: () => openHistory(x) }, 'ประวัติ')].filter(Boolean);

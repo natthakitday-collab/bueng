@@ -66,6 +66,18 @@ service cloud.firestore {
       allow delete: if request.auth != null && (who == uid() || owner());
     }
 
+    // อีเมลไว้ส่งประกาศ: เจ้าตัวใส่ได้แค่อีเมลที่ล็อกอินอยู่ เห็นได้แค่เจ้าตัวกับเจ้าของเว็บ
+    match /mails/{who} {
+      allow get: if inside() && (who == uid() || owner());
+      allow list: if inside() && owner();
+      allow create, update: if inside() && who == uid() && now().keys().hasOnly(['email', 'at'])
+        && now().at == request.time && now().email == request.auth.token.email;
+      allow delete: if inside() && (who == uid() || owner());
+    }
+
+    // หน้าเว็บอ่านเลขนี้เพื่อบอกเจ้าของว่ากติกาที่วางไว้เป็นรุ่นล่าสุดหรือยัง ต้องตรงกับ RULES ใน tell.js
+    match /rules/{n} { allow get: if inside() && n == '14'; }
+
     /* ---------- ประวัติ: เพิ่มได้อย่างเดียว อ่านได้เฉพาะเจ้าของเว็บ ---------- */
     match /log/{id} {
       allow read: if inside() && owner();
@@ -106,6 +118,7 @@ service cloud.firestore {
           : k == 'note' ? v.keys().hasOnly(['title', 'subject', 'body']) && str(v.title, 0, 120) && str(v.subject, 0, 40) && str(v.body, 0, 20000)
           : k == 'room' ? v.keys().hasOnly(['name', 'subject', 'qs', 'min', 'close']) && str(v.name, 1, 60) && str(v.subject, 0, 40) && v.qs is list && v.qs.size() >= 1 && v.qs.size() <= 100 && whole(v.min, 1, 240) && v.close is int
           : k == 'set' ? v.keys().hasOnly(['name', 'subject', 'qs', 'min', 'mixq', 'mixc']) && str(v.name, 1, 80) && str(v.subject, 0, 40) && v.qs is list && v.qs.size() >= 1 && v.qs.size() <= 100 && whole(v.min, 1, 240) && v.mixq is bool && v.mixc is bool
+          : k == 'notice' ? v.keys().hasOnly(['text']) && str(v.text, 1, 600)
           : k == 'help' ? v.keys().hasOnly(['text', 'done']) && str(v.text, 0, 1000) && v.done is bool
           : k == 'round' ? v.keys().hasOnly(['read', 'rest', 'loops', 'start']) && whole(v.read, 1, 9999999) && whole(v.rest, 0, 9999999) && whole(v.loops, 1, 9999999) && v.start is int
           : false;
@@ -130,6 +143,7 @@ service cloud.firestore {
         && now().keys().hasOnly(['kind', 'of', 'by', 'at', 'up', 'mod', 'ed', 'act', 'log', 'gone', 'flags', 'likes', 'v'])
         && now().by == uid() && now().at == request.time && now().gone == null
         && now().flags.size() == 0 && now().likes.size() == 0
+        && (now().kind != 'notice' || owner()) // ประกาศถึงทุกคน: เจ้าของเว็บเท่านั้น
         && shape(now().kind, now().v) && rooted() && stamped('add', null);
 
       // แก้: คนสร้างหรือเจ้าของเว็บ
