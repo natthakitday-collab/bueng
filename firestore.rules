@@ -107,7 +107,7 @@ service cloud.firestore {
           : k == 'room' ? v.keys().hasOnly(['name', 'subject', 'qs', 'min', 'close']) && str(v.name, 1, 60) && str(v.subject, 0, 40) && v.qs is list && v.qs.size() >= 1 && v.qs.size() <= 100 && whole(v.min, 1, 240) && v.close is int
           : k == 'set' ? v.keys().hasOnly(['name', 'subject', 'qs', 'min', 'mixq', 'mixc']) && str(v.name, 1, 80) && str(v.subject, 0, 40) && v.qs is list && v.qs.size() >= 1 && v.qs.size() <= 100 && whole(v.min, 1, 240) && v.mixq is bool && v.mixc is bool
           : k == 'help' ? v.keys().hasOnly(['text', 'done']) && str(v.text, 0, 1000) && v.done is bool
-          : k == 'round' ? v.keys().hasOnly(['read', 'rest', 'loops', 'start']) && whole(v.read, 5, 120) && whole(v.rest, 0, 60) && whole(v.loops, 1, 12) && v.start is int
+          : k == 'round' ? v.keys().hasOnly(['read', 'rest', 'loops', 'start']) && whole(v.read, 1, 9999999) && whole(v.rest, 0, 9999999) && whole(v.loops, 1, 9999999) && v.start is int
           : false;
       }
       // ความเห็น งานย่อย วิธีคิด และคำถามใต้โจทย์ ต้องอยู่ใต้รายการที่ยังไม่ถูกลบ
@@ -163,7 +163,7 @@ service cloud.firestore {
       allow delete: if inside() && (
         (was().gone != null && request.time > was().gone + duration.value(30, 'd'))
         || (was().of != null && !existsAfter(/databases/$(db)/documents/items/$(was().of)))
-        || (was().kind == 'round' && was().v.start < ms() - 172800000));
+        || (was().kind == 'round' && was().v.start + (was().v.read + was().v.rest) * was().v.loops * 60000 < ms() - 172800000));
 
       // ผลสอบในสนาม: ของคนอื่นเปิดดูได้หลังเวลาปิดเท่านั้น
       match /results/{who} {

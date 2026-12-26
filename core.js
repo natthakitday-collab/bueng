@@ -36,7 +36,10 @@ const ago = ms => {
   return s < 60 ? 'เมื่อกี้' : s < 3600 ? `${Math.floor(s / 60)} นาทีที่แล้ว` : (d === today ? 'วันนี้ ' : d === plus(today, -1) ? 'เมื่อวาน ' : shortDay(d) + ' ') + hhmm(ms);
 };
 const spell = sec => { const m = Math.round(sec / 60); return m < 60 ? `${m} นาที` : `${Math.floor(m / 60)} ชม.${m % 60 ? ` ${m % 60} นาที` : ''}`; };
-const mmss = ms => { const s = Math.ceil(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+const two = n => String(n).padStart(2, '0');
+const mmss = ms => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return m < 100 ? `${two(m)}:${two(s % 60)}` : `${Math.floor(m / 60)}:${two(m % 60)}:${two(s % 60)}`; }; // ร้อยนาทีขึ้นไปบอกเป็นชั่วโมง
+const minsLeft = ms => spell(Math.ceil(ms / 60000) * 60), soonText = ms => ms < 36e5 ? mmss(ms) + ' นาที' : minsLeft(ms);
+const wholeOf = text => { const n = Math.round(parseFloat(String(text).replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).replace(/,/g, ''))); return n >= 0 ? Math.min(n, 9999999) : NaN; }; // เลขที่พิมพ์เอง รับเลขไทยด้วย
 const sum = (list, f = x => x) => list.reduce((n, x) => n + (f(x) || 0), 0);
 const cutTo = (s, n) => s.length > n ? s.slice(0, n).trimEnd() + '…' : s;
 
@@ -177,7 +180,7 @@ const send = async ops => {
     if (slow) { toast('เน็ตช้าอยู่ จะส่งให้เองเมื่อเน็ตกลับมา อย่าเพิ่งปิดหน้านี้'); job.catch(e => toast(trouble(e))); }
     echo(ops);
     return true;
-  } catch (e) { console.warn(e); say(trouble(e)); return false; }
+  } catch (e) { console.warn(e); send.code = e?.code; say(trouble(e)); return false; }
 };
 addEventListener('beforeunload', e => { if (waiting) e.preventDefault(); });
 const mineAt = (part = '') => `users/${me.uid}/${part}`;
@@ -313,10 +316,12 @@ const progress = () => busy() && S.mode !== 'exam' && S.mode !== 'wait' ? Math.m
 const readToday = () => reads().filter(s => s.date === today);
 
 // บอกเพื่อนว่ากำลังอ่านถึงเมื่อไร เขียนแค่ตอนเริ่มกับตอนหยุด ที่เหลือเครื่องเพื่อนนับเอง
+let tellAgain = 0; // เซิร์ฟเวอร์รับเวลาล่วงหน้าไม่เกินหนึ่งวัน อ่านนานกว่านั้นค่อยบอกใหม่
 const tellLive = () => {
   if (!ready) return;
-  const on = S.round ? { mode: 'round', round: S.round.id, from: S.round.start, until: S.round.start + roundSpan(S.round) } : S.end && S.mode === 'read' ? { mode: 'read', round: null, from: S.end - span(), until: S.end } : null;
-  Cloud.commit([['set', 'live/' + me.uid, { mode: on?.mode ?? 'read', round: on?.round ?? null, from: on ? Math.round(on.from + skew) : 0, until: on ? Math.round(on.until + skew) : 0, up: Cloud.NOW }]]).catch(() => {});
+  const on = S.round ? { mode: 'round', round: S.round.id, from: S.round.start, until: S.round.start + roundSpan(S.round) } : S.end && S.mode === 'read' ? { mode: 'read', round: null, from: S.end - span(), until: S.end } : null, far = Date.now() + 864e5 - 6e4;
+  tellAgain = on && on.until > far ? Date.now() + 432e5 : 0;
+  Cloud.commit([['set', 'live/' + me.uid, { mode: on?.mode ?? 'read', round: on?.round ?? null, from: on ? Math.round(on.from + skew) : 0, until: on ? Math.round(Math.min(on.until, far) + skew) : 0, up: Cloud.NOW }]]).catch(() => {});
 };
 
 // ตารางของรอบอ่านพร้อมกัน: อ่าน พัก อ่าน พัก ... อ่าน (ไม่พักหลังรอบสุดท้าย)
@@ -384,6 +389,7 @@ const tick = () => {
       save(); refresh();
     }
   }
+  if (tellAgain && Date.now() > tellAgain) tellLive();
   draw();
 };
 

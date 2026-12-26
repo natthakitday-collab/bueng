@@ -70,9 +70,9 @@ const diffs = (kind, a, b) => (FIELDS[kind] ?? []).flatMap(([k, label, show = x 
   const from = show(a?.[k]), to = show(b?.[k]);
   return [from === to ? { label, to: 'เปลี่ยนใหม่' } : { label, from, to }];
 });
-const ADDED = { say: 'แสดงความเห็น', explain: 'เขียนวิธีคิด', room: 'เปิดสนามสอบ', set: 'สร้างชุดสอบ', round: 'เปิดรอบอ่านพร้อมกัน', deck: 'แบ่งชุดการ์ด', note: 'แบ่งโน้ต' };
+const ADDED = { say: 'แสดงความเห็น', explain: 'เขียนวิธีคิด', room: 'เปิดสนามสอบ', set: 'สร้างชุดสอบ', round: 'เปิดรอบอ่านพร้อมกัน', deck: 'ทำชุดการ์ด', note: 'แบ่งโน้ต' };
 const verbOf = (act, kind, v, was) => act === 'add' ? ADDED[kind] ?? 'เพิ่ม' + KIND[kind] : act === 'edit' ? kind === 'room' ? 'เลื่อนเวลาปิดสนามสอบ' : 'แก้' + KIND[kind]
-  : act === 'trash' ? kind === 'round' ? 'ปิดรอบอ่าน' : ['note', 'deck'].includes(kind) ? 'เลิกแบ่ง' + KIND[kind] : 'ลบ' + KIND[kind] : act === 'back' ? 'กู้คืน' + KIND[kind]
+  : act === 'trash' ? kind === 'round' ? 'ปิดรอบอ่าน' : kind === 'note' ? 'เลิกแบ่ง' + KIND[kind] : 'ลบ' + KIND[kind] : act === 'back' ? 'กู้คืน' + KIND[kind]
   : act === 'flag' ? `แจ้งว่า${KIND[kind]}นี้ผิด` : act === 'unflag' ? 'ถอนคำแจ้งใน' + KIND[kind] : act === 'fine' ? `ยืนยันว่า${KIND[kind]}นี้ถูกแล้ว`
   : act === 'part' ? !was ? 'อัปเดตงานย่อย' : was.who !== v.who ? v.who ? 'รับทำงานย่อย' : 'คืนงานย่อย' : v.done ? 'ทำงานย่อยเสร็จ' : 'เปลี่ยนงานย่อยเป็นยังไม่เสร็จ'
   : act === 'open' ? 'เปิดบึงอ่านหนังสือ' : act === 'goal' ? 'ตั้งเป้าอ่านรวม' : act === 'me' ? 'เปลี่ยนชื่อหรือบัวของตัวเอง' : act;
@@ -82,9 +82,10 @@ const fillPrev = async list => { // หาว่าก่อนแก้เป�
   await Promise.all(need.map(id => Cloud.read('log/' + id).then(x => x && logs.set(id, x)).catch(() => {})));
 };
 const longText = s => s.length > 160 ? h('details', { class: 'long' }, h('summary', {}, cutTo(s, 120)), h('span', {}, s)) : h('span', {}, s);
+const deedOf = (e, was) => e.act === 'join' ? (e.by === e.item ? 'เข้ามาเป็นคนแรก' : `รับ ${nameOf(e.item)} เข้ากลุ่ม`) : e.act === 'out' ? `เอา ${nameOf(e.item)} ออกจากกลุ่ม` : verbOf(e.act, e.kind, e.v ?? {}, was);
 const logRow = (e, n = 1, under) => { // under = อยู่ใต้หัวข้อวันแล้ว บอกแค่เวลา
   const was = logs.get(e.prev)?.v, kind = e.kind ?? e.col, parent = e.of && items.get(e.of), x = items.get(e.item);
-  const what = e.act === 'join' ? (e.by === e.item ? 'เข้ามาเป็นคนแรก' : `รับ ${nameOf(e.item)} เข้ากลุ่ม`) : e.act === 'out' ? `เอา ${nameOf(e.item)} ออกจากกลุ่ม` : verbOf(e.act, e.kind, e.v ?? {}, was);
+  const what = deedOf(e, was);
   const list = was && ['edit', 'me', 'goal'].includes(e.act) ? diffs(kind, was, e.v) : e.act === 'goal' ? diffs(kind, {}, e.v).map(d => ({ label: d.label, to: d.to })) : [];
   return h('li', { class: 'log act-' + e.act }, face(e.by), h('div', {},
     h('p', {}, h('b', {}, nameOf(e.by)), ` ${what} `, e.kind && h('span', { class: 'thing' }, n > 1 ? `${n} รายการ` : titleOf(e.kind, e.v)), parent && h('span', { class: 'when' }, ` ใน${KIND[parent.kind]} ${titleOf(parent.kind, parent.v)}`)),
@@ -134,7 +135,7 @@ const flagBox = x => { // ป้ายเตือน อยู่จนกว�
     can(x) && h('button', { type: 'button', class: 'small', id: 'fine-' + x.id, onclick: async () => { const ops = []; change(ops, items.get(x.id), 'fine', { flags: {} }); await send(ops); } }, 'ตรวจแล้ว ข้อมูลถูกอยู่'));
 };
 const actsOf = (x, { edit, closed, spot = 'd', log = true } = {}) => { // ปุ่มที่คนนี้มีสิทธิ์กดเท่านั้น
-  const id = act => `${spot}-${act}-${x.id}`, del = h('button', { type: 'button', class: 'small', id: id('del') }, ['note', 'deck'].includes(x.kind) && x.by === me.uid ? 'เลิกแบ่ง' : 'ลบ');
+  const id = act => `${spot}-${act}-${x.id}`, del = h('button', { type: 'button', class: 'small', id: id('del') }, 'ลบ');
   del.onclick = sure(del, async () => { if (await trash(items.get(x.id))) closed?.(); });
   return [can(x) && edit && h('button', { type: 'button', class: 'small', id: id('edit'), onclick: edit }, 'แก้'), can(x) && del,
     log && x.by !== me.uid && !['say', 'explain', 'part', 'room', 'set', 'round'].includes(x.kind) && (x.flags[me.uid] === undefined

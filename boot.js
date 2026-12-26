@@ -90,7 +90,7 @@ const callRounds = () => { // มีคนเพิ่งเปิดรอบ�
   for (const r of roundsOpen()) {
     if (greeted.has(r.id)) continue;
     greeted.add(r.id);
-    if (r.by !== me.uid && !S.round && S.mode !== 'exam' && now() - r.at < 12e4) toast(`${nameOf(r.by)} ชวนอ่านพร้อมกัน ${r.v.start > now() ? `เริ่มใน ${mmss(r.v.start - now())} นาที` : 'เริ่มแล้ว'}`, { label: 'เข้าร่วม', run: () => joinRound(items.get(r.id)) });
+    if (r.by !== me.uid && !S.round && S.mode !== 'exam' && now() - r.at < 12e4) toast(`${nameOf(r.by)} ชวนอ่านพร้อมกัน ${r.v.start > now() ? `เริ่มใน ${soonText(r.v.start - now())}` : 'เริ่มแล้ว'}`, { label: 'เข้าร่วม', run: () => joinRound(items.get(r.id)) });
   }
 };
 const enter = async () => {
@@ -120,7 +120,7 @@ const enter = async () => {
   if (S.round || (S.end && S.mode === 'read')) tellLive();
   renderAll(); flush(); tellScore(4000); setTimeout(purge, 9000);
 };
-const leave = () => { inside = ready = false; for (const s of stops) s(); stops = []; stopWeek?.(); closeLog(); picker = null; $('me-form').replaceChildren(); topSheet()?.close(); };
+const leave = () => { inside = ready = false; for (const s of stops) s(); stops = []; stopWeek?.(); closeLog(); forgetPlant(); picker = null; $('me-form').replaceChildren(); topSheet()?.close(); };
 const askOrWait = async () => { // ยังไม่ใช่สมาชิก: เคยส่งคำขอหรือยัง
   askStop?.();
   askStop = Cloud.watch('asks/' + me.uid, null, (x, { cache }) => {

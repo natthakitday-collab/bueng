@@ -84,15 +84,54 @@ const openLog = () => { // ฟังสดเฉพาะ 30 บรรทัด�
 };
 const closeLog = () => { logStop?.(); logStop = null; };
 const logsAt = { ids: new Set(), add(list) { for (const id of list) this.ids.add(id); } }; // บรรทัดที่โหลดเรียงต่อกัน ไม่รวมบรรทัดเก่าที่ดึงมาเทียบ
-const olderLog = async () => {
+const olderLog = async (n = 40) => {
   if (logBusy) return;
   logBusy = true;
   try {
-    const last = Math.min(...[...logsAt.ids].map(id => logs.get(id)?.at ?? Infinity)), { rows } = await Cloud.list('log', { where: [['at', '<', new Date(last)]], order: ['at', 'desc'], limit: 40 });
+    const last = Math.min(...[...logsAt.ids].map(id => logs.get(id)?.at ?? Infinity)), { rows } = await Cloud.list('log', { where: [['at', '<', new Date(last)]], order: ['at', 'desc'], limit: n });
     for (const e of rows) logs.set(e.id, e);
-    await fillPrev(rows); logsAt.add(rows.map(e => e.id)); logMore = rows.length === 40;
-  } catch (e) { toast(trouble(e)); }
+    if (n === 40) await fillPrev(rows); // ตอนค้นหาโหลดเรียงไปเรื่อย ๆ อยู่แล้ว ค่อยเติมเฉพาะที่เจอ
+    logsAt.add(rows.map(e => e.id)); logMore = rows.length === n;
+  } catch (e) { digTo = 0; toast(trouble(e)); }
   logBusy = false; refresh();
+};
+// ค้นหา: ฐานข้อมูลค้นข้อความไม่ได้ จึงโหลดประวัติมาค้นในเครื่อง ทีละ 300 บรรทัด ไม่เกินรอบละ 1,500
+let logFind = '', logDay = '', digTo = 0, dayLog = { day: '', ids: new Set(), more: false, busy: false }, findTimer;
+const dig = async () => { while (logFind && !logDay && logMore && !logBusy && logsAt.ids.size < digTo && page === 'log') await olderLog(300); };
+const loadDay = async more => {
+  const day = logDay, from = toDate(day).getTime(), old = more ? dayLog.ids : new Set(), till = more ? Math.min(...[...old].map(id => logs.get(id).at)) : toDate(plus(day, 1)).getTime();
+  dayLog = { day, ids: old, more: false, busy: true }; renderLog();
+  try {
+    const { rows } = await Cloud.list('log', { where: [['at', '>', new Date(from - 1)], ['at', '<', new Date(till)]], order: ['at', 'desc'], limit: 300 });
+    for (const e of rows) logs.set(e.id, e);
+    if (day !== logDay) return; // เปลี่ยนวันไปแล้วระหว่างโหลด
+    dayLog = { day, ids: new Set([...old, ...rows.map(e => e.id)]), more: rows.length === 300, busy: false };
+    await fillPrev(rows);
+  } catch (e) { if (day === logDay) dayLog = { day: '', ids: old, more: false, busy: false }; toast(trouble(e)); }
+  refresh();
+};
+const wordsIn = new WeakMap(), low = s => String(s).normalize('NFC').toLowerCase(), HIDE = new Set(['id', 'img', 'imgs', 'qs', 'who', 'color', 'hue', 'form']);
+const deepText = v => typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(deepText) : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => HIDE.has(k) ? [] : deepText(x)) : [];
+const logText = e => { // ทุกคำที่ค้นเจอได้ของบรรทัดหนึ่ง: ใคร ทำอะไร กับอะไร ข้อความข้างในทั้งหมด
+  let x = wordsIn.get(e);
+  if (!x) { const was = logs.get(e.prev)?.v, up = e.of && items.get(e.of); wordsIn.set(e, x = { t: low([nameOf(e.by), deedOf(e, was), titleOf(e.kind, e.v), e.why, ...deepText(e.v), up && titleOf(up.kind, up.v)].filter(Boolean).join('\n')) }); }
+  return x;
+};
+const cutter = window.Intl?.Segmenter && new Intl.Segmenter('th', { granularity: 'word' });
+const beginsWord = (x, term) => { // มีคำที่ขึ้นต้นด้วย term ไหม ภาษาไทยไม่เว้นวรรค ให้เบราว์เซอร์ช่วยตัดคำ
+  const thaiWord = /[\u0e00-\u0e7f]/.test(term[0]);
+  for (let i = x.t.indexOf(term); i >= 0; i = x.t.indexOf(term, i + 1)) {
+    if (!i || !(thaiWord ? /[\u0e00-\u0e7f]/ : /[a-z0-9]/).test(x.t[i - 1])) return true;
+    if (thaiWord && cutter && (x.at ??= new Set([...cutter.segment(x.t)].map(s => s.index))).has(i)) return true;
+  }
+  return false;
+};
+const termsOf = q => low(q).split(/\s+/).filter(Boolean);
+const lightUp = (box, terms) => { // แถบสีใต้คำที่เจอ เบราว์เซอร์เก่าไม่มีก็แค่ไม่ระบาย
+  if (!window.Highlight || !CSS.highlights) return;
+  const spots = [];
+  if (terms.length) for (const w = document.createTreeWalker(box, 4); w.nextNode() && spots.length < 600;) { const t = low(w.currentNode.data); if (t.length === w.currentNode.data.length) for (const q of terms) for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + q.length)) { const r = new Range(); r.setStart(w.currentNode, i); r.setEnd(w.currentNode, i + q.length); spots.push(r); } }
+  CSS.highlights.set('found', new Highlight(...spots));
 };
 const LOG_KINDS = [['', 'ทุกอย่าง'], ['task', 'งาน'], ['exam', 'วันสอบ'], ['period', 'ตารางเรียน'], ['question', 'โจทย์'], ['deck', 'การ์ด'], ['room', 'สนามและชุดสอบ'], ['say', 'ความเห็น'], ['people', 'สมาชิกและกลุ่ม']];
 const FAMILY = { set: 'room', part: 'task', explain: 'question', subject: 'period', round: 'people' };
@@ -112,27 +151,53 @@ const renderLog = () => {
   const w = $('log-who'), sig = [...people.values()].map(p => p.id + p.v.name).join('|');
   if (w.dataset.sig !== sig) { w.dataset.sig = sig; w.replaceChildren(h('option', { value: '' }, 'ทุกคน'), ...crew().map(p => h('option', { value: p.id }, p.v.name))); w.value = logWho; }
   if (!$('log-kind').options.length) $('log-kind').replaceChildren(...LOG_KINDS.map(([v, n]) => h('option', { value: v }, n)));
-  const list = [...logsAt.ids].map(id => logs.get(id)).filter(e => e && (!logWho || e.by === logWho) && (!logKind || (e.kind ? FAMILY[e.kind] ?? e.kind : 'people') === logKind)).sort((a, b) => b.at - a.at), groups = [];
-  for (const e of list) { // ทำอย่างเดียวกันติด ๆ กันรวมเป็นบรรทัดเดียว
-    const g = groups.at(-1), a = g?.[0];
-    if (a && a.by === e.by && a.act === e.act && a.kind === e.kind && a.act === 'add' && !['task', 'say', 'room', 'round'].includes(e.kind) && g.at(-1).at - e.at < 6e5) g.push(e); else groups.push([e]);
+  const terms = termsOf(logFind), dayNow = $('log-day'), onDay = e => iso(new Date(e.at)) === logDay;
+  if (dayNow.value !== logDay && document.activeElement !== dayNow) dayNow.value = logDay;
+  dayNow.max = today; $('log-next').disabled = !logDay || logDay >= today; $('log-all').setAttribute('aria-pressed', String(!logDay));
+  const pool = logDay ? new Set([...(dayLog.day === logDay ? dayLog.ids : []), ...[...logsAt.ids].filter(id => logs.has(id) && onDay(logs.get(id)))]) : logsAt.ids;
+  const seen = [...pool].map(id => logs.get(id)).filter(e => e && (!logWho || e.by === logWho) && (!logKind || (e.kind ? FAMILY[e.kind] ?? e.kind : 'people') === logKind)).sort((a, b) => b.at - a.at), busyNow = logDay ? dayLog.busy : logBusy;
+  let list = seen, inner = false;
+  if (terms.length) {
+    list = seen.filter(e => terms.every(q => beginsWord(logText(e), q)));
+    if (!list.length && !busyNow) { list = seen.filter(e => terms.every(q => logText(e).t.includes(q))); inner = list.length > 0; }
   }
+  const hits = list.length, groups = [];
+  if (terms.length) list = list.slice(0, 200);
+  for (const e of list) { // ทำอย่างเดียวกันติด ๆ กันรวมเป็นบรรทัดเดียว ตอนค้นหาไม่รวม จะได้เห็นทุกชิ้น
+    const g = groups.at(-1), a = g?.[0];
+    if (!terms.length && a && a.by === e.by && a.act === e.act && a.kind === e.kind && a.act === 'add' && !['task', 'say', 'room', 'round'].includes(e.kind) && g.at(-1).at - e.at < 6e5) g.push(e); else groups.push([e]);
+  }
+  const asked = `“${logFind.trim()}”`, back = seen.length && !logDay ? ` ย้อนถึง${dayText(iso(new Date(seen.at(-1).at)))}` : '';
+  put('log-found', !terms.length ? (logDay ? `${logDay === today ? 'วันนี้' : fullDay(toDate(logDay))} ${busyNow ? 'กำลังโหลด' : `มี ${hits}${dayLog.more ? '+' : ''} รายการ`}` : '') : (busyNow ? `กำลังค้น ${asked} ดูไปแล้ว ${pool.size} รายการ เจอ ${hits}` : !hits ? `ไม่เจอ ${asked} ใน ${pool.size} รายการ${back}` : inner ? `ไม่มีคำที่ขึ้นต้นด้วย ${asked} แต่มีอยู่กลางคำ ${hits} รายการ` : `เจอ ${hits} รายการที่มีคำขึ้นต้นด้วย ${asked}${hits > 200 ? ' แสดง 200 รายการล่าสุด พิมพ์ต่ออีกนิดให้แคบลง' : ''}${back}`));
   let day = '';
   const rows = [];
   for (const g of groups) {
     const d = iso(new Date(g[0].at));
     if (d !== day) { day = d; rows.push(h('li', { class: 'dayhead' }, d === today ? 'วันนี้' : d === plus(today, -1) ? 'เมื่อวาน' : fullDay(toDate(d)))); }
-    rows.push(g.length === 1 ? logRow(g[0], 1, true) : h('li', { class: 'group' }, h('details', {}, h('summary', {}, h('ul', { class: 'logs' }, logRow(g[0], g.length, true))), h('ul', { class: 'logs' }, g.map(e => logRow(e, 1, true))))));
+    const one = g.length === 1 && logRow(g[0], 1, true);
+    if (one && terms.length) { // คำที่เจออยู่ในส่วนที่แถวนี้ไม่ได้โชว์ ยกมาให้เห็น
+      const shown = low(one.textContent), q = terms.find(x => !shown.includes(x)), t = logText(g[0]).t, i = q ? t.indexOf(q) : -1;
+      if (i >= 0) one.lastChild.append(h('p', { class: 'when' }, `พบใน “${i > 24 ? '…' : ''}${t.slice(Math.max(0, i - 24), i + 50).replace(/\s+/g, ' ')}…”`));
+    }
+    rows.push(one || h('li', { class: 'group' }, h('details', {}, h('summary', {}, h('ul', { class: 'logs' }, logRow(g[0], g.length, true))), h('ul', { class: 'logs' }, g.map(e => logRow(e, 1, true))))));
   }
   const open = new Set([...$('logs').querySelectorAll('.group details')].map((d, i) => d.open ? i : -1));
   $('logs').replaceChildren(...rows);
   $('logs').querySelectorAll('.group details').forEach((d, i) => { d.open = open.has(i); });
-  if (!rows.length) $('logs').append(h('li', { class: 'empty' }, logsAt.ids.size ? 'ไม่มีรายการที่ตรงกันในช่วงที่โหลดมา กดดูย้อนหลังเพื่อค้นต่อ' : 'กำลังโหลด'));
-  $('log-more').hidden = !logMore || logsAt.ids.size < 30;
+  if (!rows.length) $('logs').append(h('li', { class: 'empty' }, busyNow || !logDay && !logsAt.ids.size ? 'กำลังโหลด' : logDay ? (terms.length || logWho || logKind ? 'วันนั้นไม่มีรายการที่ตรงกัน' : 'วันนั้นไม่มีใครเพิ่ม แก้ หรือลบอะไร') : logMore ? 'ยังไม่เจอในช่วงที่โหลดมา กดดูย้อนหลังเพื่อค้นต่อ' : 'ไม่มีรายการที่ตรงกัน'));
+  lightUp($('logs'), terms);
+  $('log-more').hidden = busyNow || (logDay ? !dayLog.more : !logMore || logsAt.ids.size < 30);
+  put('log-more', terms.length && !logDay ? 'ค้นย้อนหลังต่อ' : 'ดูย้อนหลังอีก');
 };
 $('log-who').onchange = e => { logWho = e.target.value; renderLog(); };
 $('log-kind').onchange = e => { logKind = e.target.value; renderLog(); };
-$('log-more').onclick = olderLog;
+$('log-more').onclick = () => { if (logDay) loadDay(true); else if (logFind) { digTo = logsAt.ids.size + 1500; dig(); } else olderLog(); };
+$('log-find').oninput = e => { clearTimeout(findTimer); findTimer = setTimeout(() => { logFind = e.target.value.trim(); if (logFind) digTo = Math.max(digTo, 1500); renderLog(); dig(); }, 160); };
+const pickDay = d => { logDay = d && d <= today ? d : d ? today : ''; if (logDay && dayLog.day !== logDay) loadDay(); else { renderLog(); dig(); } };
+$('log-day').onchange = e => pickDay(e.target.value);
+$('log-prev').onclick = () => pickDay(logDay ? plus(logDay, -1) : today);
+$('log-next').onclick = () => pickDay(plus(logDay, 1));
+$('log-all').onclick = () => { $('log-day').value = ''; pickDay(''); };
 
 /* ---------- ถังขยะ ---------- */
 const MONTH = 30 * 864e5;
@@ -146,7 +211,7 @@ const renderTrash = () => {
   $('trash-mine').hidden = !own.length;
 };
 const purge = async () => { // ครบ 30 วันแล้วลบจริง ใครเปิดเว็บก่อนก็เป็นคนกวาด
-  const old = [...items.values()].filter(x => (x.gone && now() - x.gone > MONTH + 36e5) || (x.kind === 'round' && now() - x.v.start > 2 * 864e5 + 6e5)).slice(0, 6);
+  const old = [...items.values()].filter(x => (x.gone && now() - x.gone > MONTH + 36e5) || (x.kind === 'round' && now() - x.v.start - roundSpan(x.v) > 2 * 864e5 + 6e5)).slice(0, 6);
   for (const x of old) {
     const kids = [...items.values()].filter(k => k.of === x.id).slice(0, 200), ops = [['del', 'items/' + x.id], ...kids.map(k => ['del', 'items/' + k.id]), ...[...arr(x.v.imgs), x.v.img].filter(Boolean).map(id => ['del', 'images/' + id])];
     try {
@@ -181,8 +246,8 @@ const lotusPicker = v => { // เห็นบัวที่เลือกบ�
   return { el: [show, field('ชื่อเล่น', name), hues, forms, taken], get: () => ({ name: name.value.trim(), hue: now.hue, form: now.form }) };
 };
 const PRIVACY = [
-  ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับบัวของคุณ สิ่งที่คุณเพิ่มหรือแก้ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก คะแนนในสนามสอบของกลุ่ม และคะแนนในชุดสอบกลาง ทั้งรอบแรก รอบล่าสุด เวลาที่ใช้ และจำนวนข้อที่เคยทำมาก่อน'],
-  ['ไม่ขึ้นให้เพื่อนเห็น', 'งานที่ติ๊กว่าทำแล้ว วิชาที่กำลังอ่าน สมุดข้อผิดว่าผิดข้อไหน คิวทบทวนการ์ด การ์ดที่ไม่ได้แบ่ง และผลสอบคนเดียว'],
+  ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับบัวของคุณ สิ่งที่คุณเพิ่มหรือแก้ รวมถึงชุดการ์ดที่คุณทำ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก คะแนนในสนามสอบของกลุ่ม และคะแนนในชุดสอบกลาง ทั้งรอบแรก รอบล่าสุด เวลาที่ใช้ และจำนวนข้อที่เคยทำมาก่อน'],
+  ['ไม่ขึ้นให้เพื่อนเห็น', 'งานที่ติ๊กว่าทำแล้ว วิชาที่กำลังอ่าน สมุดข้อผิดว่าผิดข้อไหน คิวทบทวนการ์ด ชุดการ์ดเก่าที่คุณยังไม่ได้กดแบ่ง และผลสอบคนเดียว'],
   ['เจ้าของเว็บ', 'อ่านประวัติของกลุ่มได้คนเดียว ว่าใครเพิ่ม แก้ หรือลบอะไร เมื่อไร เห็นอีเมล Google ของคุณตอนกดรับ และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
 ];
 const privacyBox = () => h('dl', { class: 'privacy' }, PRIVACY.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b))));

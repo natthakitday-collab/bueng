@@ -1,5 +1,6 @@
 // สับปะรดของเพื่อนคนหนึ่งที่ขอไว้: โตจากเมล็ดตามเวลาที่เจ้าตัวจับอ่าน เห็นแค่เจ้าตัวกับเจ้าของเว็บ (เจ้าของเว็บดูได้อย่างเดียว)
-// ไม่เก็บข้อมูลเพิ่ม คิดจากยอดเวลาอ่านรายสัปดาห์ที่มีอยู่แล้วทุกครั้ง จึงไม่ต้องแก้กติกาฐานข้อมูล
+// ความโตคิดจากยอดเวลาอ่านรายสัปดาห์ที่มีอยู่แล้วทุกครั้ง ที่เก็บเพิ่มมีแค่สองตัวเลขของเจ้าตัว: weeks/pine เก็บไปแล้วกี่ผล, weeks/pine-at น้องอยู่หน้าไหนบ้าง (บิตละหน้า)
+// สองอันนี้ใช้กติกาเดียวกับเวลาอ่านรายสัปดาห์ แต่ละคนเขียนได้แค่ช่องของตัวเอง จึงไม่ต้องแก้กติกาฐานข้อมูล
 const GROWER = 'น้ำขิง', CROP = 20; // ชื่อเล่นในเว็บ และกี่ชั่วโมงต่อหนึ่งลูก
 const STEPS = [[0, 'เมล็ด', 'เพิ่งลงเมล็ด'], [.5, 'งอก', 'งอกแล้ว', 'งอก'], [2, 'ใบอ่อน', 'แตกใบอ่อนแล้ว', 'แตกใบ'], [5, 'กอใหญ่', 'เป็นกอใหญ่แล้ว', 'เป็นกอใหญ่'], [9, 'ออกดอก', 'ออกดอกแล้ว', 'ออกดอก'], [12, 'ลูกอ่อน', 'ติดลูกแล้ว', 'ติดลูก'], [15, 'ลูกโต', 'ลูกโตแล้ว', 'เห็นลูกโต'], [18, 'สุก', 'สุกแล้ว', 'สุก'], [CROP]];
 
@@ -41,6 +42,14 @@ const plantArt = h => `${moundArt}<g transform="translate(0-10)">${pineArt(h)}</
 /* ---------- เวลาอ่านทั้งหมดของเจ้าของต้น ---------- */
 const nickOf = s => String(s ?? '').normalize('NFKC').replace(/\s/g, '').replace(/\u0e4d([\u0e48-\u0e4b])/g, '$1\u0e4d');
 const planter = () => { const p = crew().find(x => nickOf(x.v.name) === nickOf(GROWER)); return p && (p.id === me?.uid || isOwner()) ? p : null; };
+const pals = { who: '', n: null, at: 0, off: [] }; // น้องสับปะรดที่เก็บได้ ฟังสดเพื่อให้สองเครื่องเห็นตรงกัน
+const followPals = uid => {
+  if (pals.who === uid) return;
+  for (const f of pals.off) f();
+  const on = (path, set) => Cloud.watch(path, null, (x, m) => { if (pals.who !== uid || m.cache && !x) return; set(+x?.[uid] || 0); refresh(); }, () => {});
+  Object.assign(pals, { who: uid, n: null, at: 0 });
+  pals.off = [on('weeks/pine', n => { pals.n = n; }), on('weeks/pine-at', n => { pals.at = n; })];
+};
 const past = { at: '', who: '', sec: null, wait: 0 }; // ยอดของสัปดาห์ก่อน ๆ อ่านครั้งเดียวต่อสัปดาห์
 const loadPast = async uid => {
   const monday = mondayOf(today);
@@ -63,10 +72,10 @@ const runningSec = uid => { // ช่วงที่กำลังอ่าน�
 const plantNow = () => { // null = ไม่ใช่คนที่ได้เห็น หรือยังโหลดไม่เสร็จ
   const p = ready && planter();
   if (!p) return null;
-  loadPast(p.id);
-  if (past.sec === null || past.who !== p.id) return null;
-  const run = runningSec(p.id), all = past.sec + weekSec(p.id, week) + run, h = all / 3600 % CROP, step = STEPS.findLastIndex(([at]) => at !== CROP && h >= at);
-  return { id: p.id, mine: p.id === me.uid, name: p.v.name, all, run, h, step, got: Math.floor(all / 3600 / CROP), on: !!liveOf(p.id) && liveOf(p.id).mode === 'read' && !!liveOf(p.id).end };
+  loadPast(p.id); followPals(p.id);
+  if (past.sec === null || past.who !== p.id || pals.n === null) return null;
+  const run = runningSec(p.id), all = past.sec + weekSec(p.id, week) + run, left = Math.max(0, all / 3600 - pals.n * CROP), ripe = left >= CROP, h = ripe ? CROP - .001 : left, step = STEPS.findLastIndex(([at]) => at !== CROP && h >= at);
+  return { id: p.id, mine: p.id === me.uid, name: p.v.name, all, run, h, step, ripe, ready: Math.floor(left / CROP), got: pals.n, on: !!liveOf(p.id) && liveOf(p.id).mode === 'read' && !!liveOf(p.id).end };
 };
 const besideArt = p => ({ key: Math.round(p.h * 40), art: () => plantArt(p.h) }); // ต้นเล็กข้างบัวในบึง
 
@@ -82,17 +91,83 @@ const plotCard = (name, host, before) => {
       <g fill="#f6e6b4" opacity=".4"><ellipse class="glint" cx="262" cy="170" rx="22" ry="1.500"/><ellipse class="glint" cx="258" cy="180" rx="30" ry="1.700"/><ellipse class="glint" cx="266" cy="194" rx="36" ry="2"/></g>
       <ellipse class="halo" cx="160" cy="120" rx="120" ry="100" fill="url(#plot${name}g)"/><g fill="none" stroke="#cfe3dd" stroke-width="1.400"><ellipse class="lap1" cx="160" cy="214" rx="92" ry="15"/><ellipse class="lap1 b" cx="160" cy="214" rx="92" ry="15"/></g>
       <g transform="translate(160 204)scale(1.200 1)">${moundArt}</g><g transform="translate(160 194)"><g class="crop"></g></g></svg><i class="mote"></i><i class="mote"></i><i class="mote"></i><i class="mote"></i><i class="mote"></i></div>
-    <div class="plottext"><h2 id="plot-title-${name}"></h2><p class="when" data-t="sub"></p><p class="stage" data-t="stage"></p><p data-t="next"></p><p class="when" data-t="all"></p><p class="got" data-t="got"></p></div>
+    <div class="plottext"><h2 id="plot-title-${name}"></h2><p class="when" data-t="sub"></p><p class="stage" data-t="stage"></p><p data-t="next"></p><p class="when" data-t="all"></p></div>
     <ol class="steps">${STEPS.slice(0, -1).map(([at, label], i) => `<li><svg viewBox="-88 -168 176 188" aria-hidden="true">${plantArt([0, .8, 3.600, 7.500, 10.200, 13, 16, 19.500][i])}</svg><span>${label}</span><u><i></i></u></li>`).join('')}</ol>`;
   host.insertBefore(e, before);
   plots.push({ e, crop: e.querySelector('.crop'), steps: [...e.querySelectorAll('.steps li')], t: Object.fromEntries([...e.querySelectorAll('[data-t]')].map(x => [x.dataset.t, x])), title: e.querySelector('h2'), key: null, name });
 };
+/* ---------- น้องสับปะรด: ผลที่เก็บแล้ว สะสมเป็น x4 และพาไปอยู่หน้าอื่นได้ ---------- */
+const palArt = () => `<svg viewBox="0 0 100 132" aria-hidden="true"><g class="palbody"><g fill="none" stroke="#c98a22" stroke-width="5" stroke-linecap="round"><path class="palarm" d="M23 88Q10 84 9 72"/><path d="M77 88Q90 90 92 100"/><path d="M40 119v8M60 119v8"/></g>
+  <g><path d="M50 50C36 44 24 30 20 14 34 18 44 28 50 44Z" fill="#35875f"/><path d="M50 50C64 44 76 30 80 14 66 18 56 28 50 44Z" fill="#35875f"/><path d="M50 50C40 38 34 22 36 6 46 14 52 28 52 46Z" fill="#46996a"/><path d="M50 50C60 38 66 22 64 6 54 14 48 28 48 46Z" fill="#46996a"/><path d="M50 50C44 36 44 18 50 2 56 18 56 36 50 50Z" fill="#6cbd84"/></g>
+  <ellipse cx="50" cy="84" rx="31" ry="38" fill="#efb03a"/><path d="M50 46C69 46 81 63 81 84S69 122 50 122C62 112 68 100 68 84S62 56 50 46Z" fill="#d98f27" opacity=".55"/>
+  <g stroke="#c27f1f" stroke-width="1.700" opacity=".7" fill="none"><path d="M30 57L74 109M22 70L62 119M44 47L80 90M70 57L26 109M78 70L38 119M56 47L20 90"/></g>
+  <ellipse cx="50" cy="84" rx="23" ry="17" fill="#ffd772"/><g class="paleyes" fill="#3a2410"><ellipse cx="40" cy="81" rx="3.600" ry="4.800"/><ellipse cx="60" cy="81" rx="3.600" ry="4.800"/><circle cx="41.300" cy="79" r="1.300" fill="#fff"/><circle cx="61.300" cy="79" r="1.300" fill="#fff"/></g><path d="M44 89Q50 95 56 89" stroke="#3a2410" stroke-width="2.500" stroke-linecap="round" fill="none"/><g fill="#ff93a8" opacity=".8"><circle cx="32" cy="89" r="3.600"/><circle cx="68" cy="89" r="3.600"/></g></g></svg>`;
+const PAL_AT = [['work', 'ปฏิทินส่งงาน', () => { const n = tasks().filter(x => !sent(x.id) && daysTo(x.v.date) >= 0 && daysTo(x.v.date) <= 7).length; return n ? `7 วันนี้มีงานต้องส่ง ${n} งาน` : '7 วันนี้ไม่มีงานค้างแล้ว'; }],
+  ['quiz', 'ข้อสอบ', () => 'ทำโจทย์กันสักข้อไหม'], ['cards', 'แฟลชการ์ด', () => { const n = dueCards().length; return n ? `วันนี้ต้องทบทวน ${n} ใบ` : 'วันนี้ทบทวนครบแล้ว เก่งมาก'; }],
+  ['read', 'ตัวจับเวลา', () => { const s = sum(readToday(), x => x.sec); return s ? `วันนี้อ่านไปแล้ว ${spell(s)}` : 'เริ่มจับเวลา ต้นใหม่จะได้โต'; }], ['club', 'บัวของฉัน', () => `ในบึงมีกัน ${crew().length} คน`]];
+const palEls = PAL_AT.map(([to, , talk]) => {
+  const e = h('button', { type: 'button', class: 'pal', id: 'pal-' + to, hidden: true }), tag = h('b'), bubble = h('span', { class: 'palsay', role: 'status', hidden: true });
+  let quiet;
+  e.innerHTML = palArt(); e.append(tag, bubble);
+  e.onclick = () => {
+    bubble.textContent = talk(); bubble.hidden = false;
+    clearTimeout(quiet); quiet = setTimeout(() => { bubble.hidden = true; }, 3200);
+    if (!calm.matches) e.firstChild.animate([{ transform: 'none' }, { transform: 'translateY(4px) scale(1.08,.9)', offset: .2 }, { transform: 'translateY(-20px) scale(.95,1.06)', offset: .5 }, { transform: 'translateY(2px) scale(1.06,.94)', offset: .8 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
+  };
+  document.querySelector(`#page-${to} .head.big h1`).after(e);
+  return { e, tag };
+});
+const showPals = p => PAL_AT.forEach(([, name], i) => {
+  const { e, tag } = palEls[i], on = !!p && p.got > 0 && !!(pals.at >> i & 1);
+  if (e.hidden === on) e.hidden = !on;
+  if (on) { put(tag, 'x' + p.got); const l = `น้องสับปะรด x${p.got}`; if (e.getAttribute('aria-label') !== l) e.setAttribute('aria-label', l); }
+});
+let reaping = false;
+const reap = async c => { // เก็บผล: ผลกระโดดจากต้นไปรวมกับน้องที่เก็บไว้
+  const p = plantNow();
+  if (!p?.mine || !p.ripe || reaping) return;
+  reaping = true;
+  const n = p.got + 1, a = c.crop.getBoundingClientRect(), saved = await send([['merge', 'weeks/pine', { [me.uid]: n }]]);
+  reaping = false;
+  if (!saved) return;
+  pals.n = Math.max(pals.n, n); grewTo = null; growPlant();
+  toast(`เก็บแล้ว น้องสับปะรด x${n}`);
+  const to = c.shelf.querySelector('.stack').getBoundingClientRect();
+  if (calm.matches || !to.width) return;
+  const x = a.x + a.width / 2, y = a.y + a.height * .35, dx = to.x + to.width / 2 - x, dy = to.y + to.height / 2 - y, fly = h('div', { class: 'palfly', 'aria-hidden': 'true', style: `left:${x}px;top:${y}px` });
+  fly.innerHTML = palArt(); document.body.append(fly); burst(x, y, true);
+  const at = (k, up, s, r) => `translate(-50%,-50%) translate(${dx * k}px,${dy * k - up}px) scale(${s}) rotate(${r}deg)`;
+  await fly.animate([{ transform: at(0, 0, .5, 0) }, { transform: at(.1, 90, 1.25, -14), offset: .3, easing: 'ease-in-out' }, { transform: at(.6, 90, 1.05, 200), offset: .7 }, { transform: at(1, 0, .6, 360) }], { duration: 1150, easing: 'cubic-bezier(.3,.7,.4,1)' }).finished.catch(() => {});
+  fly.remove();
+  c.shelf.querySelector('.stack').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: .4 }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+};
+const palHome = (i, on) => { const at = on ? pals.at | 1 << i : pals.at & ~(1 << i); send([['merge', 'weeks/pine-at', { [me.uid]: at }]]).then(ok => { if (ok) pals.at = at; growPlant(); }); };
+const shelfOf = (c, p) => { // ชั้นวางน้องใต้แปลง เจ้าตัวเลือกหน้าที่จะพาไปได้ เจ้าของเว็บเห็นอย่างเดียว
+  if (c.pick === undefined) {
+    c.pick = p.mine && h('button', { type: 'button', class: 'main', id: 'reap-' + c.name, onclick: () => reap(c) }, 'เก็บผล');
+    if (c.pick) c.t.stage.after(c.pick);
+    c.homes = p.mine && PAL_AT.map(([to, name], i) => h('input', { type: 'checkbox', id: `palhome-${c.name}-${to}`, onchange: e => palHome(i, e.target.checked) }));
+    c.where = h('p', { class: 'when' }); c.many = h('b', {}); c.stack = h('span', { class: 'stack', 'aria-hidden': 'true' });
+    c.shelf = h('div', { class: 'shelf' }, h('div', { class: 'palbox' }, c.stack, c.many), h('div', {}, c.where, c.homes && h('div', { class: 'picks', role: 'group', 'aria-label': 'หน้าที่จะพาน้องไปอยู่' }, c.homes.map((x, i) => h('label', {}, x, h('span', {}, PAL_AT[i][1]))))));
+    c.e.append(c.shelf);
+  }
+  if (c.pick) { c.pick.hidden = !p.ripe; put(c.pick, p.ready > 1 ? `เก็บผล (สุกแล้ว ${p.ready} ผล)` : 'เก็บผล'); }
+  c.shelf.hidden = !p.got;
+  if (!p.got) return;
+  const show = Math.min(p.got, 5), homes = PAL_AT.filter((_, i) => pals.at >> i & 1).map(x => x[1]);
+  if (c.stack.childElementCount !== show) c.stack.innerHTML = Array.from({ length: show }, () => `<i>${palArt()}</i>`).join('');
+  put(c.many, `น้องสับปะรด x${p.got}`);
+  put(c.where, p.mine ? 'พาน้องไปอยู่หน้าไหนบ้าง แตะเลือกได้หลายหน้า' : homes.length ? `${p.name}พาน้องไปอยู่หน้า ${homes.join(' ')}` : `${p.name}ยังไม่ได้พาน้องไปหน้าไหน`);
+  c.homes?.forEach?.((x, i) => { const on = !!(pals.at >> i & 1); if (x.checked !== on) x.checked = on; });
+};
+
 plotCard('home', $('goal-link').parentNode, $('goal-link').nextSibling);
 plotCard('read', $('read-timer'), $('set-rest').nextSibling);
 let grewTo = null; // ขั้นล่าสุดที่เห็นในหน้านี้ ใช้รู้ว่าเพิ่งโตขึ้นอีกขั้น
 const minutesUp = sec => spell(Math.ceil(sec / 60) * 60);
 const growPlant = () => {
   const p = me ? plantNow() : null;
+  showPals(p);
   for (const c of plots) {
     const show = !!p && (c.name === 'home' || p.mine);
     if (c.e.hidden === show) c.e.hidden = !show;
@@ -103,9 +178,10 @@ const growPlant = () => {
     put(c.title, 'สับปะรดของ' + who);
     put(c.t.sub, p.mine ? 'ยิ่งอ่านนานยิ่งโต เห็นแค่คุณกับเจ้าของเว็บ' : `โตตามเวลาที่${p.name}อ่าน เห็นแค่คุณกับ${p.name}`);
     put(c.t.stage, STEPS[p.step][2]);
-    put(c.t.next, `${p.mine ? '' : p.name}อ่านอีก ${minutesUp((next[0] - p.h) * 3600)} ${next[3] ? 'จะ' + next[3] : 'จะได้เก็บลูกนี้ แล้วลงเมล็ดใหม่'}`);
-    put(c.t.all, `${p.on ? 'กำลังโตอยู่ตอนนี้ ' : ''}อ่านไปแล้ว ${spell(p.h * 3600)} จาก ${CROP} ชม. ของลูกนี้`);
-    put(c.t.got, p.got ? `เก็บได้แล้ว ${p.got} ลูก` : '');
+    if (p.ripe) put(c.t.stage, 'สุกเต็มที่แล้ว');
+    put(c.t.next, p.ripe ? (p.mine ? 'กดเก็บได้เลย แล้วต้นใหม่จะเริ่มโตต่อ' : `รอ${p.name}กดเก็บผล`) : `${p.mine ? '' : p.name}อ่านอีก ${minutesUp((next[0] - p.h) * 3600)} ${next[3] ? 'จะ' + next[3] : 'จะเก็บผลได้'}`);
+    put(c.t.all, p.ripe ? 'ยังไม่เก็บก็อ่านต่อได้ เวลาที่อ่านเกินยกไปให้ต้นถัดไป' : `${p.on ? 'กำลังโตอยู่ตอนนี้ ' : ''}อ่านไปแล้ว ${spell(p.h * 3600)} จาก ${CROP} ชม. ของลูกนี้`);
+    shelfOf(c, p);
     c.steps.forEach((li, i) => {
       const [from] = STEPS[i], [to] = STEPS[i + 1], k = Math.min(1, Math.max(0, (p.h - from) / (to - from)));
       li.className = i < p.step ? 'was' : i === p.step ? 'on' : '';
@@ -114,13 +190,18 @@ const growPlant = () => {
     });
   }
   if (!p) { grewTo = null; return; }
-  const rank = p.got * 10 + p.step, before = grewTo;
+  const rank = p.got * 10 + (p.ripe ? 9 : p.step), before = grewTo;
   grewTo = rank;
-  if (before === null || rank <= before || !p.mine) return;
-  toast(p.step ? `สับปะรดของคุณ${STEPS[p.step][2]}` : `เก็บสับปะรดลูกที่ ${p.got} แล้ว ลงเมล็ดใหม่ให้เลย`);
+  if (before === null || rank <= before || !p.mine || p.got > Math.floor(before / 10)) return;
+  toast(p.ripe ? 'สับปะรดของคุณสุกเต็มที่แล้ว กดเก็บผลได้เลย' : `สับปะรดของคุณ${STEPS[p.step][2]}`);
   const c = plots.find(x => x.e.getClientRects().length), r = c?.crop.getBoundingClientRect();
   if (!r || calm.matches) return;
   burst(r.x + r.width / 2, r.y + r.height / 2, true);
   c.crop.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1.1)', offset: .45 }, {}], { duration: 700, easing: 'cubic-bezier(.3,1.4,.5,1)' });
 };
-const forgetPlant = () => { Object.assign(past, { at: '', who: '', sec: null, wait: 0 }); grewTo = null; };
+const forgetPlant = () => {
+  Object.assign(past, { at: '', who: '', sec: null, wait: 0 }); grewTo = null;
+  for (const f of pals.off) f(); Object.assign(pals, { who: '', n: null, at: 0, off: [] });
+  for (const c of plots) if (c.shelf) { c.shelf.remove(); if (c.pick) c.pick.remove(); c.pick = undefined; c.shelf = null; } // เปลี่ยนคนดู ปุ่มของเจ้าตัวต้องไม่ค้าง
+  showPals(null);
+};

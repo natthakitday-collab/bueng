@@ -11,7 +11,7 @@ const liveOf = uid => {
   }
   return { mode: 'read', end: l.until, bloom: Math.min(1, Math.max(0, (t - l.from) / Math.max(1, l.until - l.from))), round: null };
 };
-const leftText = p => p.mode === 'wait' ? 'รอเริ่มรอบ' : !p.end ? 'หยุดพักอยู่' : (p.mode === 'rest' ? 'พัก ' : '') + (p.end - now() < 60000 ? 'ใกล้ครบแล้ว' : `อีก ${Math.ceil((p.end - now()) / 60000)} นาที`);
+const leftText = p => p.mode === 'wait' ? 'รอเริ่มรอบ' : !p.end ? 'หยุดพักอยู่' : (p.mode === 'rest' ? 'พัก ' : '') + (p.end - now() < 60000 ? 'ใกล้ครบแล้ว' : `อีก ${minsLeft(p.end - now())}`);
 const readers = () => crew().map(p => ({ id: p.id, ...liveOf(p.id) })).filter(p => p.mode);
 const inRound = id => readers().filter(p => p.round === id);
 
@@ -28,21 +28,30 @@ const checkRound = () => { // คนเปิดปิดรอบไปแล�
 const roundLine = r => {
   const p = phaseAt(r.v, now()), n = inRound(r.id);
   return h('li', { class: 'round' }, h('div', {}, h('p', {}, h('b', {}, nameOf(r.by)), ` เปิดรอบ อ่าน ${r.v.read} พัก ${r.v.rest} นาที ${r.v.loops} รอบ`),
-    h('p', { class: 'when' }, p.mode === 'wait' ? `เริ่มใน ${mmss(p.end - now())} นาที` : p.mode === 'read' ? `กำลังอ่านรอบที่ ${p.loop} อีก ${Math.ceil((p.end - now()) / 60000)} นาที` : p.mode === 'rest' ? `พักหลังรอบที่ ${p.loop} อีก ${Math.ceil((p.end - now()) / 60000)} นาที` : 'จบแล้ว'),
+    h('p', { class: 'when' }, p.mode === 'wait' ? `เริ่มใน ${soonText(p.end - now())}` : p.mode === 'read' ? `กำลังอ่านรอบที่ ${p.loop} อีก ${minsLeft(p.end - now())}` : p.mode === 'rest' ? `พักหลังรอบที่ ${p.loop} อีก ${minsLeft(p.end - now())}` : 'จบแล้ว'),
     n.length > 0 && h('p', { class: 'faces' }, n.map(x => face(x.id)), h('span', {}, n.map(x => x.id === me.uid ? 'คุณ' : nameOf(x.id)).join(' ')))),
     S.round?.id === r.id ? h('button', { class: 'small', id: 'round-out-' + r.id, onclick: leaveRound }, 'ออกจากรอบ') : h('button', { class: 'main small', id: 'round-in-' + r.id, disabled: S.mode === 'exam', onclick: () => joinRound(items.get(r.id)) }, 'เข้าร่วม'),
     can(r) && (() => { const b = h('button', { class: 'small', id: 'round-end-' + r.id }, 'ปิดรอบ'); b.onclick = sure(b, async () => { const ops = []; change(ops, items.get(r.id), 'trash', { gone: Cloud.NOW }); await send(ops); }, 'กดอีกครั้งเพื่อปิด'); return b; })());
 };
-const numPick = (id, list, value, text = n => String(n)) => { const s = h('select', { id }, list.map(n => h('option', { value: n }, text(n)))); s.value = value; return s; };
+const numBox = (id, label, unit, value, least, quick) => { // ช่องกรอกเลขเอง มีปุ่มเลขที่ใช้บ่อยให้แตะ ไม่จำกัดว่ามากสุดเท่าไร
+  const input = h('input', { id, required: true, inputmode: 'numeric', autocomplete: 'off', maxlength: 9, value, onfocus: e => e.target.select() }), get = () => wholeOf(input.value);
+  const tips = quick.map(n => h('button', { type: 'button', class: 'small', onclick: () => { input.value = n; light(); } }, String(n))), light = () => tips.forEach((b, i) => b.setAttribute('aria-pressed', String(quick[i] === get())));
+  input.oninput = light; light();
+  return { get, bad: () => !(get() >= least) && `ช่อง${label}ต้องเป็นตัวเลขตั้งแต่ ${least} ขึ้นไป`, input, el: h('div', { class: 'numbox' }, field(label, h('span', { class: 'unit' }, input, unit)), h('div', { class: 'tips', role: 'group', 'aria-label': `${label}ที่ใช้บ่อย` }, tips)) };
+};
 const roundForm = () => {
-  const read = numPick('o-read', [15, 20, 25, 30, 40, 45, 50, 60], S.min.read, n => n + ' นาที'), rest = numPick('o-rest', [5, 10, 15], S.min.rest, n => n + ' นาที'), loops = numPick('o-loops', [1, 2, 3, 4, 5, 6], 2, n => n + ' รอบ'), wait = numPick('o-wait', [1, 2, 3, 5, 10, 15], 3, n => `อีก ${n} นาที`);
-  if (!read.value) read.value = 25; if (!rest.value) rest.value = 5;
-  const d = sheet('เปิดรอบอ่านพร้อมกัน', h('form', { onsubmit: async e => {
+  const read = numBox('o-read', 'อ่าน', 'นาที', S.min.read, 1, [25, 45, 60]), rest = numBox('o-rest', 'พัก', 'นาที', S.min.rest, 0, [5, 10, 15]), loops = numBox('o-loops', 'จำนวนรอบ', 'รอบ', 2, 1, [1, 2, 4]), wait = numBox('o-wait', 'เริ่มในอีก', 'นาที', 3, 0, [0, 3, 10]), all = [read, rest, loops, wait], note = h('p', { class: 'when', id: 'o-sum', role: 'status' });
+  const total = () => { const v = { read: read.get(), rest: rest.get(), loops: loops.get() }; put(note, all.some(x => x.bad()) ? 'กรอกเองได้ทุกช่อง ไม่จำกัดนาทีและจำนวนรอบ' : `รวมทั้งหมด ${spell(roundSpan(v) / 1000)} จบราว ${stampOf(now() + wait.get() * 60000 + roundSpan(v))}`); };
+  const d = sheet('เปิดรอบอ่านพร้อมกัน', h('form', { novalidate: true, oninput: total, onclick: () => setTimeout(total), onsubmit: async e => {
     e.preventDefault();
-    const id = Cloud.newId(), ops = [];
-    addItem(ops, 'round', { read: +read.value, rest: +rest.value, loops: +loops.value, start: Math.round(now() + wait.value * 60000) }, { id });
+    const wrong = all.find(x => x.bad());
+    if (wrong) { say(wrong.bad()); return wrong.input.focus(); }
+    const id = Cloud.newId(), ops = [], v = { read: read.get(), rest: rest.get(), loops: loops.get(), start: Math.round(now() + wait.get() * 60000) };
+    addItem(ops, 'round', v, { id });
     if (await send(ops)) { d.close(); joinRound(items.get(id)); toast('เปิดรอบแล้ว เพื่อนที่เปิดเว็บอยู่จะเห็นและกดเข้าร่วมได้'); }
-  } }, h('p', { class: 'sub' }, 'ทุกคนในรอบเริ่ม พัก และจบพร้อมกัน เข้ามาทีหลังก็ได้'), h('div', { class: 'two' }, field('อ่าน', read), field('พัก', rest)), h('div', { class: 'two' }, field('จำนวนรอบ', loops), field('เริ่ม', wait)), h('div', { class: 'btns' }, h('button', { class: 'main' }, 'เปิดรอบ'))));
+    else if (send.code === 'permission-denied' && (v.read < 5 || v.read > 120 || v.rest > 60 || v.loops > 12)) say('ฐานข้อมูลยังใช้กติกาเดิม ตอนนี้เปิดได้แค่ อ่าน 5 ถึง 120 นาที พักไม่เกิน 60 นาที และไม่เกิน 12 รอบ เจ้าของเว็บอัปกติกาใหม่แล้วจะกรอกเท่าไรก็ได้');
+  } }, h('p', { class: 'sub' }, 'ทุกคนในรอบเริ่ม พัก และจบพร้อมกัน เข้ามาทีหลังก็ได้'), h('div', { class: 'two' }, read.el, rest.el), h('div', { class: 'two' }, loops.el, wait.el), note, h('div', { class: 'btns' }, h('button', { class: 'main' }, 'เปิดรอบ'))));
+  total();
 };
 
 /* ---------- เป้าของกลุ่มและอันดับ ---------- */
@@ -143,8 +152,14 @@ $('w-next').onclick = () => { weekBack--; renderStats(); };
 let readTab = 'timer';
 const setRead = v => { readTab = v; renderRead(); };
 const renderRounds = box => {
-  const list = roundsOpen();
-  box.replaceChildren(...list.map(roundLine));
+  const list = roundsOpen(), old = [...box.children], els = list.map(r => { // เปลี่ยนแค่เวลา ให้ใช้แถวเดิม ปุ่มจะได้ไม่หายไปใต้นิ้วตอนกำลังกด
+    const line = roundLine(r), had = old.find(e => e.dataset.id === r.id), time = had?.querySelector('.when');
+    line.dataset.id = r.id;
+    if (!time) return line;
+    put(time, line.querySelector('.when').textContent);
+    return had.isEqualNode(line) ? had : line;
+  });
+  if (!same(box, els)) box.replaceChildren(...els);
   return list.length;
 };
 const renderRead = () => {
@@ -156,7 +171,12 @@ const renderRead = () => {
 };
 for (const [m, from, to] of [['read', 10, 60], ['rest', 5, 30]]) {
   for (let n = from; n <= to; n += 5) $('min-' + m).insertAdjacentHTML('beforeend', `<label><input type="radio" name="min-${m}" id="min-${m}-${n}" value="${n}">${n}</label>`);
-  $('min-' + m).onchange = e => { S.min[m] = +e.target.value; save(); draw(); };
+  const own = h('input', { id: `min-${m}-own`, inputmode: 'numeric', autocomplete: 'off', maxlength: 9, placeholder: 'เช่น 90', 'aria-label': `กรอกนาทีที่จะ${NAME[m]}เอง` });
+  $('min-' + m).append(h('label', { class: 'own' }, 'กรอกเอง', own, 'นาที'));
+  $('min-' + m).onchange = e => { if (e.target === own) return draw(); S.min[m] = +e.target.value; save(); draw(); };
+  own.oninput = () => { const n = wholeOf(own.value); if (n > 0) { S.min[m] = n; save(); draw(); } };
+  own.onblur = () => draw();
+  own.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); own.blur(); $('start-' + m).focus(); } };
   $('start-' + m).onclick = () => { S.mode = m; S.sid = null; S.acc = 0; start(); $('go').focus(); };
 }
 $('t-subject').oninput = e => { S.subject = e.target.value.trim(); save(); };
@@ -202,7 +222,12 @@ const draw = () => {
   $('set-read').disabled = $('set-rest').disabled = on;
   $('t-focus').disabled = $('hero-focus').disabled = exam;
   $('hero-round').hidden = !!S.round || exam;
-  for (const m of ['read', 'rest']) { const r = $(`min-${m}-${S.min[m]}`); if (r && !r.checked) r.checked = true; }
+  for (const m of ['read', 'rest']) {
+    const n = S.min[m], tile = $(`min-${m}-${n}`), own = $(`min-${m}-own`), typing = document.activeElement === own, was = $('min-' + m).querySelector('input:checked');
+    if (tile && !tile.checked) tile.checked = true; else if (!tile && was) was.checked = false;
+    if (!typing) { const t = tile ? '' : String(n); if (own.value !== t) own.value = t; }
+    own.parentNode.classList.toggle('on', !tile);
+  }
   put('hero-go', exam ? 'ไปที่ข้อสอบ' : S.round ? 'ดูรอบนี้' : on ? (S.end ? 'หยุดเวลา' : 'นับต่อ') : `เริ่ม${NAME[S.mode] ?? 'อ่าน'} ${S.min[S.mode] ?? S.min.read} นาที`);
   const title = on && S.end ? `${time} ${label}` : 'บึงอ่านหนังสือ';
   if (document.title !== title) document.title = title;

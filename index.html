@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Trirong:wght@300;400;500&display=swap">
-<link rel="stylesheet" id="css" href="style.css?v=12">
+<link rel="stylesheet" id="css" href="style.css?v=13">
 </head>
 <body>
 <div id="gate"><div id="gate-pond"></div><div id="gate-box"></div></div>
@@ -95,10 +95,11 @@
   </section>
 
   <section id="page-cards" class="wrap" hidden>
-    <div class="head big"><h1>แฟลชการ์ด</h1><button class="main" id="c-add">ทำชุดการ์ด</button></div>
+    <div class="head big"><h1>แฟลชการ์ด</h1><div class="btns"><button id="c-make">ทำจากโน้ตหรือไฟล์</button><button class="main" id="c-add">ทำชุดการ์ด</button></div></div>
     <div class="bar"><label class="pick">ทบทวน<select id="c-deck"></select></label><span class="sub" id="c-left"></span></div>
     <div id="deck"></div>
-    <h2 class="gap">ชุดการ์ดทั้งหมด</h2>
+    <div class="head gap"><h2>ชุดการ์ดของทุกคน</h2><label class="pick">ของใคร<select id="c-by"></select></label></div>
+    <div id="c-old" class="oldies" hidden></div>
     <ul class="tasks" id="decks"></ul>
   </section>
 
@@ -135,7 +136,10 @@
     <div class="head big"><h1 id="log-title">ประวัติของกลุ่ม</h1></div>
     <div class="bar" id="log-bar"><div class="seg" id="log-seg" role="group" aria-label="มุมมอง"></div></div>
     <div id="log-log">
-      <div class="bar"><label class="pick">ใคร<select id="log-who"></select></label><label class="pick">เรื่อง<select id="log-kind"></select></label></div>
+      <div class="logtools"><label class="find"><span>ค้นหา</span><input type="search" id="log-find" placeholder="พิมพ์แค่ตัวแรกก็ได้ เช่น d หรือ ลบ ฟิสิกส์" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="60"></label>
+        <div class="dayfind" role="group" aria-label="เลือกวัน"><button id="log-prev" aria-label="วันก่อนหน้า"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><label><span>ดูวันที่</span><input type="date" id="log-day"></label><button id="log-next" aria-label="วันถัดไป"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button id="log-all">ทุกวัน</button></div>
+        <label class="pick">ใคร<select id="log-who"></select></label><label class="pick">เรื่อง<select id="log-kind"></select></label></div>
+      <p class="sub" id="log-found" role="status"></p>
       <ul class="logs" id="logs"></ul>
       <button id="log-more" hidden>ดูย้อนหลังอีก</button>
     </div>
@@ -181,23 +185,24 @@
 </div>
 
 <!-- แก้ไฟล์ไหนก็ตาม ให้เพิ่มเลข v ทุกบรรทัดพร้อมกัน เครื่องของเพื่อนจะได้ไม่ใช้ไฟล์เก่าปนใหม่ -->
-<script src="config.js?v=12"></script>
-<script src="pond.js?v=12"></script>
-<script src="deep.js?v=12"></script>
-<script src="scene.js?v=12"></script>
-<script src="angler.js?v=12"></script>
-<script src="core.js?v=12"></script>
-<script src="share.js?v=12"></script>
-<script src="work.js?v=12"></script>
-<script src="quiz.js?v=12"></script>
-<script src="sets.js?v=12"></script>
-<script src="learn.js?v=12"></script>
-<script src="read.js?v=12"></script>
-<script src="grow.js?v=12"></script>
-<script src="santa.js?v=12"></script>
-<script src="club.js?v=12"></script>
-<script src="kraken.js?v=12"></script>
-<script src="feel.js?v=12"></script>
-<script src="boot.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="pond.js?v=13"></script>
+<script src="deep.js?v=13"></script>
+<script src="scene.js?v=13"></script>
+<script src="angler.js?v=13"></script>
+<script src="core.js?v=13"></script>
+<script src="share.js?v=13"></script>
+<script src="work.js?v=13"></script>
+<script src="quiz.js?v=13"></script>
+<script src="sets.js?v=13"></script>
+<script src="learn.js?v=13"></script>
+<script src="makecards.js?v=13"></script>
+<script src="read.js?v=13"></script>
+<script src="grow.js?v=13"></script>
+<script src="santa.js?v=13"></script>
+<script src="club.js?v=13"></script>
+<script src="kraken.js?v=13"></script>
+<script src="feel.js?v=13"></script>
+<script src="boot.js?v=13"></script>
 </body>
 </html>
