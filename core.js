@@ -257,6 +257,8 @@ const flush = async () => { // ผลที่ต้องไม่หายเ�
         if (!months.get(m).some(x => x.id === s.id)) months.get(m).push(s);
         ops.push(['merge', mineAt('months/' + m), { s: Cloud.add(s) }]);
         if (s.type === 'read') ops.push(['merge', 'weeks/' + wk, { [me.uid]: Math.min(604800, sum(reads().filter(x => mondayOf(x.date) === wk), x => x.sec)) }]); // เขียนยอดรวม ไม่ใช่บวกเพิ่ม ส่งซ้ำจึงไม่เพี้ยน
+      } else if (q.k === 'best') {
+        if (q.sec > (+(await Cloud.read('weeks/nonstop'))?.[me.uid] || 0)) ops.push(['merge', 'weeks/nonstop', { [me.uid]: q.sec }]);
       } else if (q.k === 'result') { // ผลสอบในสนาม ส่งได้ครั้งเดียว
         ops.push(['update', `items/${q.room}/results/${me.uid}`, { right: q.right, total: q.total, sec: q.sec, done: Cloud.NOW }]);
       } else if (q.k === 'board') { // ผลชุดสอบกลาง
@@ -291,9 +293,11 @@ const triesOf = list => Array.from({ length: Math.ceil(list.length / 8) }, (_, i
 /* ---------- เสียงเตือน ---------- */
 let ctx, osc;
 const disarm = () => { try { osc?.stop(); } catch {} osc = null; };
+const WEEK_MS = 7 * 864e5, freeRun = () => !!S.free && S.mode === 'read' && !S.round && busy(); // แบบไม่กำหนดเวลา: นับขึ้นจาก 0 นานสุด 7 วัน ข้างในคือการนับถอยหลังจาก 7 วัน
 const remaining = () => S.end ? Math.max(0, S.end - Date.now()) : S.left ?? (S.min[S.mode] ?? S.min.read) * 60000;
 const arm = () => { // ตั้งเสียงล่วงหน้าบนนาฬิกาเสียง จึงดังตรงเวลาแม้แท็บถูกซ่อน
   disarm();
+  if (freeRun()) return; // ไม่มีเวลาจบ ไม่ต้องตั้งเสียง
   try {
     ctx ??= new AudioContext();
     ctx.resume();
@@ -312,15 +316,16 @@ const arm = () => { // ตั้งเสียงล่วงหน้าบน
 const NAME = { read: 'อ่าน', rest: 'พัก', wait: 'รอเริ่มรอบ', exam: 'สอบ' };
 let done = false; // หมดเวลาแล้ว รอผู้ใช้กดเริ่มช่วงถัดไป
 const busy = () => !!S.end || S.left !== null;
-const span = () => (S.round && S.mode !== 'wait' ? S.round[S.mode] : S.min[S.mode] ?? 1) * 60000;
-const progress = () => busy() && S.mode !== 'exam' && S.mode !== 'wait' ? Math.min(1, Math.max(0, 1 - remaining() / span())) : 0;
+const span = () => freeRun() ? WEEK_MS : (S.round && S.mode !== 'wait' ? S.round[S.mode] : S.min[S.mode] ?? 1) * 60000;
+const ran = () => freeRun() ? WEEK_MS - remaining() : 0; // อ่านแบบไม่กำหนดมาแล้วกี่มิลลิวินาที
+const progress = () => freeRun() ? Math.min(1, ran() / 36e5) : busy() && S.mode !== 'exam' && S.mode !== 'wait' ? Math.min(1, Math.max(0, 1 - remaining() / span())) : 0;
 const readToday = () => reads().filter(s => s.date === today);
 
 // บอกเพื่อนว่ากำลังอ่านถึงเมื่อไร เขียนแค่ตอนเริ่มกับตอนหยุด ที่เหลือเครื่องเพื่อนนับเอง
 let tellAgain = 0; // เซิร์ฟเวอร์รับเวลาล่วงหน้าไม่เกินหนึ่งวัน อ่านนานกว่านั้นค่อยบอกใหม่
 const tellLive = () => {
   if (!ready) return;
-  const on = S.round ? { mode: 'round', round: S.round.id, from: S.round.start, until: S.round.start + roundSpan(S.round) } : S.end && S.mode === 'read' ? { mode: 'read', round: null, from: S.end - span(), until: S.end } : null, far = Date.now() + 864e5 - 6e4;
+  const on = S.round ? { mode: 'round', round: S.round.id, from: S.round.start, until: S.round.start + roundSpan(S.round) } : S.end && S.mode === 'read' ? freeRun() ? { mode: 'read', round: 'open', from: S.from, until: S.end } : { mode: 'read', round: null, from: S.end - span(), until: S.end } : null, far = Date.now() + 864e5 - 6e4;
   tellAgain = on && on.until > far ? Date.now() + 432e5 : 0;
   Cloud.commit([['set', 'live/' + me.uid, { mode: on?.mode ?? 'read', round: on?.round ?? null, from: on ? Math.round(on.from + skew) : 0, until: on ? Math.round(Math.min(on.until, far) + skew) : 0, up: Cloud.NOW }]]).catch(() => {});
 };
@@ -347,6 +352,7 @@ const stepRound = () => { // เครื่องหลับไปหลาย
 const joinRound = x => {
   if (S.mode === 'exam') return say('กำลังสอบอยู่ ส่งข้อสอบก่อน');
   if (busy()) closeRound(Date.now(), false);
+  S.free = false;
   S.round = { id: x.id, read: x.v.read, rest: x.v.rest, loops: x.v.loops, start: x.v.start - skew };
   const p = phaseAt(S.round, Date.now());
   if (p.mode === 'over') { S.round = null; return say('รอบนี้จบไปแล้ว'); }
@@ -355,23 +361,37 @@ const joinRound = x => {
 };
 const leaveRound = () => { closeRound(Date.now(), false); S.round = null; S.end = S.left = null; S.mode = 'read'; done = false; disarm(); save(); tellLive(); draw(); refresh(); };
 
+// อ่านรวดเดียวโดยไม่กดหยุดได้นานที่สุดเท่าไร เก็บไว้ที่ weeks/nonstop
+let nonstop = null;
+const keepBest = at => {
+  const sec = S.mode === 'read' && S.from ? Math.min(604800, Math.round((at - S.from) / 1000)) : 0;
+  if (sec >= 60 && sec > (nonstop?.[me.uid] ?? 0)) enqueue({ k: 'best', sec });
+};
 const closeRound = (at, finished) => { // จบรอบอ่าน: เก็บเวลาที่อ่านจริง
+  keepBest(at);
   if (S.mode === 'read' && S.sid) {
     const ms = S.acc + (S.from ? Math.max(0, at - S.from) : 0), sec = Math.round(ms / 1000);
-    if (sec >= 60) enqueue({ k: 'session', data: { id: S.sid, type: 'read', date: iso(new Date(at)), at: Math.round(at), sec, done: finished && ms >= span() / 2, subject: S.subject } });
+    if (sec >= 60) enqueue({ k: 'session', data: { id: S.sid, type: 'read', date: iso(new Date(at)), at: Math.round(at), sec, done: freeRun() ? ms >= 15e5 : finished && ms >= span() / 2, subject: S.subject } });
   }
   S.sid = S.from = null; S.acc = 0;
 };
 const start = () => {
+  if (S.left === null) S.free = false;
   S.end = Date.now() + remaining(); S.left = null; done = false;
   if (S.mode === 'read') { S.sid ??= 's' + Date.now(); S.from = Date.now(); tellLive(); }
   arm(); save(); draw(); refresh();
 };
-const pause = () => { S.acc += S.from ? Date.now() - S.from : 0; S.from = null; S.left = remaining(); S.end = null; disarm(); save(); if (S.mode === 'read') tellLive(); draw(); refresh(); };
+const startOpen = () => { S.mode = 'read'; S.free = true; S.sid = null; S.acc = 0; S.left = WEEK_MS; start(); };
+const pause = () => {
+  S.left = remaining();
+  if (freeRun() && Date.now() - S.from >= 6e4) closeRound(Date.now(), false); // แบบไม่กำหนด หยุดเมื่อไรก็เก็บเวลาทันที ไม่ต้องรอรีเซ็ต
+  else { keepBest(Date.now()); S.acc += S.from ? Date.now() - S.from : 0; S.from = null; }
+  S.end = null; disarm(); save(); if (S.mode === 'read') tellLive(); draw(); refresh();
+};
 const reset = () => {
   if (S.round) return leaveRound();
   const telling = S.mode === 'read' && S.end;
-  closeRound(Date.now(), false); S.end = S.left = null; done = false; disarm(); save(); if (telling) tellLive(); draw(); refresh();
+  closeRound(Date.now(), false); S.end = S.left = null; S.free = false; done = false; disarm(); save(); if (telling) tellLive(); draw(); refresh();
 };
 const toggle = () => S.mode === 'exam' ? goTo('#quiz') : S.round ? goTo('#read') : S.end ? pause() : start();
 const tick = () => {

@@ -1,0 +1,25 @@
+/* ของขวัญระหว่างอ่าน (feast.js) และตารางอ่านไม่พัก */
+.sparkle{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bottle,.bottle:hover{position:absolute;z-index:1;right:max(9%,18px);bottom:15%;width:76px;height:106px;min-height:0;padding:0;border:0;border-radius:20px;background:none;overflow:visible;cursor:pointer}
+#hero .bottle{bottom:12%}.bottle svg{display:block;width:100%;height:100%;overflow:visible;animation:adrift 4.600s ease-in-out infinite,wiggle 7s linear infinite;transform-origin:50% 86%}
+.bottle:hover svg{filter:drop-shadow(0 0 10px #f6e6b4aa)}.bottle.nudge svg{animation:adrift 4.600s ease-in-out infinite,wiggle .9s linear infinite}
+@keyframes adrift{50%{translate:0 -7px}}@keyframes wiggle{0%,86%{rotate:0deg}88.500%{rotate:-9deg}91%{rotate:8deg}93.500%{rotate:-7deg}96%{rotate:5deg}98.500%{rotate:-2deg}}
+.bottle.nudge svg{animation-name:adrift,shiver}@keyframes shiver{0%,100%{rotate:0deg}20%{rotate:-9deg}40%{rotate:8deg}60%{rotate:-7deg}80%{rotate:6deg}}
+.saytap{position:absolute;right:0;bottom:calc(100% + 8px);width:max-content;padding:6px 14px;border-radius:16px;background:var(--gold);color:#241d08;font-size:16px;font-weight:500}
+#letter{max-width:420px}.paper{padding:34px 26px 30px;border-radius:14px;background:linear-gradient(#efdfb6,#faf2dc 9%,#faf2dc 91%,#efdfb6);color:#3a2a14;text-align:center}.paper p{margin:0}.praise{font:500 clamp(38px,9vw,54px)/1.4 var(--head);color:#8d1920}
+.boatbob{animation:boatbob 2.400s ease-in-out infinite}@keyframes boatbob{50%{transform:translateY(-3px) rotate(1.200deg)}}
+.oar{transform-box:view-box;transform-origin:-30px -44px;animation:oar 1.700s ease-in-out infinite}@keyframes oar{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(17deg)}}
+.rowman{transform-origin:-60px -8px;animation:rockman 1.700s ease-in-out infinite}@keyframes rockman{50%{transform:rotate(5deg)}}
+/* ลองดู */
+#focus.trying .btns:not(#fo-show){display:none}#fo-show{flex-wrap:wrap;max-width:900px}#fo-show [aria-pressed=true]{background:var(--gold);color:#241d08}
+#fo-time.long{font-size:clamp(58px,15vw,180px)}
+/* ตาราง */
+#set-open .sub{clear:both;margin:0 0 14px}.longrun{list-style:none;margin:0 0 12px;padding:0}.longrun:empty{display:none}.longrun li{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:16px}.longrun .me{background:var(--card)}.longrun .face{width:34px;height:34px}.nth{width:1.400em;font-style:normal;font-weight:600;color:var(--moon);text-align:center}.long{font-variant-numeric:tabular-nums}.longrun .long{margin-left:auto;font-size:17px}.chip.on{background:#9bd6a4}
+/* ทะเลสีดำ */
+.waves{display:none}[data-sea=black] .waves{display:inline}
+.surge{fill:#060d10;fill-opacity:.8;stroke:#9fb6ba;stroke-width:2;stroke-opacity:.6;animation:roll var(--sec) linear infinite}@keyframes roll{0%{transform:translate(0,0)}50%{transform:translate(calc(var(--w)*.5),9px)}100%{transform:translate(var(--w),0)}}
+[data-sea=black] .water{fill:#020506}[data-sea=black] .gloom{background:linear-gradient(#020507e6,#04090ca6 30%,#05090b59 42%,#04090b4d 52%,#0207084d)}[data-sea=black] .glint,[data-sea=black] .loose{opacity:.25}[data-sea=black] .lotus{animation:heave 1.500s ease-in-out infinite alternate}@keyframes heave{from{transform:translateY(5px) rotate(-7deg)}to{transform:translateY(-7px) rotate(8deg)}}
+[data-sea=black] .palm{animation:howl .800s ease-in-out infinite alternate}@keyframes howl{from{transform:rotate(-7deg) skewX(4deg)}40%{transform:rotate(-17deg) skewX(9deg)}to{transform:rotate(-23deg) skewX(12deg)}}
+[data-sea=black] .reed{animation-duration:1.100s}[data-sea=black] .cloud{fill:#0a1114;animation-duration:8s}
+[data-sea=black] .sea{background:linear-gradient(#0a1518,#060e11 30%,#030709)}[data-sea=black] #fo-label,[data-sea=black] #hero-who{color:#ffc9a8}
+@media(max-width:600px){.bottle{width:58px;height:81px;bottom:20%}#hero .bottle{bottom:9%}.longrun li{flex-wrap:wrap;gap:6px 10px}#fo-show button{padding-inline:12px;font-size:15px}}

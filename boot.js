@@ -102,6 +102,7 @@ const enter = async () => {
     hear('club/main', null, x => { club = x ?? club; }),
     hear(mineAt('keep'), {}, s => { for (const x of s.changed) { if (x.id === 'ticks' || x.id === 'marks') keep[x.id] = x.m ?? {}; else if (x.id === 'srs') keep.srs = { m: x.m ?? {}, decks: x.decks ?? {} }; else if (x.id === 'me') keep.me = x; } }),
     hear('live', {}, s => { for (const x of s.changed) live.set(x.id, x); for (const id of s.removed) live.delete(id); }),
+    hear('weeks/nonstop', null, x => { nonstop = x ?? {}; }),
     follow('items', items, () => { ver++; refresh(); if (ready) callRounds(); }, lost),
     follow(mineAt('mine'), mine, () => { ver++; refresh(); }, lost),
   ];

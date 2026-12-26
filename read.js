@@ -1,6 +1,6 @@
 /* ---------- ใครกำลังอ่านอยู่ ---------- */
 const liveOf = uid => {
-  const t = now(), p = uid === me.uid && busy() && ['read', 'rest', 'wait'].includes(S.mode) ? { mode: S.mode, end: S.end ? S.end + skew : null, bloom: S.mode === 'read' ? progress() : S.mode === 'rest' ? 1 : 0, round: S.round?.id ?? null, me: true } : null;
+  const t = now(), p = uid === me.uid && busy() && ['read', 'rest', 'wait'].includes(S.mode) ? { mode: S.mode, end: S.end ? S.end + skew : null, bloom: S.mode === 'read' ? progress() : S.mode === 'rest' ? 1 : 0, round: S.round?.id ?? null, ran: freeRun() ? ran() : null, me: true } : null;
   if (uid === me.uid) return p && (S.end || S.mode === 'read') ? p : null;
   const l = live.get(uid);
   if (!l || !(l.until > t)) return null;
@@ -9,9 +9,10 @@ const liveOf = uid => {
     const q = phaseAt(r.v, t);
     return q.mode === 'over' ? null : { mode: q.mode, end: q.end, loop: q.loop, bloom: q.mode === 'read' ? (t - q.from) / (r.v.read * 60000) : q.mode === 'rest' ? 1 : 0, round: r.id };
   }
+  if (l.round === 'open') return { mode: 'read', end: l.until, bloom: Math.min(1, (t - l.from) / 36e5), round: null, ran: t - l.from };
   return { mode: 'read', end: l.until, bloom: Math.min(1, Math.max(0, (t - l.from) / Math.max(1, l.until - l.from))), round: null };
 };
-const leftText = p => p.mode === 'wait' ? 'รอเริ่มรอบ' : !p.end ? 'หยุดพักอยู่' : (p.mode === 'rest' ? 'พัก ' : '') + (p.end - now() < 60000 ? 'ใกล้ครบแล้ว' : `อีก ${minsLeft(p.end - now())}`);
+const leftText = p => p.mode === 'wait' ? 'รอเริ่มรอบ' : !p.end ? 'หยุดพักอยู่' : p.ran != null ? (p.ran < 6e4 ? 'เพิ่งเริ่มอ่าน' : `อ่านมา ${spell(Math.floor(p.ran / 6e4) * 60)}`) : (p.mode === 'rest' ? 'พัก ' : '') + (p.end - now() < 60000 ? 'ใกล้ครบแล้ว' : `อีก ${minsLeft(p.end - now())}`);
 const readers = () => crew().map(p => ({ id: p.id, ...liveOf(p.id) })).filter(p => p.mode);
 const inRound = id => readers().filter(p => p.round === id);
 
@@ -154,6 +155,20 @@ const renderStats = () => {
 $('w-prev').onclick = () => { weekBack++; renderStats(); };
 $('w-next').onclick = () => { weekBack--; renderStats(); };
 
+/* ---------- อ่านไม่พักนานที่สุด ---------- */
+const upTime = ms => mmss(Math.floor(ms / 1000) * 1000);
+const longest = () => crew().map(p => { // สถิติที่บันทึกไว้ หรือช่วงที่กำลังอ่านอยู่ถ้านานกว่า
+  const best = +nonstop?.[p.id] || 0, l = live.get(p.id), run = p.id === me.uid ? (S.end && S.mode === 'read' && S.from ? Date.now() - S.from : 0) : l?.round === 'open' && l.until > now() ? now() - l.from : 0, sec = Math.min(604800, Math.floor(run / 1000));
+  return { id: p.id, sec: Math.max(best, sec), on: sec >= 60 && sec >= best };
+}).filter(x => x.sec >= 60).sort((a, b) => b.sec - a.sec);
+const renderNonstop = () => {
+  const all = longest(), at = all.findIndex(x => x.id === me.uid), show = all.slice(0, 5), rows = at > 4 ? [...show, all[at]] : show, sig = JSON.stringify([rows.map(x => [x.id, Math.floor(x.sec / 60), x.on, people.get(x.id)?.v]), at]);
+  put('nonstop-me', !all.length ? 'ยังไม่มีใครมีสถิติ อ่านรวดเดียวเกินหนึ่งนาทีก็ขึ้นตารางแล้ว' : at < 0 ? 'คุณยังไม่มีสถิติ' : at === 0 ? 'ตอนนี้คุณอ่านได้นานที่สุดในกลุ่ม' : `คุณอยู่อันดับ ${at + 1} อีก ${spell(all[at - 1].sec - all[at].sec + 60)} จะแซง ${nameOf(all[at - 1].id)}`);
+  if ($('nonstop').dataset.sig === sig) return;
+  $('nonstop').dataset.sig = sig;
+  $('nonstop').replaceChildren(...rows.map(x => h('li', { class: x.id === me.uid ? 'me' : '', value: all.indexOf(x) + 1 }, h('i', { class: 'nth' }, String(all.indexOf(x) + 1)), face(x.id), h('b', {}, x.id === me.uid ? 'คุณ' : nameOf(x.id)), x.on && h('span', { class: 'chip on' }, 'กำลังอ่านอยู่'), h('span', { class: 'long' }, spell(Math.floor(x.sec / 60) * 60)))));
+};
+
 /* ---------- หน้าอ่าน ---------- */
 let readTab = 'timer';
 const setRead = v => { readTab = v; renderRead(); };
@@ -171,7 +186,7 @@ const renderRounds = box => {
 const renderRead = () => {
   segs($('read-seg'), [['timer', 'จับเวลา'], ['rank', 'อันดับและเป้า'], ['stats', 'สถิติของฉัน']], readTab, setRead);
   for (const t of ['timer', 'rank', 'stats']) $('read-' + t).hidden = t !== readTab;
-  if (readTab === 'timer') { const n = renderRounds($('rounds')); put('rounds-none', n ? '' : 'ยังไม่มีรอบที่เปิดอยู่ เปิดรอบแล้วเพื่อนที่เข้าเว็บอยู่จะเห็นและกดเข้าร่วมได้'); $('round-add').hidden = !!S.round || S.mode === 'exam'; }
+  if (readTab === 'timer') { const n = renderRounds($('rounds')); put('rounds-none', n ? '' : 'ยังไม่มีรอบที่เปิดอยู่ เปิดรอบแล้วเพื่อนที่เข้าเว็บอยู่จะเห็นและกดเข้าร่วมได้'); $('round-add').hidden = !!S.round || S.mode === 'exam'; renderNonstop(); $('feast-try').hidden = !isOwner(); }
   if (readTab === 'rank') renderRank();
   if (readTab === 'stats') renderStats();
 };
@@ -185,6 +200,7 @@ for (const [m, from, to] of [['read', 10, 60], ['rest', 5, 30]]) {
   own.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); own.blur(); $('start-' + m).focus(); } };
   $('start-' + m).onclick = () => { S.mode = m; S.sid = null; S.acc = 0; start(); $('go').focus(); };
 }
+$('start-open').onclick = () => { startOpen(); $('go').focus(); };
 $('t-subject').oninput = e => { S.subject = e.target.value.trim(); save(); };
 $('round-add').onclick = roundForm;
 $('go').onclick = $('fo-go').onclick = $('hero-go').onclick = toggle;
@@ -196,6 +212,7 @@ underPond($('under')); toyKeys($('under'));
 const hero = Pond($('hero')), deep = Pond($('focus-pond'), { moving: true, solo: true });
 const rollTime = time => { // ตัวเลขใหม่ลอยขึ้นแทนตัวเก่า
   const box = $('fo-time'), old = [...box.children];
+  box.classList.toggle('long', time.length > 7);
   if (old.length !== time.length) { box.replaceChildren(...[...time].map(c => h('span', c === ':' ? { class: 'colon' } : {}, c))); return; }
   old.forEach((e, i) => { if (e.textContent === time[i]) return; e.textContent = time[i]; if (!calm.matches) e.animate([{ transform: 'translateY(.35em)', opacity: 0 }, {}], { duration: 260, easing: 'ease-out' }); });
 };
@@ -205,7 +222,7 @@ const drawPond = () => { // ทั้งกลุ่มอยู่ในบึ�
   hero.set(all.map(p => {
     const l = liveOf(p.id);
     if (l) lit.add(p.id);
-    return { id: p.id, hue: p.v.hue, form: p.v.form, name: p.id === me.uid ? 'คุณ' : p.v.name, bloom: l ? Math.max(.3, l.bloom) : .06, asleep: !l, note: l ? (small ? leftText(l).replace('อีก ', '') : leftText(l)) : '', plant: crop?.id === p.id && besideArt(crop) };
+    return { id: p.id, hue: p.v.hue, form: p.v.form, name: p.id === me.uid ? 'คุณ' : p.v.name, bloom: l ? Math.max(.3, l.bloom) : .06, asleep: !l, note: l ? (small ? leftText(l).replace(/^(อีก|อ่านมา) /, '') : leftText(l)) : '', plant: crop?.id === p.id && besideArt(crop) };
   }));
   if (wasLit) for (const p of all) if (lit.has(p.id) !== wasLit.has(p.id)) hero.ring(p.id, 1.4);
   wasLit = lit;
@@ -215,12 +232,13 @@ const drawPond = () => { // ทั้งกลุ่มอยู่ในบึ�
   $('hero-sky').hidden = !eclipse || Date.now() > eclipse.to;
   if (eclipse) put('hero-sky', `คืนนี้ราหูอมจันทร์ ${hm(eclipse.from)} ถึง ${hm(eclipse.to)} น. มืดสุด ${hm(eclipse.peak)} น.`);
   put('hero-who', !n ? 'เริ่มอ่านแล้วต้นของคุณจะบานให้เพื่อนเห็น' : names.length ? names.slice(0, 4).join(' ') + (names.length > 4 ? ` และอีก ${names.length - 4} คน` : '') : 'เพื่อนเปิดเข้ามาจะเห็นต้นของคุณกำลังบาน');
+  if (black()) put('hero-who', TOO_LONG);
   put('hero-me', sec ? `วันนี้คุณอ่านแล้ว ${spell(sec)}` : 'วันนี้คุณยังไม่ได้จับเวลาอ่าน');
 };
 const draw = () => {
   growMine(); growPlant();
   if (!me) return;
-  const time = mmss(remaining()), on = busy(), exam = S.mode === 'exam', loop = S.round ? ` รอบ ${S.loop}/${S.round.loops}` : '';
+  const time = freeRun() ? upTime(ran()) : mmss(remaining()), on = busy(), exam = S.mode === 'exam', loop = S.round ? ` รอบ ${S.loop}/${S.round.loops}` : '';
   const label = exam ? S.exam?.name || 'กำลังสอบ' : S.mode === 'wait' ? 'รอเริ่มพร้อมกัน' : S.end ? (S.round ? NAME[S.mode] + 'พร้อมกัน' + loop : 'กำลัง' + NAME[S.mode] + (S.mode === 'read' && S.subject ? ' ' + S.subject : '')) : on ? 'หยุดชั่วคราว' : !done ? 'พร้อมเมื่อไรกดเริ่ม' : S.mode === 'rest' ? 'ครบเวลาอ่านแล้ว' : 'หมดเวลาพักแล้ว';
   const go = S.round ? 'ดูรอบนี้' : S.end ? 'หยุด' : on ? 'ต่อ' : 'เริ่ม' + (NAME[S.mode] ?? 'อ่าน');
   put('time', time); put('label', label); put('go', exam ? 'ไปที่ข้อสอบ' : go); put('reset', S.round ? 'ออก' : on ? 'รีเซ็ต' : 'ปิด');
@@ -228,7 +246,7 @@ const draw = () => {
   $('reset').hidden = exam;
   $('box').hidden = !on && !done || !$('focus').hidden;
   $('box').classList.toggle('done', !on);
-  $('set-read').disabled = $('set-rest').disabled = on;
+  $('set-read').disabled = $('set-rest').disabled = $('set-open').disabled = on;
   $('t-focus').disabled = $('hero-focus').disabled = exam;
   $('hero-round').hidden = !!S.round || exam;
   for (const m of ['read', 'rest']) {
@@ -247,7 +265,7 @@ const draw = () => {
     const v = people.get(me.uid)?.v ?? { hue: 0, form: 0 }, p = progress(), pals = S.round ? inRound(S.round.id).filter(x => x.id !== me.uid).slice(0, 8) : [], fin = S.round ? 0 : Math.min(8, readToday().filter(s => s.done).length);
     const crop = plantNow();
     deep.set([{ id: 'me', ...v, name: '', plant: crop?.mine && besideArt(crop), bloom: S.mode === 'read' ? p : S.mode === 'rest' ? 1 : 0 }, ...pals.map(x => ({ id: x.id, ...people.get(x.id).v, bloom: Math.max(.25, x.bloom) })), ...Array.from({ length: fin }, (_, i) => ({ id: 'n' + i, hue: v.hue, form: v.form, name: '', bloom: 1 }))], on ? p : .5);
-    rollTime(time); put('fo-label', label + (pals.length ? ` กับเพื่อน ${pals.length} คน` : '')); put('fo-go', go); $('fo-go').hidden = !!S.round; $('fo-reset').hidden = !on; put('fo-reset', S.round ? 'ออกจากรอบ' : 'รีเซ็ต');
+    rollTime(time); put('fo-label', trying ? 'ลองดู เวลายังไม่เดิน' : black() ? TOO_LONG : label + (pals.length ? ` กับเพื่อน ${pals.length} คน` : '')); put('fo-go', go); $('fo-go').hidden = !!S.round; $('fo-reset').hidden = !on; put('fo-reset', S.round ? 'ออกจากรอบ' : 'รีเซ็ต');
   }
 };
 let roundAt = 0;
@@ -261,12 +279,12 @@ const openFocus = () => {
   document.body.style.overflow = 'hidden';
   $('app').inert = true;
   document.documentElement.requestFullscreen?.().catch(() => {}); // เปิดเต็มจอไม่ได้ก็ยังเต็มหน้าเว็บ
-  if (!busy()) { if (S.mode !== 'rest') S.mode = 'read'; start(); }
-  draw(); wake(); (S.round ? $('fo-exit') : $('fo-go')).focus();
+  if (!busy() && !trying) { if (S.mode !== 'rest') S.mode = 'read'; start(); }
+  draw(); wake(); (trying ? $('try-exit') : S.round ? $('fo-exit') : $('fo-go')).focus();
 };
 const closeFocus = () => {
   if ($('focus').hidden) return;
-  $('focus').hidden = true;
+  $('focus').hidden = true; endTry();
   document.body.style.overflow = '';
   $('app').inert = false;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

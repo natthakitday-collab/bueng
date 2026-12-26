@@ -20,7 +20,6 @@ const FISH_NAMES = { red: 'ปลาคาร์ปแดง', gold: 'ปลา�
 const FISH_WIDE = { red: 116, gold: 116, minnow: 114, betta: 100, catfish: 168, knife: 140, eel: 172, loach: 100, perch: 112, gourami: 104, snakehead: 176, ray: 150, mekong: 250, arowana: 184 }; // กว้างปกติของแต่ละชนิด
 const awake = () => { const { day, rain } = Sky.now(); return { usual: FISH_SETS[day ? 'day' : 'night'], wet: rain ? FISH_SETS[rain] : [], off: FISH_SETS[day ? 'night' : 'day'] }; };
 const mixUp = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const anyFish = () => { const { usual, wet } = awake(), all = [...usual, ...wet, ...wet]; return all[Math.random() * all.length | 0]; };
 
 // ใครหลับอยู่บ้าง สุ่มใหม่ทุกครั้งที่กลางวันสลับกับกลางคืน ตัวที่ถูกปลุกแล้วไม่กลับมาจนกว่าจะถึงรอบหน้า
 let bedtime = null, inBed = [], fled = new Set();

@@ -12,6 +12,8 @@ const shapeOf = (name, props) => { const e = document.createElementNS('http://ww
 const SUN = '<g class="sun"><circle class="corona" r="118"/><circle class="corona" r="74"/><circle r="38"/></g>';
 const CLOUDS = [[120, 60, 1.1, 80], [520, -40, .8, 110], [840, 96, .7, 95], [1130, 20, 1, 125], [330, 170, .55, 140]].map(([x, y, z, sec]) => `<g transform="translate(${x} ${y})scale(${z})"><path class="cloud" style="--sec:${sec}s" d="M-86 18C-104 18-104-6-84-8-84-30-54-38-42-24-32-52 14-54 22-24 38-38 66-28 64-6 86-8 90 18 70 18Z"/></g>`).join('')
   + [[250, 120, 0], [980, 150, -9]].map(([x, y, late]) => `<g transform="translate(${x} ${y})"><path class="flock" style="animation-delay:${late}s" d="M0 0q6-7 11 0 5-7 11 0M30 12q5-6 9 0 4-6 9 0M-24 16q4-5 8 0 4-5 8 0"/></g>`).join('');
+// คลื่นของทะเลสีดำ (feast.css เปิดให้เห็นเมื่ออ่านเกิน 600 นาที)
+const WAVES = [[352, 60, 5, 9], [382, 84, 8, 7], [424, 120, 12, 8], [482, 160, 17, 6], [556, 220, 24, 7], [650, 280, 32, 6], [770, 340, 40, 7]].map(([y, w, tall, sec], i) => `<g transform="translate(0 ${y})"><path class="surge" style="--w:${-w}px;--sec:${sec}s;animation-delay:-${i * 1.3}s" d="M-1200 0${`q${w / 4} ${-tall} ${w / 2} 0t${w / 2} 0`.repeat(Math.ceil(3600 / w))}V${tall * 5}H-1200Z"/></g>`).join('');
 let ponds = 0;
 // moving: ดวงจันทร์ลอยตามเวลา   sky: สัดส่วนท้องฟ้า   solo: บัวดอกเดียวกลางบึง
 const Pond = (host, { moving, sky, solo } = {}) => {
@@ -22,7 +24,7 @@ const Pond = (host, { moving, sky, solo } = {}) => {
   host.insertAdjacentHTML('afterbegin', `<svg class="pond" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="${id}s" x2="0" y2="1"><stop stop-color="#081317"/><stop offset="1" stop-color="#2a5a60"/></linearGradient>
     <linearGradient id="${id}w" x2="0" y2="1"><stop stop-color="#24525a"/><stop offset="1" stop-color="#0c1b20"/></linearGradient>
-    <radialGradient id="${id}g"><stop stop-color="#f6e6b4" stop-opacity=".34"/><stop offset="1" stop-color="#f6e6b4" stop-opacity="0"/></radialGradient></defs>
+    <radialGradient id="${id}g"><stop stop-color="#f6e6b4" stop-opacity=".34"/><stop offset="1" stop-color="#f6e6b4" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><rect x="-700" y="-1500" width="1400" height="1500"/></clipPath></defs>
     <rect x="-900" y="-1400" width="3000" height="1440" fill="#081317"/><rect x="-900" width="3000" height="336" fill="url(#${id}s)"/><g fill="#f1ebdc">${stars}</g>
     <g class="moon"${moving ? ' opacity=".26"' : ''}><circle r="40" fill="#0f262c"/>${Sky.luna(40)}${SUN}</g>
     <g class="clouds">${CLOUDS}</g>${RAINBOW}
@@ -32,7 +34,7 @@ const Pond = (host, { moving, sky, solo } = {}) => {
     <rect x="432" y="302" width="12" height="11" fill="#f6e6b4"/><rect x="448" y="302" width="12" height="11" fill="#f6e6b4"/>
     <rect class="water" x="-900" y="330" width="3000" height="270" fill="url(#${id}w)"/><g fill="#f6e6b4" opacity=".5"><rect class="glint" x="434" y="338" width="24" height="2"/><rect class="glint" x="430" y="348" width="30" height="2"/></g>
     <g class="moon low" fill="#f6e6b4" opacity=".5">${glints}</g>
-    <g class="loose"></g><g class="rings" fill="none" stroke="#cfe3dd"></g><g class="flowers"></g>
+    <g class="waves">${WAVES}</g><g class="loose"></g><g class="rings" fill="none" stroke="#cfe3dd"></g><g class="flowers"></g><g class="leaps"></g>
     <g fill="#f6e6b4">${[[520, 400], [640, 380], [760, 410], [880, 372], [450, 430]].map(([x, y], i) => `<circle class="fly" style="animation-delay:-${i * 2.1}s" cx="${x}" cy="${y}" r="2.6"/>`).join('')}</g>
     <g fill="#071115"><path class="reed" d="M0 0V-170C16-120 20-80 22 0ZM30 0C34-80 52-130 74-160 62-100 56-50 52 0ZM60 0C72-50 96-80 124-94 100-60 88-30 82 0Z"/><path class="reed" d="M0 0V-190C-20-130-24-70-26 0ZM-36 0C-40-70-60-120-88-148-70-90-64-40-60 0Z"/></g></svg>${RAIN}`);
   const svg = host.querySelector('.pond'), find = q => svg.querySelector(q), flowers = find('.flowers'), rings = find('.rings'), water = find('.water'), loose = find('.loose'), reeds = svg.querySelectorAll('.reed'), [moon, low] = svg.querySelectorAll('.moon');
@@ -54,14 +56,21 @@ const Pond = (host, { moving, sky, solo } = {}) => {
   const build = () => {
     const spots = seats(list.length);
     at = new Map(list.map((m, i) => [m.id, spots[i]]));
+    const guests = [...flowers.children].filter(g => !g.matches('.seat'));
     flowers.innerHTML = [...list].sort((a, b) => at.get(a.id).y - at.get(b.id).y).map((m, i) => {
       const { x, y, z } = at.get(m.id);
       return `<g class="seat" data-id="${list.indexOf(m)}"><ellipse class="glow" cx="${x}" cy="${y}" rx="${130 * z}" ry="${46 * z}" fill="url(#${id}g)"/>${pad(x, y, z)}<g transform="translate(${x} ${y})scale(${z})"><g class="lotus" style="animation-delay:-${(i * 1.7) % 6}s">${lotusArt(m.bloom, m.hue, m.form, { fine: solo && m === list[0] })}</g></g>${m.plant ? `<g transform="translate(${x + (solo ? 74 : 54) * z} ${y + 4 * z})scale(${z * (solo ? .6 : .46)})"><g class="beside"></g></g>` : ''}<text class="tag" transform="translate(${x} ${y + 30 * z + 8})"><tspan class="who"></tspan><tspan class="left"${box.w < 700 ? ' dx="5"' : ' x="0" dy="19"'}></tspan></text></g>`;
     }).join('');
     for (const g of flowers.children) g.querySelector('.who').textContent = list[g.dataset.id].name ?? '';
+    for (const g of guests) place(g, +g.dataset.y);
+  };
+  const place = (g, y) => { // แทรกของอื่นระหว่างดอกบัว ใกล้ไกลตามความสูงบนผิวน้ำ
+    g.dataset.y = y;
+    flowers.insertBefore(g, [...flowers.children].find(s => s !== g && (s.matches('.seat') ? at.get(list[s.dataset.id]?.id)?.y : +s.dataset.y) > y) ?? null);
+    return g;
   };
   const paint = () => {
-    for (const g of flowers.children) {
+    for (const g of flowers.querySelectorAll('.seat')) {
       const m = list[g.dataset.id], bloom = g.querySelector('.bloom'), left = g.querySelector('.left'), b = String(Math.round(m.bloom * 200) / 200);
       if (bloom.style.getPropertyValue('--b') !== b) bloom.style.setProperty('--b', b);
       if (g.dataset.asleep !== String(!!m.asleep)) { g.dataset.asleep = !!m.asleep; g.classList.toggle('lit', !m.asleep); }
@@ -115,11 +124,14 @@ const Pond = (host, { moving, sky, solo } = {}) => {
       const s = next.map(m => [m.id, m.hue, m.form, m.name, !!m.plant].join('~')).join('|');
       list = next;
       if (!box) return;
-      if (s !== sig || flowers.childElementCount !== next.length) { sig = s; build(); }
+      if (s !== sig || flowers.querySelectorAll('.seat').length !== next.length) { sig = s; build(); }
       paint();
       if (moving && p !== shine) { shine = p; moonAt(); }
     },
     ring(id, big) { const s = at.get(id); if (s) ring(s.x, s.y, big); },
+    // ของที่ผ่านมาในบึง: พิกัดเดียวกับภาพ ผิวน้ำเริ่มที่ 332   px = แปลงเป็นตำแหน่งบนจอนับจากมุมของบึง
+    host, HORIZON, clip: `url(#${id}c)`, layer: name => find('.' + name), place, spot: id => at.get(id), get view() { return box; }, wave: ring,
+    px: (x, y) => ({ x: (x - box.x) / box.w * host.clientWidth, y: (y - box.y) / box.h * host.clientHeight }),
     ringAt(x, y, big) { const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()); ring(p.x, p.y, big); }, // ตำแหน่งบนจอ
   };
 };

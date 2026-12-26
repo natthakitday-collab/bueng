@@ -5,7 +5,7 @@ const Sky = (() => {
   const mode = () => { try { const m = localStorage.getItem(KEY); return MODES.includes(m) ? m : 'real'; } catch { return trial ?? 'real'; } };
   // โหมดที่เลือกฝนเอง: sun ฝนกลางวันมีรุ้ง dusk ฝนกลางคืน storm ฝนกระหน่ำฟ้าผ่า
   const WET = { dayrain: 'sun', nightrain: 'dusk', storm: 'storm' }, MODES = ['day', 'night', ...Object.keys(WET)], EVERY = 72e5, SHOWER = 9e5; // ฝนตกเองทุก 2 ชั่วโมงตรง ครั้งละ 15 นาที เวลาไทย ทุกเครื่องจึงเห็นพร้อมกัน
-  let trial = null, face = '', wet = null;
+  let trial = null, face = '', wet = null, black = false; // black = อ่านเกิน 600 นาที บึงกลายเป็นทะเลสีดำ
 
   // ตะวันขึ้นและตกที่กรุงเทพฯ ของวันนั้น คลาดเคลื่อนไม่เกิน 2 นาที
   const sun = (ms = Date.now()) => {
@@ -51,6 +51,7 @@ const Sky = (() => {
   const nextShower = (ms = Date.now()) => (Math.floor((ms + 7 * 36e5) / EVERY) + 1) * EVERY - 7 * 36e5;
   const now = (ms = Date.now()) => {
     const m = trial ?? mode();
+    if (black) return { m, day: false, gold: false, rain: 'storm' };
     if (WET[m]) return { m, day: m === 'dayrain', gold: false, rain: WET[m] };
     if (m !== 'real') return { m, day: m === 'day', gold: false, rain: shower(ms, m === 'day') };
     const s = sun(ms), day = ms > s.rise && ms < s.set;
@@ -63,6 +64,7 @@ const Sky = (() => {
     if (shape !== face) { face = shape; for (const g of document.querySelectorAll('.luna')) g.innerHTML = moon(+g.dataset.r); }
     const washed = rain !== wet; wet = rain;
     if (rain) root.dataset.rain = rain; else delete root.dataset.rain;
+    if (black) root.dataset.sea = 'black'; else delete root.dataset.sea;
     if (day !== was || washed) for (const f of changed) f(day);
   };
   const set = m => { try { m === 'real' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, m); } catch { trial = m; } paint(); };
@@ -70,7 +72,8 @@ const Sky = (() => {
   setInterval(() => { if (!document.hidden) paint(); }, 30e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
   addEventListener('storage', e => { if (e.key === KEY) paint(); }); // เปิดไว้หลายแท็บ เปลี่ยนพร้อมกัน
-  return { mode, set, now, shower, nextShower, SHOWER, sun, phase, nextPhase, rahu, nextRahu, moon, luna, paint, RAHU, onChange: f => changed.push(f) };
+  const omen = on => { if (on !== black) { black = on; paint(); } };
+  return { mode, set, omen, now, shower, nextShower, SHOWER, sun, phase, nextPhase, rahu, nextRahu, moon, luna, paint, RAHU, onChange: f => changed.push(f) };
 })();
 
 // หน้าต่างเลือกโหมดฟ้า เปิดจากปุ่มบนแถบบน
