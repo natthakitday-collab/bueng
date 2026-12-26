@@ -192,7 +192,7 @@ $('reset').onclick = $('fo-reset').onclick = reset;
 addEventListener('click', () => { if (S.end && !osc) arm(); }); // หลังโหลดใหม่ เบราว์เซอร์ให้เปิดเสียงได้เมื่อผู้ใช้แตะหน้าก่อน
 
 /* ---------- วาดเวลาและบึง ---------- */
-underPond($('under'));
+underPond($('under')); toyKeys($('under'));
 const hero = Pond($('hero')), deep = Pond($('focus-pond'), { moving: true, solo: true });
 const rollTime = time => { // ตัวเลขใหม่ลอยขึ้นแทนตัวเก่า
   const box = $('fo-time'), old = [...box.children];

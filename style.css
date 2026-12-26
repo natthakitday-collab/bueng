@@ -85,11 +85,12 @@ nav a:has(~a:hover){transform:translateY(-6px)}nav a:hover~a{transform:translate
 #topbar{display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 18px 0 24px}
 #topbar>*{pointer-events:auto}#topbar div{display:flex;align-items:center;gap:6px}
 .brand{font:400 19px/44px var(--head);text-decoration:none}
-#sky{display:grid;place-items:center;width:44px;padding:0;border:0}#sky .sunny{display:none}
-#bell{position:relative;display:grid;place-items:center;width:44px;padding:0;border:0}
+/* วงกลมเท่ารูปของฉัน มองเห็นง่ายทุกพื้นหลัง */
+#sky,#bell,#sky:hover,#bell:hover{position:relative;isolation:isolate;display:grid;place-items:center;width:44px;padding:0;border:0;background:none}#sky::before,#bell::before{content:"";position:absolute;inset:3px;z-index:-1;border-radius:50%;background:var(--deep);box-shadow:0 0 0 1px var(--edge);transition:background .2s}@media(hover:hover){#sky:hover::before,#bell:hover::before{background:var(--up)}}
+#sky .sunny{display:none}
 #bell .badge{top:2px;right:0}
 #me{display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
-#me .face{width:38px;height:38px}
+#me .face{width:38px;height:38px;box-shadow:0 0 0 1px var(--edge)}
 #me[aria-current] .face{box-shadow:0 0 0 2px var(--accent)}
 
 /* บัวประจำตัว ใช้แทนรูปทุกที่ */
@@ -556,3 +557,14 @@ progress{width:100%;height:10px;accent-color:var(--ok)}
 /* ประกาศถึงทุกคน และสถานะกติกา */
 .notice{margin:0 0 10px;font-size:17px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}#warns h3{margin:14px 0 4px}a.button[aria-disabled=true]{opacity:.5;cursor:default}#club-rules{margin-top:24px}#club-rules .howto{gap:12px;margin:10px 0 18px;list-style:decimal}#club-tell-box{margin:0 0 20px}
 #club-ring{margin:0 0 22px}#club-ring .howto{gap:8px;margin:8px 0 0;list-style:decimal}#tell .check+.when{margin:2px 0 14px}
+/* ของที่กดเล่นได้ก้นบึง (toys.js) และปลาหลับตอนกลางคืน (deep.js) */
+.toykeys{position:absolute;inset:0;overflow:hidden;pointer-events:none}.toykey,.toykey:hover{pointer-events:auto;position:absolute;min-height:0;padding:0;border:0;border-radius:18px;background:none}.toykey:active{transform:none}.lit{filter:brightness(1.14)}.ontoy body{cursor:pointer}
+.jarplay{will-change:transform;position:absolute;left:0;top:0;overflow:visible}.glass,.flame{transition:fill .3s}.lampoff .glass{fill:#2c4247}.lampoff .flame{fill:#3d575c}.lampoff .shine{opacity:0;animation:none}
+.bright .dozer,:root:not(.bright) .roost{display:none}.dozer{will-change:transform;animation:settle 2.600s var(--out) backwards}@keyframes settle{from{opacity:0;transform:translateY(-110px)}}
+@media(max-width:600px){.under .dozer{zoom:.8}.under .d0{left:20%!important;bottom:20px!important}.under .d1{left:67%!important;bottom:32px!important}.under .d2{display:none}}
+.dozer .fish{transform-origin:50% 100%;animation:doze 3.400s ease-in-out infinite alternate}@keyframes doze{to{transform:scale(1.015,1.060)}}.sea .dozer .tail{animation-duration:4.200s}.sea .dozer .fin{animation-duration:5s}
+.zz{position:absolute;bottom:78%;fill:none;stroke:#cfe9e4;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}.zz path{opacity:0;animation:zz 4.800s linear infinite}.still .zz path:first-child{opacity:.8}@keyframes zz{0%{opacity:0;transform:scale(.6)}20%{opacity:.85}75%{opacity:.6}100%{opacity:0;transform:translate(14px,-34px) scale(1.150)}}
+/* ไฟรอบเมาส์ตอนกลางคืน (glow.js) */
+#glow{position:fixed;inset:0 auto auto 0;width:220px;height:220px;margin:-110px 0 0 -110px;padding:0;border:0;overflow:visible;background:none;pointer-events:none;opacity:0;transition:opacity .4s;view-transition-name:glow}#glow.on{opacity:1}.bright #glow{display:none}
+#glow::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,#fff3cf66,#ffe7ac4d 14%,#ffd98a33 40%,#ffd98a12 72%,#ffd98a00);animation:glimmer 2.800s ease-in-out infinite alternate}@keyframes glimmer{from{opacity:.82;transform:scale(.96)}}
+::view-transition-group(glow),::view-transition-new(glow){animation:none}::view-transition-old(glow){display:none}
