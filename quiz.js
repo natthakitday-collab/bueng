@@ -8,7 +8,7 @@ const optionRows = (q, name, pick, onpick) => h('fieldset', { 'aria-label': 'ต
   const radio = h('input', { type: 'radio', name, id: `${name}-${i}`, value: i }), k = h('span', { class: 'k' }, LETTERS[i]);
   radio.checked = i === pick;
   k.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 4 22 22"/><path d="M22 4 4 22"/></svg>');
-  return h('label', { class: 'opt' }, radio, k, h('span', {}, c), h('span', { class: 'tag' }));
+  return h('label', { class: 'opt' }, radio, k, h('span', {}, rich(c)), h('span', { class: 'tag' }));
 }));
 
 /* ---------- วิธีคิดของเพื่อน ---------- */
@@ -49,7 +49,7 @@ const qCard = (q, spot = 'q', head) => {
   const redo = h('button', { class: 'small', onclick: () => { retry(id); save(); paint(); } }, 'ทำใหม่');
   const menu = h('button', { class: 'small', id: `${spot}-menu-${id}`, 'aria-expanded': 'false', onclick: () => { acts.hidden = !acts.hidden; menu.setAttribute('aria-expanded', String(!acts.hidden)); } }, can(q) ? 'แก้ ลบ ประวัติ' : 'แจ้งเฉลยผิด');
   const why = h('div', { class: 'why' }, text, flags, h('div', { class: 'btns' }, redo), friends.el);
-  const el = h('article', {}, h('div', { class: 'top' }, top, key), badge, h('p', { class: 'ask' }, q.v.ask), figure(q), set, why, h('div', { class: 'foot' }, foot, menu), acts);
+  const el = h('article', {}, h('div', { class: 'top' }, top, key), badge, h('p', { class: 'ask' }, rich(q.v.ask)), figure(q), set, why, h('div', { class: 'foot' }, foot, menu), acts);
   let label = head;
   const paint = next => {
     label = next ?? label;
@@ -69,7 +69,7 @@ const qCard = (q, spot = 'q', head) => {
     why.hidden = !open;
     why.classList.toggle('miss', pick !== x.v.answer);
     if (open) {
-      text.replaceChildren(h('p', {}, h('strong', {}, pick === x.v.answer ? 'ถูกต้อง' : pick === undefined ? 'ไม่ได้ตอบ' : 'ยังไม่ถูก'), ` ตอบข้อ ${LETTERS[x.v.answer]}`), ...(x.v.why ? [h('p', { class: 'text' }, x.v.why)] : []));
+      text.replaceChildren(h('p', {}, h('strong', {}, pick === x.v.answer ? 'ถูกต้อง' : pick === undefined ? 'ไม่ได้ตอบ' : 'ยังไม่ถูก'), ` ตอบข้อ ${LETTERS[x.v.answer]}`), ...(x.v.why ? richWhy(x.v.why) : []));
       flags.replaceChildren(...[flagBox(x)].filter(Boolean));
       friends.paint();
     }
@@ -208,7 +208,7 @@ const renderTest = () => {
     const list = S.exam.ids.map(id => items.get(id)).filter(Boolean), arts = [], jumps = [], submit = h('button', { class: 'main' }, 'ส่งข้อสอบ'), warn = h('p', { class: 'sub', role: 'status' });
     list.forEach((q, i) => {
       jumps.push(h('button', { class: S.exam.ans[q.id] !== undefined ? 'on' : '', 'aria-label': 'ไปข้อ ' + (i + 1), onclick: () => arts[i].scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }) }, String(i + 1)));
-      arts.push(h('article', {}, h('div', { class: 'top' }, h('h2', {}, `ข้อ ${i + 1}`)), h('p', { class: 'ask' }, q.v.ask), figure(q),
+      arts.push(h('article', {}, h('div', { class: 'top' }, h('h2', {}, `ข้อ ${i + 1}`)), h('p', { class: 'ask' }, rich(q.v.ask)), figure(q),
         optionRows(q, 'm-' + q.id, S.exam.ans[q.id], n => { if (!S.exam) return; S.exam.ans[q.id] = n; save(); jumps[i].className = 'on'; warn.textContent = ''; submit.textContent = 'ส่งข้อสอบ'; })));
     });
     submit.onclick = () => {
@@ -315,6 +315,33 @@ const pickPart = async file => { // ลากกรอบเลือกเฉ�
     d.closed = () => done(out);
   });
 };
+const whole = d => !!d.ask.trim() && d.choices.filter(c => c.trim()).length >= 2 && d.answer !== null && !!d.choices[d.answer]?.trim();
+const saveDraft = async (d, old) => { // บันทึกหนึ่งข้อ
+  const id = old?.id ?? Cloud.newId(), ops = [], subject = d.subject.trim();
+  const v = { subject, ask: d.ask.trim(), choices: d.choices.map(c => c.trim()).filter(Boolean), answer: d.choices.slice(0, d.answer).filter(c => c.trim()).length, why: d.why.trim(), img: d.pic?.id ?? d.img ?? null };
+  useSubject(ops, subject);
+  if (d.pic) addPic(ops, d.pic, id);
+  if (old?.v.img && old.v.img !== v.img) ops.push(['del', 'images/' + old.v.img]);
+  if (!old) addItem(ops, 'question', v, { id }); else if (!revise(ops, old, v)) return false;
+  return send(ops);
+};
+const openBulk = (all, skip) => { // ชุดใหญ่จากไฟล์: ไม่เปิดให้แก้ทีละข้อ ใส่รวดเดียว
+  const drafts = all.filter(whole), bad = all.length - drafts.length, total = drafts.length, names = [...new Set(drafts.map(d => d.subject.trim() || 'ไม่ระบุวิชา'))];
+  const bar = h('progress', { max: total, value: 0, hidden: true, 'aria-label': 'ใส่ไปแล้ว' }), state = h('p', { class: 'sub', role: 'status' }), go = h('button', { class: 'main', disabled: !total }, `ใส่ทั้ง ${total} ข้อ`);
+  const d = sheet('ใส่โจทย์จากไฟล์', [h('p', {}, `อ่านได้ ${total} ข้อ มีรูป ${drafts.filter(x => x.pic).length} ข้อ`), h('p', {}, names.slice(0, 6).map(n => chip(n))), h('p', { class: 'sub' }, `${skip ? `ข้าม ${skip} ข้อที่มีในคลังแล้ว ` : ''}${bad ? `ไม่ใส่ ${bad} ข้อที่ไม่มีเฉลยหรือตัวเลือกไม่ครบ ` : ''}ทุกคนในกลุ่มจะเห็นโจทย์ชุดนี้`), bar, state, h('div', { class: 'btns' }, go)]);
+  go.onclick = async () => {
+    go.disabled = true; bar.hidden = false; d.err.textContent = ''; d.dirty = true;
+    while (drafts.length && d.open) { // เริ่มจากข้อท้าย ข้อแรกจะได้อยู่บนสุดของคลัง หยุดกลางทางแล้วเลือกไฟล์เดิมซ้ำได้ ข้อที่ใส่แล้วจะถูกข้าม
+      put(state, `ใส่แล้ว ${total - drafts.length} จาก ${total} ข้อ อย่าเพิ่งปิดหน้านี้`);
+      if (!await saveDraft(drafts.at(-1))) break;
+      drafts.pop(); bar.value = total - drafts.length;
+    }
+    d.dirty = false;
+    if (drafts.length) { put(state, `ใส่แล้ว ${total - drafts.length} จาก ${total} ข้อ`); put(go, 'ทำต่อ'); go.disabled = false; if (!d.open) toast(`หยุดไว้ที่ ${total - drafts.length} จาก ${total} ข้อ เลือกไฟล์เดิมเพื่อใส่ต่อ`); return; }
+    quizSubject = names.length === 1 && names[0] !== 'ไม่ระบุวิชา' ? names[0] : ''; kept = new Set(); quizCount = 20; quizTab = 'practice';
+    d.close(); refresh(); toast(`ใส่โจทย์ ${total} ข้อเข้าคลังแล้ว`);
+  };
+};
 const openDrafts = (drafts, old, note = '') => {
   const box = h('div'), save = h('button', { class: 'main' }), more = h('button', { type: 'button', hidden: !!old, onclick: () => { drafts.push(blankQ(drafts.at(-1)?.subject)); render(); box.lastChild.scrollIntoView({ block: 'start' }); } }, 'เพิ่มอีกข้อ');
   const render = () => {
@@ -337,38 +364,32 @@ const openDrafts = (drafts, old, note = '') => {
   };
   const sh = sheet(old ? 'แก้โจทย์' : 'เพิ่มโจทย์', h('form', { onsubmit: async e => {
     e.preventDefault();
-    const bad = drafts.findIndex(d => !d.ask.trim() || d.choices.filter(c => c.trim()).length < 2 || d.answer === null || !d.choices[d.answer]?.trim());
+    const bad = drafts.findIndex(d => !whole(d));
     if (bad >= 0) { say(`ข้อ ${bad + 1} ยังไม่ครบ ต้องมีโจทย์ ตัวเลือกอย่างน้อย 2 ข้อ และกดวงกลมหน้าข้อที่ถูก`); box.children[bad].scrollIntoView({ block: 'start' }); return; }
     save.disabled = true;
     const total = drafts.length;
     let n = 0;
     while (drafts.length) { // บันทึกทีละข้อ พลาดกลางทางแล้วกดซ้ำจะไม่ได้ข้อซ้ำ เริ่มจากข้อท้ายเพื่อให้ข้อแรกอยู่บนสุดของคลัง
       if (total > 1) put(save, `กำลังบันทึก ${n + 1} จาก ${total}`);
-      const d = drafts.at(-1), id = old?.id ?? Cloud.newId(), ops = [], subject = d.subject.trim();
-      const v = { subject, ask: d.ask.trim(), choices: d.choices.map(c => c.trim()).filter(Boolean), answer: d.choices.slice(0, d.answer).filter(c => c.trim()).length, why: d.why.trim(), img: d.pic?.id ?? d.img ?? null };
-      useSubject(ops, subject);
-      if (d.pic) addPic(ops, d.pic, id);
-      if (old?.v.img && old.v.img !== v.img) ops.push(['del', 'images/' + old.v.img]);
-      if (!old) addItem(ops, 'question', v, { id }); else if (!revise(ops, old, v)) break;
-      if (!await send(ops)) break;
+      if (!await saveDraft(drafts.at(-1), old)) break;
       drafts.pop(); n++;
     }
     save.disabled = false;
     if (drafts.length) return render();
     if (old) { retry(old.id); for (const s of 'qsr') qCards.delete(s + old.id); }
     sh.close(); toast(old ? 'แก้โจทย์แล้ว' : `เพิ่มโจทย์ ${n} ข้อเข้าคลังแล้ว`);
-  } }, note && h('p', { class: 'sub' }, note), h('p', { class: 'sub' }, 'กดวงกลม ก ข ค ง หน้าข้อที่ถูก'), box, h('div', { class: 'btns' }, save, more)), { wide: true });
+  } }, note && h('p', { class: 'sub' }, note), h('p', { class: 'sub' }, 'กดวงกลมหน้าข้อที่ถูก เขียนสูตรได้โดยใส่ระหว่าง $ กับ $'), box, h('div', { class: 'btns' }, save, more)), { wide: true });
   render();
 };
 // รูปแบบข้อความจากปุ่ม คัดลอกไปเว็บกลุ่ม ในลิงก์ Claude: {"bueng":1,"questions":[{ask,choices,answer,why,subject,img:"data:image/..."}]}
 const readPaste = async text => {
   let got;
-  try { got = JSON.parse(text.trim()); } catch { throw 'อ่านไม่ออก ให้กดปุ่มคัดลอกในลิงก์ Claude แล้ววางทั้งหมดโดยไม่แก้'; }
+  try { got = JSON.parse(text.trim()); } catch { throw 'อ่านไม่ออก ให้ใช้ไฟล์หรือข้อความจาก Claude โดยไม่แก้'; }
   const list = Array.isArray(got) ? got : got?.questions, have = new Set(bank().map(q => q.v.ask.trim()));
   if (!Array.isArray(list) || !list.length) throw 'ไม่พบโจทย์ในข้อความนี้';
   const out = [];
   let skip = 0;
-  for (const q of list.slice(0, 100)) {
+  for (const q of list.slice(0, 500)) {
     const choices = arr(q?.choices).slice(0, 5).map(c => String(c).slice(0, 1000)), ask = str(q?.ask).slice(0, 4000);
     if (!ask.trim()) continue;
     if (have.has(ask.trim())) { skip++; continue; }
@@ -385,11 +406,12 @@ const readPaste = async text => {
 $('q-add').onclick = () => {
   const text = h('textarea', { id: 'paste', rows: 3, placeholder: 'วางตรงนี้', 'aria-label': 'วางโจทย์ที่คัดลอกมา' }), take = async raw => {
     d.err.textContent = ''; text.value = 'กำลังอ่านโจทย์ที่วาง'; text.disabled = true;
-    try { const { out, skip } = await readPaste(raw); d.close(); openDrafts(out, null, `อ่านได้ ${out.length} ข้อ ตรวจเฉลยก่อนบันทึก${skip ? ` ข้าม ${skip} ข้อที่มีในคลังแล้ว` : ''}`); }
+    try { const { out, skip } = await readPaste(raw); d.close(); if (out.length > 20) openBulk(out, skip); else openDrafts(out, null, `อ่านได้ ${out.length} ข้อ ตรวจเฉลยก่อนบันทึก${skip ? ` ข้าม ${skip} ข้อที่มีในคลังแล้ว` : ''}`); }
     catch (e) { text.disabled = false; text.value = ''; d.err.textContent = typeof e === 'string' ? e : 'อ่านไม่สำเร็จ ลองวางใหม่'; }
   };
   text.onpaste = e => { const t = e.clipboardData.getData('text'); if (t) { e.preventDefault(); take(t); } };
   text.onchange = () => { if (text.value.trim()) take(text.value); };
-  const d = sheet('เพิ่มโจทย์', h('div', {}, h('button', { class: 'main', onclick: () => { d.close(); openDrafts([blankQ()]); } }, 'พิมพ์โจทย์เอง'), h('h3', {}, 'วางโจทย์ที่คัดลอกมา'),
+  const file = h('input', { type: 'file', id: 'q-file', class: 'ghost', accept: '.json,application/json,text/plain', onchange: async () => { const f = file.files[0]; file.value = ''; if (f) take(await f.text()); } });
+  const d = sheet('เพิ่มโจทย์', h('div', {}, h('div', { class: 'btns tight' }, h('button', { class: 'main', onclick: () => { d.close(); openDrafts([blankQ()]); } }, 'พิมพ์โจทย์เอง'), h('label', { class: 'fake' }, file, 'เลือกไฟล์โจทย์')), h('h3', {}, 'วางโจทย์ที่คัดลอกมา'),
     h('p', { class: 'sub' }, isOwner() ? 'ถ่ายรูปโจทย์ให้ Claude อ่านในลิงก์ Claude ของคุณ กดคัดลอกไปเว็บกลุ่ม แล้วมาวางในช่องนี้' : `มีรูปหน้าหนังสือ ส่งให้ ${nameOf(club?.owner)} ช่วยอ่านโจทย์จากรูปได้ แล้วเอาข้อความที่ได้มาวางในช่องนี้`), text));
 };

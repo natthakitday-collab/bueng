@@ -1,13 +1,45 @@
 /* ---------- สิ่งที่ทุกรายการมีเหมือนกัน: ชื่อคนกรอก แก้ ลบ กู้คืน แจ้งผิด ประวัติ รูป ---------- */
 const KIND = { task: 'งาน', exam: 'วันสอบ', period: 'คาบเรียน', subject: 'วิชา', question: 'โจทย์', deck: 'ชุดการ์ด', note: 'โน้ต', say: 'ความเห็น', part: 'งานย่อย', explain: 'วิธีคิด', room: 'สนามสอบ', round: 'รอบอ่าน' };
 const DAYS = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสฯ', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
-const LETTERS = ['ก', 'ข', 'ค', 'ง', 'จ'];
+const LETTERS = ['1', '2', '3', '4', '5']; // เลขหน้าตัวเลือก ใช้ตัวเลขตามหนังสือ เพราะคำอธิบายเฉลยอ้างเป็นเลข
+
+/* ---------- ข้อความที่มีสูตร: $…$ ---------- */
+const MATH = /(\$[^\s$](?:[^$\n]*[^\s$])?\$(?!\d))/;
+const isMath = p => p.length > 2 && p[0] === '$' && p.at(-1) === '$' && !/[ก-๙]/.test(p.replace(/\\text\{[^}]*\}/g, '')); // มีภาษาไทยอยู่ข้างในคือเครื่องหมายเงิน ไม่ใช่สูตร
+const SIGNS = { times: '×', theta: 'θ', alpha: 'α', pi: 'π', approx: '≈', varepsilon: 'ε', Delta: 'Δ', ell: 'ℓ', cdot: '·', sqrt: '√', infty: '∞', circ: '°', left: '', right: '', text: '', vec: '' };
+const plainTex = s => s.replace(/\\d?frac(\{(?:[^{}]|\{[^{}]*\})*\}|.)(\{(?:[^{}]|\{[^{}]*\})*\}|.)/g, '($1)/($2)').replace(/\\([a-z]+)/gi, (_, n) => SIGNS[n] ?? ' ').replace(/\\./g, ' ').replace(/[{}]/g, '');
+const plain = s => s.split(MATH).map(p => isMath(p) ? plainTex(p.slice(1, -1)) : p).join('');
+let texRun = null, texWait = [];
+const drawTex = (e, x) => { try { katex.render(x, e, { throwOnError: true, strict: false }); } catch { e.textContent = plainTex(x); } };
+const needTex = () => texRun ??= new Promise(done => { // โหลดตัวเขียนสูตรเมื่อเจอสูตรแรก ระหว่างนั้นหรือโหลดไม่ได้ก็อ่านเป็นข้อความ
+  const v = /\?.*/.exec($('css').href)?.[0] ?? '';
+  document.head.append(h('link', { rel: 'stylesheet', href: 'katex/katex.min.css' + v }), h('script', { src: 'katex/katex.min.js' + v, onload: done, onerror: () => { texRun = null; } }));
+}).then(() => { for (const [e, x] of texWait) drawTex(e, x); texWait = []; });
+const rich = s => s.split(MATH).filter(Boolean).map(p => {
+  if (!isMath(p)) return p;
+  const x = p.slice(1, -1), e = h('span', { class: 'tex' });
+  if (window.katex) drawTex(e, x); else { e.textContent = plainTex(x); texWait.push([e, x]); needTex(); }
+  return e;
+});
+const richWhy = s => { // คำอธิบายเฉลย บรรทัดที่เป็นหัวข้อจัดให้เด่น นอกนั้นแสดงตามที่พิมพ์
+  const out = [];
+  let text = [];
+  const flush = () => { if (text.length) out.push(h('p', { class: 'text' }, rich(text.join('\n')))); text = []; };
+  for (const line of s.split('\n')) {
+    const head = /^(สรุปให้เข้าใจง่าย|วิธีทำ)$/.test(line.trim()), note = /^(จำไว้|หมายเหตุ) (.+)$/.exec(line);
+    if (!head && !note) { text.push(line); continue; }
+    flush();
+    out.push(head ? h('h3', {}, line.trim()) : h('p', { class: note[1] === 'จำไว้' ? 'tip' : 'warn' }, h('b', {}, note[1] + ' '), rich(note[2])));
+  }
+  flush();
+  return out;
+};
 const quote = s => { const t = cutTo(str(s).replace(/\s+/g, ' ').trim(), 48); return t && `“${t}”`; };
 const dayText = key => thai(toDate(key), { weekday: 'short', day: 'numeric', month: 'short' });
 const clockText = t => t ? t + ' น.' : 'ไม่ระบุ';
 const stampText = ms => `${dayText(iso(new Date(ms)))} ${hhmm(ms)} น.`;
 const TITLE = {
-  task: v => `${v.subject} ${quote(v.detail)}`, exam: v => v.name, period: v => `${v.subject} วัน${DAYS[v.day]} ${v.from}`, subject: v => v.name, question: v => `${v.subject} ${quote(v.ask)}`,
+  task: v => `${v.subject} ${quote(v.detail)}`, exam: v => v.name, period: v => `${v.subject} วัน${DAYS[v.day]} ${v.from}`, subject: v => v.name, question: v => `${v.subject} ${quote(plain(str(v.ask)))}`,
   deck: v => v.title, note: v => v.title || quote(v.body), say: v => quote(v.text), part: v => quote(v.text), explain: v => quote(v.text), room: v => v.name, round: v => `อ่าน ${v.read} พัก ${v.rest} นาที ${v.loops} รอบ`,
 };
 const titleOf = (kind, v) => (TITLE[kind]?.(v ?? {}) ?? '').trim();
@@ -18,7 +50,7 @@ const FIELDS = {
   exam: [['name', 'ชื่อ'], ['date', 'วันสอบ', dayText], ['time', 'เวลา', clockText]],
   period: [['subject', 'วิชา'], ['day', 'วัน', d => DAYS[d]], ['from', 'เริ่ม'], ['to', 'จบ'], ['room', 'ห้อง'], ['teacher', 'ครู']],
   subject: [['name', 'ชื่อ'], ['color', 'สี', i => COLORS[i]?.[0]]],
-  question: [['subject', 'วิชา'], ['ask', 'โจทย์'], ['choices', 'ตัวเลือก', c => arr(c).map((x, i) => `${LETTERS[i]}. ${x}`).join('  ')], ['answer', 'เฉลย', i => 'ข้อ ' + LETTERS[i]], ['why', 'คำอธิบาย'], ['img', 'รูป', x => x ? 'มีรูป' : 'ไม่มีรูป']],
+  question: [['subject', 'วิชา'], ['ask', 'โจทย์', x => plain(str(x))], ['choices', 'ตัวเลือก', c => arr(c).map((x, i) => `${LETTERS[i]}. ${plain(str(x))}`).join('  ')], ['answer', 'เฉลย', i => 'ข้อ ' + LETTERS[i]], ['why', 'คำอธิบาย', x => plain(str(x)) || 'ว่าง'], ['img', 'รูป', x => x ? 'มีรูป' : 'ไม่มีรูป']],
   deck: [['title', 'ชื่อชุด'], ['subject', 'วิชา'], ['cards', 'การ์ด', c => arr(c).length + ' ใบ']],
   note: [['title', 'หัวข้อ'], ['subject', 'วิชา'], ['body', 'เนื้อหา']],
   say: [['text', 'ข้อความ']], explain: [['text', 'ข้อความ']],
@@ -84,7 +116,7 @@ const restore = async id => {
   if (await send(ops)) toast(`กู้คืน${KIND[x.kind]}แล้ว`);
 };
 const askFlag = x => {
-  const why = h('textarea', { rows: 3, required: true, maxlength: 300, id: 'flag-why', placeholder: x.kind === 'question' ? 'เช่น คิดได้ข้อ ค เพราะ...' : 'เช่น ครูเลื่อนเป็นวันจันทร์' });
+  const why = h('textarea', { rows: 3, required: true, maxlength: 300, id: 'flag-why', placeholder: x.kind === 'question' ? 'เช่น คิดได้ข้อ 3 เพราะ...' : 'เช่น ครูเลื่อนเป็นวันจันทร์' });
   const d = sheet(x.kind === 'question' ? 'แจ้งว่าเฉลยผิด' : 'แจ้งว่าข้อมูลผิด', h('form', { onsubmit: async e => {
     e.preventDefault(); const text = why.value.trim(); if (!text) return;
     const ops = []; change(ops, items.get(x.id), 'flag', { ['flags.' + me.uid]: text }, text);
