@@ -24,21 +24,22 @@ const Pond = (host, { moving, sky, solo, side } = {}) => {
   host.insertAdjacentHTML('afterbegin', `<svg class="pond" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="${id}s" x2="0" y2="1"><stop stop-color="#081317"/><stop offset="1" stop-color="#2a5a60"/></linearGradient>
     <linearGradient id="${id}w" x2="0" y2="1"><stop stop-color="#24525a"/><stop offset="1" stop-color="#0c1b20"/></linearGradient>
-    <radialGradient id="${id}g"><stop stop-color="#f6e6b4" stop-opacity=".34"/><stop offset="1" stop-color="#f6e6b4" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><rect x="-700" y="-1500" width="1400" height="1500"/></clipPath><clipPath id="${id}n"><rect x="-300" y="-400" width="700" height="404"/></clipPath></defs>
+    <radialGradient id="${id}g"><stop stop-color="#f6e6b4" stop-opacity=".34"/><stop offset="1" stop-color="#f6e6b4" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><rect x="-700" y="-1500" width="1400" height="1500"/></clipPath><clipPath id="${id}n"><rect x="-300" y="-400" width="700" height="404"/></clipPath><radialGradient id="${id}m"><stop stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="${id}h"><stop stop-color="#ffd98a" stop-opacity=".85"/><stop offset=".25" stop-color="#ffc861" stop-opacity=".4"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>
     <rect x="-900" y="-1400" width="3000" height="1440" fill="#081317"/><rect x="-900" width="3000" height="336" fill="url(#${id}s)"/><g fill="#f1ebdc">${stars}</g>
     <g class="moon"${moving ? ' opacity=".26"' : ''}><circle r="40" fill="#0f262c"/>${Sky.luna(40)}${SUN}</g>
-    <g class="clouds">${CLOUDS}</g>${RAINBOW}
+    <g class="heaven"></g><g class="clouds">${CLOUDS}</g>${RAINBOW}
     <path d="M-900 290L0 300C120 262 210 280 330 296 470 250 560 268 680 292 800 262 930 246 1040 280 1110 268 1160 274 1200 284L2100 292V336H-900Z" fill="#1d474e"/>
     <g fill="#0f2c32"><path d="M-900 306L0 312C90 296 180 306 260 318 420 326 560 318 700 322 860 316 1000 304 1200 310L2100 306V336H-900Z"/>${palm(300, 326, .9)}${palm(338, 328, .65)}${palm(1010, 322, 1)}${palm(960, 326, .7)}${palm(-60, 318, .9)}${palm(1290, 318, .85)}</g>
     <rect class="water" x="-900" y="330" width="3000" height="270" fill="url(#${id}w)"/>
     <g class="treebox"></g><g class="home">${HOME}</g><g class="lamphubox">${LAMPHU}</g>
     <g class="moon low" fill="#f6e6b4" opacity=".5">${glints}</g>
-    <g class="waves">${WAVES}</g><g class="tails"></g><g class="buffalobox">${BUFFALO}</g><g class="egretbox">${EGRET}</g><g class="loose"></g><g class="rings" fill="none" stroke="#cfe3dd"></g><g class="nearby"></g><g class="flowers"></g><g class="leaps"></g>
+    <g class="waves">${WAVES}</g><g class="tails"></g><g class="buffalobox">${BUFFALO}</g><g class="egretbox">${EGRET}</g><g class="loose"></g><g class="rings" fill="none" stroke="#cfe3dd"></g><g class="nearby"></g><g class="mist"></g><g class="flowers"></g><g class="leaps"></g>
     <g class="flies" fill="#f6e6b4"></g>
     <g fill="#071115"><path class="reed" d="M0 0V-170C16-120 20-80 22 0ZM30 0C34-80 52-130 74-160 62-100 56-50 52 0ZM60 0C72-50 96-80 124-94 100-60 88-30 82 0Z"/><path class="reed" d="M0 0V-190C-20-130-24-70-26 0ZM-36 0C-40-70-60-120-88-148-70-90-64-40-60 0Z"/></g></svg>${RAIN}`);
   const svg = host.querySelector('.pond'), find = q => svg.querySelector(q), flowers = find('.flowers'), rings = find('.rings'), water = find('.water'), loose = find('.loose'), reeds = svg.querySelectorAll('.reed'), [moon, low] = svg.querySelectorAll('.moon');
-  let box = null, list = [], sig = '', at = new Map(), shine = .5, spots = null, busyness = 0, twigs = -1;
+  let box = null, list = [], sig = '', at = new Map(), shine = .5, spots = null, busyness = 0, misty = 0, twigs = -1;
   const fitted = [];
+  find('.halo').setAttribute('fill', `url(#${id}h)`);
   find('.yo').setAttribute('clip-path', `url(#${id}n)`);
 
   const pad = (x, y, s) => `<path transform="translate(${x + 26 * s} ${y + 5})scale(${s} ${s * .34})" d="M0 0L52-22A56 56 0 1 0 55 12Z" fill="#1f5a50"/><path transform="translate(${x - 34 * s} ${y + 9 * s})scale(${s * .8} ${s * .26})" d="M0 0L-50-24A55 55 0 1 1-54 10Z" fill="#2b7061"/>`;
@@ -60,7 +61,7 @@ const Pond = (host, { moving, sky, solo, side } = {}) => {
     const guests = [...flowers.children].filter(g => !g.matches('.seat'));
     flowers.innerHTML = [...list].sort((a, b) => at.get(a.id).y - at.get(b.id).y).map((m, i) => {
       const { x, y, z } = at.get(m.id);
-      return `<g class="seat" data-id="${list.indexOf(m)}"><ellipse class="glow" cx="${x}" cy="${y}" rx="${130 * z}" ry="${46 * z}" fill="url(#${id}g)"/>${pad(x, y, z)}<g transform="translate(${x} ${y})scale(${z})"><g class="lotus" style="animation-delay:-${(i * 1.7) % 6}s">${lotusArt(m.bloom, m.hue, m.form, { fine: solo && m === list[0] })}</g></g><g class="frogbox" transform="translate(${x - (solo ? 92 : 60) * z} ${y + 8 * z})scale(${z * (solo ? .6 : .62)})"></g>${m.plant ? `<g transform="translate(${x + (solo ? 74 : 54) * z} ${y + 4 * z})scale(${z * (solo ? .6 : .46)})"><g class="beside"></g></g>` : ''}<text class="tag" transform="translate(${x} ${y + 30 * z + 8})"><tspan class="who"></tspan><tspan class="left"${box.w < 700 ? ' dx="5"' : ' x="0" dy="19"'}></tspan></text></g>`;
+      return `<g class="seat" data-id="${list.indexOf(m)}"><ellipse class="glow" cx="${x}" cy="${y}" rx="${130 * z}" ry="${46 * z}" fill="url(#${id}g)"/>${pad(x, y, z)}<g transform="translate(${x} ${y})scale(${z})"><g class="lotus" style="animation-delay:-${(i * 1.7) % 6}s">${lotusArt(m.bloom, m.hue, m.form, { fine: solo && m === list[0] })}</g></g><g class="frogbox" transform="translate(${x - (solo ? 92 : 60) * z} ${y + 8 * z})scale(${z * (solo ? .6 : .62)})"></g><g class="duckbox" transform="translate(${x + (m.plant ? 88 : 66) * z} ${y + 14 * z})scale(${z * .8})"></g>${m.plant ? `<g transform="translate(${x + (solo ? 74 : 54) * z} ${y + 4 * z})scale(${z * (solo ? .6 : .46)})"><g class="beside"></g></g>` : ''}<text class="tag" transform="translate(${x} ${y + 30 * z + 8})"><tspan class="who"></tspan><tspan class="left"${box.w < 700 ? ' dx="5"' : ' x="0" dy="19"'}></tspan></text></g>`;
     }).join('');
     for (const g of flowers.children) g.querySelector('.who').textContent = list[g.dataset.id].name ?? '';
     for (const g of guests) place(g, +g.dataset.y);
@@ -77,6 +78,8 @@ const Pond = (host, { moving, sky, solo, side } = {}) => {
       if (g.dataset.asleep !== String(!!m.asleep)) { g.dataset.asleep = !!m.asleep; g.classList.toggle('lit', !m.asleep); }
       const frog = g.querySelector('.frogbox'), mood = m.frog || '';
       if ((frog.dataset.mood ?? '') !== mood) { if (!mood) frog.replaceChildren(); else if (!frog.dataset.mood) frog.innerHTML = FROG; frog.dataset.mood = mood; frog.setAttribute('class', 'frogbox ' + mood); }
+      const duck = g.querySelector('.duckbox');
+      if (!!m.duck !== !!duck.firstChild) duck.innerHTML = m.duck ? DUCK : '';
       const plant = g.querySelector('.beside');
       if (plant && plant.dataset.key !== String(m.plant.key)) { plant.dataset.key = m.plant.key; plant.innerHTML = m.plant.art(); }
       if (left.textContent !== (m.note ?? '')) left.textContent = m.note ?? '';
@@ -92,6 +95,11 @@ const Pond = (host, { moving, sky, solo, side } = {}) => {
     find('.flies').innerHTML = Array.from({ length: n }, (_, i) => `<circle class="fly" style="animation-delay:-${(i * 2.1).toFixed(1)}s" cx="${(box.x + box.w * (.12 + .8 * r())).toFixed(0)}" cy="${(HORIZON - 24 + (small ? 230 : 150) * r()).toFixed(0)}" r="2.6"/>`).join('');
     find('.glowers').innerHTML = glowers(Math.round(8 + 34 * busyness));
   };
+  const fog = () => {
+    const e = find('.mist');
+    e.innerHTML = misty ? [[.1, 340, 330, 26], [.42, 352, 420, 30], [.78, 338, 360, 24], [.25, 392, 420, 34], [.68, 420, 460, 38], [.95, 372, 340, 30]].map(([x, y, rx, ry], i) => `<ellipse style="animation-delay:-${i * 7}s" cx="${(box.x + box.w * x).toFixed(0)}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${id}m)"/>`).join('') : '';
+    e.style.opacity = misty;
+  };
   const fit = () => {
     const W = host.clientWidth, H = host.clientHeight;
     if (!W || !H) return;
@@ -104,7 +112,7 @@ const Pond = (host, { moving, sky, solo, side } = {}) => {
     loose.innerHTML = Array.from({ length: small ? 6 : 12 }, () => { const f = r(); return pad(box.x + box.w * r(), 356 + (end - 370) * f, .4 + .5 * f); }).join('');
     spots = bankFit(find, box, { side });
     if (list.length) { build(); paint(); }
-    moonAt(); glow(); for (const f of fitted) f();
+    moonAt(); glow(); fog(); for (const f of fitted) f();
   };
   new ResizeObserver(fit).observe(host);
   fit();
@@ -139,6 +147,8 @@ const Pond = (host, { moving, sky, solo, side } = {}) => {
     },
     fireflies(part) { const p = Math.round(Math.min(1, part) * 20) / 20; if (p !== busyness) { busyness = p; if (box) glow(); } },
     tree(n) { if (n === twigs) return; const grew = twigs >= 0 && n > twigs && !calm.matches; twigs = n; find('.treebox').innerHTML = groupTree(n); if (grew) find('.newest')?.classList.add('fresh'); },
+    lantern(near) { const e = find('.examlamp'); e.classList.toggle('on', near !== null); if (near !== null) e.style.setProperty('--near', near.toFixed(3)); }, // null = ยังไม่ใกล้สอบ
+    mist(part) { if (part === misty) return; misty = part; if (box) fog(); }, // หมอกเช้า 0-1
     lift(on) { find('.yo').classList.toggle('up', on); }, // ยกหรือหย่อนยอ
     onFit(f) { fitted.push(f); if (box) f(); }, get spots() { return spots; },
     ring(id, big) { const s = at.get(id); if (s) ring(s.x, s.y, big); },

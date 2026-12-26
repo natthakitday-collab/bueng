@@ -43,3 +43,19 @@
 .kelp{transform-box:fill-box;transform-origin:50% 100%;animation:sway 6s ease-in-out infinite alternate}
 /* เรือกล้วยปิ้ง */
 .smoke circle{opacity:0;animation:smoke 2.700s ease-out infinite}@keyframes smoke{0%{opacity:0;transform:none}20%{opacity:.5}100%{opacity:0;transform:translate(-16px,-46px)}}
+/* ตะเกียงใกล้สอบ */
+.examlamp{display:none;--near:0}.examlamp.on{display:inline}.halo{opacity:calc(.1 + var(--near)*.9);transform-origin:256px -30px;transform:scale(calc(.35 + var(--near)*.95))}.lampwick{fill:#ffd98a;fill-opacity:calc(.35 + var(--near)*.65)}.halo2{fill:#ffd98a;opacity:calc(var(--near)*.6)}.bright .halo{opacity:calc(var(--near)*.75)}
+/* หมอกเช้า พระพายเรือ นกกลับรัง */
+.mist ellipse{animation:drift 38s ease-in-out infinite alternate}@keyframes drift{from{transform:translateX(-50px)}to{transform:translateX(70px)}}:root:not(.bright) .mist{filter:brightness(.72)}
+.homing{fill:none;stroke:#24424c;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}:root:not(.bright) .homing{stroke:#a9bfbd}.wing{animation:wing .55s ease-in-out infinite alternate}@keyframes wing{from{transform:scaleY(1.200)}to{transform:scaleY(-.5)}}
+/* เป็ด */
+.ducky{animation:boatbob 2.600s ease-in-out infinite}.quack{opacity:0;animation:quack 9s linear infinite}@keyframes quack{0%,70%,100%{opacity:0;transform:translateY(4px)}74%,90%{opacity:1;transform:none}}
+.turtlez{animation-duration:3.800s}
+/* ให้อาหารปลา */
+.feeder,.feeder:hover{position:absolute;z-index:1;left:14px;bottom:9%;width:84px;min-width:0;min-height:0;height:auto;padding:0;border:0;border-radius:18px;background:none;box-shadow:none;color:var(--ink);cursor:pointer}#focus .feeder{left:max(7%,14px);bottom:15%}
+.feeder svg{display:block;width:66px;margin:0 auto;transition:transform .25s var(--out)}.feeder:hover svg{transform:translateY(-4px) rotate(-5deg)}.feeder:active svg{transform:translateY(-10px) rotate(-22deg)}
+.feeder b{position:absolute;top:-8px;right:0;min-width:30px;padding:0 7px;border-radius:12px;background:var(--gold);color:#241d08;font-size:14px;font-weight:600;line-height:24px}.feeder span{display:block;width:max-content;margin:0 auto;padding:0 6px;border-radius:10px;background:var(--scrim);font-size:14px;line-height:1.500}
+.feeder.none svg{opacity:.5;filter:saturate(.4)}.feeder.none b{display:none}#focus.idle .feeder.none{opacity:0;transition:opacity .6s}[data-sea=black] .feeder{display:none}
+@media(max-width:600px){.feeder,.feeder:hover,#focus .feeder{left:4px;width:66px;bottom:4.500%}#focus .feeder{bottom:15%}.feeder b{right:auto;left:0;top:-10px;min-width:26px;padding:0 5px;font-size:13px;line-height:21px}.feeder svg{width:48px}.feeder span{font-size:12.500px}}
+.turtle.own .leaf3{display:none}
+@media(max-width:600px){.quack>*{transform:translate(18px,14px) scale(1.500)}}

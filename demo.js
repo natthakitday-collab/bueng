@@ -116,6 +116,7 @@ window.openDemo = () => {
   const liveNow = (id, mode, from, until, round = null) => db.set('live/' + id, { mode, round, from, until, up: Date.now() });
   for (const u of ['ohm', 'fon', 'june']) liveNow(u, 'round', at(11), at(11) + 85 * 60000, joint);
   liveNow('mind', 'read', at(21), at(-9)); liveNow('james', 'read', at(6), at(-39)); liveNow('prae', 'read', at(84), at(-20 * 60), 'open');
+  liveNow('beam', 'rest', at(22), at(12)); // พักจบไปสิบสองนาทีแล้วยังไม่กลับมาอ่าน
   db.set('weeks/nonstop', { mind: 2.6 * 3600, fon: 9300, james: 6120, ton: 4500, ohm: 3900, june: 5400, prae: 3000, poom: 1500 });
   const monday = mondayOf(today), H = 3600;
   db.set('weeks/tree', { james: Math.max(0, Math.round((Date.parse(monday) - Date.parse('2026-12-14')) / 6048e5) - 1) * 1000 + 6 }); // ต้นไม้ของกลุ่มมีหกกิ่ง

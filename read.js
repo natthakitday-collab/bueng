@@ -223,7 +223,7 @@ const drawPond = () => { // ทั้งกลุ่มอยู่ในบึ�
   hero.set(all.map(p => {
     const l = liveOf(p.id);
     if (l) (l.mode === 'rest' ? resting : lit).add(p.id);
-    return { id: p.id, hue: p.v.hue, form: p.v.form, name: p.id === me.uid ? 'คุณ' : p.v.name, bloom: l ? Math.max(.3, l.bloom) : .06, asleep: !l, note: l ? (small ? leftText(l).replace(/^(อีก|อ่านมา) /, '') : leftText(l)) : '', plant: crop?.id === p.id && besideArt(crop), frog: !l ? '' : l.mode === 'rest' || !l.end ? 'nap' : 'up' };
+    return { id: p.id, hue: p.v.hue, form: p.v.form, name: p.id === me.uid ? 'คุณ' : p.v.name, bloom: l ? Math.max(.3, l.bloom) : .06, asleep: !l, note: l ? (small ? leftText(l).replace(/^(อีก|อ่านมา) /, '') : leftText(l)) : '', plant: crop?.id === p.id && besideArt(crop), frog: !l ? '' : l.mode === 'rest' || !l.end ? 'nap' : 'up', duck: idles(p.id) };
   }));
   if (wasLit) for (const p of all) if (lit.has(p.id) !== wasLit.has(p.id)) hero.ring(p.id, 1.4);
   wasLit = lit;

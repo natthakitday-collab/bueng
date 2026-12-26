@@ -166,7 +166,7 @@ const feastTick = () => {
 setInterval(feastTick, 1000);
 
 /* ---------- เจ้าของเว็บลองดูได้ทุกอย่างโดยไม่ต้องรอ ---------- */
-const endTry = () => { trying = tryBlack = tryBottle = false; $('fo-show').hidden = true; $('focus').classList.remove('trying'); document.querySelector('.sparkle')?.remove(); for (const g of document.querySelectorAll('.passer')) g.getAnimations().forEach(a => a.cancel()); leaping.turn++; Sky.omen(black()); showBottles(); };
+const endTry = () => { trying = tryBlack = tryBottle = false; $('fo-show').hidden = true; $('focus').classList.remove('trying'); document.querySelector('.sparkle')?.remove(); for (const g of document.querySelectorAll('.passer')) g.getAnimations().forEach(a => a.cancel()); leaping.turn++; Sky.omen(black()); showBottles(); endShows(); };
 $('feast-try').onclick = () => {
   trying = true; $('focus').classList.add('trying');
   $('fo-show').replaceChildren(...FEAST.map(x => h('button', { type: 'button', id: 'try-' + x.at, onclick: () => { if (x.keep) { tryBottle = false; showBottles(); tryBottle = true; } play(x, deep); } }, `${x.at} นาที ${x.name}`)),
