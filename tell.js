@@ -15,11 +15,11 @@ const keepMail = async () => { // กติการุ่นเก่ายั�
   try { if (me.email && (await Cloud.read('mails/' + me.uid))?.email !== me.email) await Cloud.commit([['set', 'mails/' + me.uid, { email: me.email, at: Cloud.NOW }]]); } catch { /* ไม่กระทบอย่างอื่น */ }
 };
 const dropMail = uid => Cloud.commit([['del', 'mails/' + uid]]).catch(() => {});
-const mailLink = (to, text) => { // คอมเปิดหน้าเขียนของ Gmail มือถือเปิดแอปอีเมล ผู้รับอยู่ในช่องสำเนาลับ เพื่อนไม่เห็นอีเมลของกัน
-  const web = matchMedia('(hover:hover) and (pointer:fine)').matches, all = to.map(encodeURIComponent).join(','), chars = [...text];
+const mailLink = (to, text) => { // คอมเปิดหน้าเขียนของ Gmail มือถือเปิดแอปอีเมล ผู้รับอยู่ในช่อง ถึง เพราะส่งเป็นสำเนาลับแล้วไปตกในสแปม เพื่อนจึงเห็นอีเมลของกัน
+  const web = matchMedia('(hover:hover) and (pointer:fine)').matches, all = to.map(x => encodeURIComponent(x).replace('%40', '@')).join(','), chars = [...text];
   const make = n => {
     const cut = n < chars.length, body = `${chars.slice(0, n).join('')}${cut ? '… อ่านต่อในเว็บ' : ''}\n\n${nameOf(me.uid)}\n${siteUrl()}`, title = encodeURIComponent(`${cutTo(text.split('\n')[0], 60)} (บึงอ่านหนังสือ)`);
-    return web ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(me.email)}&view=cm&fs=1&bcc=${all}&su=${title}&body=${encodeURIComponent(body)}` : `mailto:?bcc=${all}&subject=${title}&body=${encodeURIComponent(body)}`;
+    return web ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(me.email)}&view=cm&fs=1&to=${all}&su=${title}&body=${encodeURIComponent(body)}` : `mailto:${all}?subject=${title}&body=${encodeURIComponent(body)}`;
   };
   let n = chars.length;
   while (n > 40 && make(n).length > 7000) n -= 40; // ลิงก์ยาวเกินแล้ว Gmail ไม่เปิด
@@ -35,7 +35,7 @@ const tellForm = async () => {
     const word = text.value.trim(), by = mail.checked && to.length > 0;
     go.setAttribute('aria-disabled', String(!word || sending));
     if (word && by) { go.href = mailLink(to, word); go.target = '_blank'; go.rel = 'noopener'; } else { go.href = '#'; go.removeAttribute('target'); }
-    put(hint, by ? 'กดแล้วทุกคนเห็นในเว็บทันที และหน้าเขียนอีเมลจะเปิดขึ้นมาพร้อมข้อความกับผู้รับ ให้กดส่งในนั้นอีกครั้ง' : 'กดแล้วทุกคนเห็นในเว็บทันที คนที่ยังไม่ได้เปิดเว็บจะเห็นตอนเปิดครั้งหน้า');
+    put(hint, by ? 'กดแล้วทุกคนเห็นในเว็บทันที และหน้าเขียนอีเมลจะเปิดขึ้นมาพร้อมข้อความกับผู้รับ ให้กดส่งในนั้นอีกครั้ง เพื่อนที่ได้รับจะเห็นอีเมลของกัน' : 'กดแล้วทุกคนเห็นในเว็บทันที คนที่ยังไม่ได้เปิดเว็บจะเห็นตอนเปิดครั้งหน้า');
   };
   text.oninput = () => { d.dirty = !!text.value.trim(); say(''); paint(); };
   mail.onchange = paint;
@@ -52,7 +52,7 @@ const tellForm = async () => {
     d.dirty = false; d.close(); refresh();
     toast(by ? 'ประกาศในเว็บแล้ว เหลือกดส่งในหน้าอีเมลที่เปิดขึ้นมา' : 'ประกาศแล้ว ทุกคนเห็นในเว็บ');
   };
-  copy.onclick = async () => { try { await navigator.clipboard.writeText(to.join(', ')); toast('คัดลอกแล้ว วางในช่องสำเนาลับ (Bcc) ของอีเมล'); } catch { say('คัดลอกไม่ได้ ลองใน Chrome หรือ Safari'); } };
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(to.join(', ')); toast('คัดลอกแล้ว วางในช่อง ถึง ของอีเมล'); } catch { say('คัดลอกไม่ได้ ลองใน Chrome หรือ Safari'); } };
   paint(); text.focus();
   try {
     const { rows } = await Cloud.list('mails'), mails = new Map(rows.map(r => [r.id, str(r.email)])), friends = crew().filter(p => p.id !== me.uid), none = friends.filter(p => !mails.get(p.id));
