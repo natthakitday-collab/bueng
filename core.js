@@ -116,7 +116,7 @@ const colorIdx = name => subjectMap().get(name)?.v.color ?? (name ? [...name].re
 const colorOf = name => (COLORS[colorIdx(name)] ?? COLORS[7])[1];
 const freeColor = () => { const used = new Set([...subjectMap().values()].map(s => s.v.color)), i = COLORS.findIndex((_, i) => !used.has(i)); return i < 0 ? subjectMap().size % COLORS.length : i; };
 const chip = (name, cls = '') => h('span', { class: 'chip' + cls, style: `background:${colorOf(name)}` }, name || 'ไม่ระบุวิชา');
-const subjectNames = () => [...new Set([...subjectMap().keys(), ...['period', 'question', 'deck'].flatMap(k => kinds(k).map(x => x.v.subject)), ...ownOf('deck').map(x => x.v.subject), ...ownOf('note').map(x => x.v.subject)])].filter(Boolean);
+const subjectNames = () => [...new Set([...subjectMap().keys(), ...['period', 'question', 'deck'].flatMap(k => kinds(k).map(x => x.v.subject)), ...ownOf('deck').map(x => x.v.subject)])].filter(Boolean);
 
 /* ---------- เขียนของที่ใช้ร่วมกัน ทุกครั้งมีบรรทัดประวัติคู่กันเสมอ ---------- */
 const entry = (ops, col, item, kind, of, act, prev, v, why) => {
@@ -388,7 +388,7 @@ const tick = () => {
 };
 
 /* ---------- เปลี่ยนหน้า: คลื่นน้ำแผ่จากจุดที่กด ---------- */
-const PAGES = ['pond', 'work', 'quiz', 'cards', 'notes', 'read', 'log', 'club'], scrolls = {};
+const PAGES = ['pond', 'work', 'quiz', 'cards', 'read', 'log', 'club'], scrolls = {};
 let page = null, tap = null;
 addEventListener('pointerdown', e => { tap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
 const swap = job => {

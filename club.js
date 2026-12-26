@@ -1,7 +1,7 @@
 /* ---------- ของใหม่ และเรื่องที่รอจัดการ ---------- */
 const asks = new Map(); // คำขอเข้ากลุ่ม เห็นแค่เจ้าของเว็บ
 const seenAt = () => keep.me.seen ?? people.get(me.uid)?.at ?? 0;
-const QUIET = ['round'];
+const QUIET = ['round', 'note']; // note คือของเก่า ไม่มีหน้าแล้ว ข้อมูลยังเก็บไว้
 const batchN = new Map(); // โจทย์หรือชุดสอบที่คนเดียวใส่รวดเดียวหลายรายการ นับเป็นข่าวเดียว ไม่กลบงานที่ต้องส่ง
 const sameBatch = () => {
   const head = new Map();
@@ -15,7 +15,7 @@ const sameBatch = () => {
 };
 const news = () => [...items.values()].filter(x => x.ed !== me.uid && !QUIET.includes(x.kind) && x.mod > now() - 30 * 864e5 && (!x.of || alive(items.get(x.of)))).sort((a, b) => b.mod - a.mod).filter(sameBatch());
 const freshNews = () => news().filter(x => x.mod > seenAt());
-const flagged = () => [...items.values()].filter(x => alive(x) && flagsOf(x).length && (x.by === me.uid || isOwner()));
+const flagged = () => [...items.values()].filter(x => alive(x) && x.kind !== 'note' && flagsOf(x).length && (x.by === me.uid || isOwner()));
 const newsRow = (x, spot, fresh) => h('li', { class: fresh ? 'new' : '' }, face(x.ed), h(alive(x) && OPEN[x.kind] ? 'button' : 'div', { class: 'open', id: `${spot}-${x.id}`, onclick: alive(x) ? () => openThing(x) : null },
   h('span', {}, h('b', {}, nameOf(x.ed)), ` ${verbOf(x.act, x.kind, x.v)} `, h('span', { class: 'thing' }, (x.act === 'add' || x.kind === 'set') && batchN.get(x.id) > 1 ? `${batchN.get(x.id)} ${x.kind === 'set' ? 'ชุด' : 'ข้อ'} ${x.v.subject}` : titleOf(x.kind, x.v))), h('span', { class: 'when' }, x.of && items.get(x.of) ? `ใน${KIND[items.get(x.of).kind]} ${cutTo(titleOf(items.get(x.of).kind, items.get(x.of).v), 40)} ` : '', ago(x.mod))));
 const approve = async a => {
@@ -91,7 +91,7 @@ const olderLog = async () => {
   } catch (e) { toast(trouble(e)); }
   logBusy = false; refresh();
 };
-const LOG_KINDS = [['', 'ทุกอย่าง'], ['task', 'งาน'], ['exam', 'วันสอบ'], ['period', 'ตารางเรียน'], ['question', 'โจทย์'], ['deck', 'การ์ด'], ['note', 'โน้ต'], ['room', 'สนามและชุดสอบ'], ['say', 'ความเห็น'], ['people', 'สมาชิกและกลุ่ม']];
+const LOG_KINDS = [['', 'ทุกอย่าง'], ['task', 'งาน'], ['exam', 'วันสอบ'], ['period', 'ตารางเรียน'], ['question', 'โจทย์'], ['deck', 'การ์ด'], ['room', 'สนามและชุดสอบ'], ['say', 'ความเห็น'], ['people', 'สมาชิกและกลุ่ม']];
 const FAMILY = { set: 'room', part: 'task', explain: 'question', subject: 'period', round: 'people' };
 const renderLog = () => {
   segs($('log-seg'), [['log', 'ประวัติ'], ['trash', 'ถังขยะ']], logTab, v => { logTab = v; renderLog(); });
@@ -127,7 +127,7 @@ $('log-more').onclick = olderLog;
 const MONTH = 30 * 864e5;
 const trashRow = (x, back, note) => h('li', { class: 'task' }, h('div', {}, h('p', {}, h('b', {}, KIND[x.kind]), ' ', titleOf(x.kind, x.v)), h('p', { class: 'when' }, note, ` ลบจริงใน ${Math.max(1, Math.ceil((x.gone + MONTH - now()) / 864e5))} วัน`)), back && h('div', { class: 'acts' }, h('button', { class: 'small', id: 'back-' + x.id, onclick: back }, 'กู้คืน')));
 const renderTrash = () => {
-  const live = x => x.gone && now() - x.gone < MONTH, list = [...items.values()].filter(x => live(x) && x.kind !== 'round').sort((a, b) => b.gone - a.gone), own = [...mine.values()].filter(x => live(x) && !x.moved).sort((a, b) => b.gone - a.gone);
+  const live = x => x.gone && now() - x.gone < MONTH, list = [...items.values()].filter(x => live(x) && !QUIET.includes(x.kind)).sort((a, b) => b.gone - a.gone), own = [...mine.values()].filter(x => live(x) && !x.moved && x.kind !== 'note').sort((a, b) => b.gone - a.gone);
   $('trash').replaceChildren(...list.map(x => { const up = x.of && !alive(items.get(x.of)); return trashRow(x, can(x) && !up && (() => restore(x.id)), `ลบโดย ${nameOf(x.ed)} ${ago(x.mod)} กรอกโดย ${nameOf(x.by)}${up ? ' อยู่ในรายการที่ถูกลบไปแล้ว' : ''}`); }));
   if (!list.length) $('trash').append(h('li', { class: 'empty' }, 'ถังขยะว่าง ของที่ลบจะอยู่ที่นี่ 30 วัน คนกรอกกับเจ้าของเว็บกู้คืนได้'));
   $('trash-own').replaceChildren(...own.map(x => trashRow({ ...x, v: x.v }, () => send([['merge', mineAt('mine/' + x.id), { up: Cloud.NOW, gone: null }]]), 'เห็นแค่คุณ')));
@@ -170,7 +170,7 @@ const lotusPicker = v => { // เห็นบัวที่เลือกบ�
 };
 const PRIVACY = [
   ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับบัวของคุณ ทุกอย่างที่คุณเพิ่ม แก้ หรือลบ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก คะแนนในสนามสอบของกลุ่ม และคะแนนในชุดสอบกลาง ทั้งรอบแรก รอบล่าสุด เวลาที่ใช้ และจำนวนข้อที่เคยทำมาก่อน'],
-  ['ไม่ขึ้นให้เพื่อนเห็น', 'งานที่ติ๊กว่าส่งแล้ว วิชาที่กำลังอ่าน สมุดข้อผิดว่าผิดข้อไหน คิวทบทวนการ์ด โน้ตกับการ์ดที่ไม่ได้แบ่ง และผลสอบคนเดียว'],
+  ['ไม่ขึ้นให้เพื่อนเห็น', 'งานที่ติ๊กว่าส่งแล้ว วิชาที่กำลังอ่าน สมุดข้อผิดว่าผิดข้อไหน คิวทบทวนการ์ด การ์ดที่ไม่ได้แบ่ง และผลสอบคนเดียว'],
   ['เจ้าของเว็บ', 'เห็นอีเมล Google ของคุณตอนกดรับ และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
 ];
 const privacyBox = () => h('dl', { class: 'privacy' }, PRIVACY.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b))));

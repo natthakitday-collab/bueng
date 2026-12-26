@@ -97,8 +97,6 @@ window.openDemo = () => {
 
   const D1 = add('prae', 5 * D, 'deck', { title: 'ศัพท์อังกฤษ บทที่ 4', subject: 'ภาษาอังกฤษ', cards: [['abundant', 'มีมาก อุดมสมบูรณ์'], ['reliable', 'เชื่อถือได้'], ['reluctant', 'ลังเล ไม่เต็มใจ'], ['sustain', 'ทำให้คงอยู่ได้ต่อไป'], ['consequence', 'ผลที่ตามมา'], ['acquire', 'ได้มา เรียนรู้จนเป็น']].map(([f, b], i) => ({ id: 'a' + i, f, b })) });
   add('james', 4 * D, 'deck', { title: 'สูตรการเคลื่อนที่แนวตรง', subject: 'ฟิสิกส์', cards: [['v เมื่อรู้ u, a, t', 'v = u + at'], ['s เมื่อรู้ u, a, t', 's = ut + ½at²'], ['v² เมื่อรู้ u, a, s', 'v² = u² + 2as']].map(([f, b], i) => ({ id: 'b' + i, f, b })) });
-  add('ohm', 3 * D, 'note', { title: 'กฎของนิวตัน 3 ข้อ', subject: 'ฟิสิกส์', body: 'ข้อ 1 ถ้าแรงลัพธ์เป็นศูนย์ วัตถุจะอยู่นิ่งหรือเคลื่อนที่ด้วยความเร็วคงตัว\n\nข้อ 2 ΣF = ma ทิศของความเร่งไปทางเดียวกับแรงลัพธ์\n\nข้อ 3 แรงกิริยากับแรงปฏิกิริยามีขนาดเท่ากัน ทิศตรงข้าม แต่กระทำต่อวัตถุคนละก้อน จึงหักล้างกันไม่ได้' });
-  add('fon', 2 * D, 'note', { title: 'ไมโทซิสกับไมโอซิสต่างกันตรงไหน', subject: 'ชีววิทยา', body: 'ไมโทซิส แบ่ง 1 ครั้ง ได้ 2 เซลล์ โครโมโซมเท่าเดิม ใช้ตอนเติบโตและซ่อมแซม\n\nไมโอซิส แบ่ง 2 ครั้ง ได้ 4 เซลล์ โครโมโซมลดลงครึ่งหนึ่ง ใช้สร้างเซลล์สืบพันธุ์' });
 
   const tonight = toDate(day(1)); tonight.setHours(21);
   add('mind', 5 * 60, 'room', { name: 'ติวฟิสิกส์กับเคมี', subject: '', qs: [q[0], q[1], q[2], q[10], q[8]], min: 15, close: tonight.getTime() });
@@ -133,7 +131,6 @@ window.openDemo = () => {
   db.set(priv + 'keep/marks', { m: { [q[0]]: '2.0.2.0', [q[1]]: '1.0.1.0', [q[3]]: '1.1.1.1', [q[4]]: '0.1.0.1', [q[6]]: '1.0.1.0', [q[9]]: '0.2.0.1', [q[8]]: '2.0.2.0' } });
   db.set(priv + 'keep/srs', { decks: { [D1]: true }, m: { [D1 + '_a0']: `2|${day(3)}|${at(D)}`, [D1 + '_a1']: `1|${today}|${at(D)}` } });
   db.set(priv + 'keep/me', { seen: at(8 * 60) }); db.set('users/mind/keep/me', { seen: at(20 * 60) });
-  db.set(priv + 'mine/own1', { kind: 'note', up: at(300), gone: null, at: at(600), v: { title: 'ที่ต้องอ่านก่อนสอบคณิต', subject: 'คณิตศาสตร์', body: 'ลอการิทึม สมบัติ 5 ข้อ\nลำดับเลขคณิตกับเรขาคณิต\nทบทวนตรีโกณ มุม 30 45 60' } });
   db.set(priv + 'mine/own2', { kind: 'deck', up: at(400), gone: null, at: at(700), v: { title: 'คำที่ฉันลืมบ่อย', subject: 'ภาษาอังกฤษ', cards: [{ id: 'p0', f: 'affect', b: 'ส่งผลต่อ (กริยา)' }, { id: 'p1', f: 'effect', b: 'ผล (นาม)' }] } });
 
   const board = async () => { // รูปใบงานสมมติ วาดเอาเดี๋ยวนั้น
@@ -167,7 +164,7 @@ window.openDemo = () => {
     leave(); topSheet()?.close(); askStop?.(); askStop = null; userStop?.(); userStop = null;
     for (const m of [people, items, mine, live, months, asks, logs, bases, memo, roomMine, qCards, greeted, logsAt.ids]) m.clear();
     Object.assign(keep, { ticks: {}, marks: {}, srs: {}, me: {} }); Object.assign(S, JSON.parse(fresh));
-    week = {}; lastWeek = {}; club = null; Object.assign(boards, { at: 0, rows: null, shut: false }); setMenu = null; rankTab = rankSet = ''; page = null; picker = null; askMine = null; cNow = null; nNow = null; cNote = null; often = null; wasLit = null; logMore = true; ver++;
+    week = {}; lastWeek = {}; club = null; Object.assign(boards, { at: 0, rows: null, shut: false }); setMenu = null; rankTab = rankSet = ''; page = null; picker = null; askMine = null; cNow = null; often = null; wasLit = null; logMore = true; ver++;
     me = null; cb({ uid: id, email: id === 'new' ? 'newfriend@example.com' : id + '@example.com' });
   };
   document.body.prepend(bar); paint();

@@ -300,7 +300,7 @@ p.bad{display:flex;align-items:center;gap:6px;margin:6px 0}
 .set:disabled{opacity:.5}.set:disabled *{pointer-events:none}
 .line{display:grid;gap:4px;margin:12px 0 16px}
 
-/* การ์ดและโน้ต */
+/* การ์ด */
 #deck{display:grid;justify-items:center;gap:16px;padding:12px 0 28px;perspective:1400px}
 .flip{position:relative;display:block;width:min(560px,100%);height:320px;padding:0;border:0;background:none;transform-style:preserve-3d;transition:transform .7s var(--out)}
 .flip:hover{background:none}.flip:active{transform:scale(.98)}
@@ -312,17 +312,6 @@ p.bad{display:flex;align-items:center;gap:6px;margin:6px 0}
 summary{min-height:44px;cursor:pointer;color:var(--dim);line-height:44px}
 .pairs{margin-top:8px}.pairs li{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:10px 0;border-top:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}.pairs span+span{color:var(--moon)}
 .cardrow{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;margin-top:10px}
-.notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px;margin-top:12px}
-#n-list{margin-top:10px}
-#n-list button{display:block;width:100%;padding:10px 14px;border:0;border-radius:14px;text-align:left;line-height:1.5}
-#n-list b{font-weight:500}
-#n-list button[aria-current]{background:var(--up)}
-#n-list small{display:block;font-size:14px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#n-form{display:grid;gap:10px;align-content:start}
-#n-form #n-title,.title{font:400 26px/1.5 var(--head);background:none;border:0;padding:0}
-#n-body{min-height:46vh;line-height:1.8}
-.body{line-height:1.8;margin:14px 0 18px}
-.back.small{display:none;justify-self:start}
 
 /* หน้าต่าง */
 dialog{width:min(500px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:24px;background:var(--card);color:var(--ink);box-shadow:0 30px 90px #000c}
@@ -463,8 +452,7 @@ article,.set{padding-inline:14px}
 .task{flex-wrap:wrap}.task>.open,.task>div:not(.acts){flex:1 1 calc(100% - 60px)}.task>.acts{flex:1 0 100%;justify-content:flex-start;padding-left:52px}
 #decks .acts,#trash .acts,#trash-own .acts{padding-left:4px}
 .seg{width:100%}.seg button{flex:1;padding:0 4px}.head .seg{width:auto}.head .seg button{padding:0 10px}
-.notes,.duo{grid-template-columns:minmax(0,1fr)}
-.back.small{display:block}.notes.open>div:first-child,.notes:not(.open)>#n-none{display:none}
+.duo{grid-template-columns:minmax(0,1fr)}
 .stem .v,.stem .d{font-size:13px}.over h1{font-size:clamp(28px,8.4vw,38px)}
 dialog>div:not(#toast){padding-inline:16px}
 .row:has(select){flex-wrap:wrap}.row:has(select) input{flex:1 1 100%}.row select{flex:1}.parts select{max-width:112px}.parts .x{width:32px}.room .btns{justify-content:flex-start}

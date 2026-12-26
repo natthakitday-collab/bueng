@@ -93,7 +93,7 @@ const logRow = (e, n = 1, under) => { // under = อยู่ใต้หัว�
     h('p', { class: 'when' }, under ? `${hhmm(e.at)} น.` : stampOf(e.at), alive(x) && n === 1 && OPEN[e.kind] && h('button', { class: 'link', onclick: () => openThing(x) }, 'เปิดดู'))));
 };
 const stampOf = ms => { const d = iso(new Date(ms)); return (d === today ? 'วันนี้' : d === plus(today, -1) ? 'เมื่อวาน' : dayText(d)) + ` ${hhmm(ms)} น.`; };
-const OPEN = { task: x => openTask(x.id), say: x => openTask(x.of), part: x => openTask(x.of), exam: x => openExam(x), period: x => openPeriod(x), question: x => openQuestion(x.id), explain: x => openQuestion(x.of), deck: x => openDeck(x), note: x => { topSheet()?.close(); goTo('#notes'); openNote(x); }, room: () => openTests(), set: () => openTests() };
+const OPEN = { task: x => openTask(x.id), say: x => openTask(x.of), part: x => openTask(x.of), exam: x => openExam(x), period: x => openPeriod(x), question: x => openQuestion(x.id), explain: x => openQuestion(x.of), deck: x => openDeck(x), room: () => openTests(), set: () => openTests() };
 const openTests = () => { topSheet()?.close(); setQuiz('test'); goTo('#quiz'); };
 const openThing = x => OPEN[x.kind]?.(x);
 const openHistory = async x => {

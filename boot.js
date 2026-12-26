@@ -1,5 +1,5 @@
 /* ---------- วาดหน้าที่เห็นอยู่ ---------- */
-const PAINT = { pond: renderPond, work: renderWork, quiz: renderQuiz, cards: renderCards, notes: renderNotes, read: renderRead, log: renderLog, club: renderClub };
+const PAINT = { pond: renderPond, work: renderWork, quiz: renderQuiz, cards: renderCards, read: renderRead, log: renderLog, club: renderClub };
 renderAll = () => {
   if (!me || $('app').hidden) return;
   steady(() => {
@@ -44,7 +44,7 @@ const GATE = {
     return [h('p', {}, `Google ไม่ให้ล็อกอินจากในแอป ${app} ต้องเปิดเว็บนี้ใน Chrome หรือ Safari`), h('div', { class: 'btns' }, app === 'LINE' && h('a', { class: 'button main', href: url }, 'เปิดในเบราว์เซอร์'), h('button', { onclick: async e => { try { await navigator.clipboard.writeText(location.origin + location.pathname); e.target.textContent = 'คัดลอกแล้ว ไปวางใน Chrome หรือ Safari'; } catch { e.target.textContent = location.origin + location.pathname; } } }, 'คัดลอกลิงก์')),
       app !== 'LINE' && h('p', { class: 'when' }, 'หรือกดเมนูมุมขวาบนของแอป แล้วเลือกเปิดในเบราว์เซอร์')];
   },
-  login: () => [h('p', {}, 'งานที่ต้องส่ง คลังโจทย์ การ์ด โน้ต และการอ่านพร้อมกันของกลุ่มเรา'), h('div', { class: 'btns' }, h('button', { class: 'main', id: 'login', onclick: async () => { // ต้องเปิดหน้าต่างทันทีในจังหวะที่กด
+  login: () => [h('p', {}, 'งานที่ต้องส่ง คลังโจทย์ การ์ด และการอ่านพร้อมกันของกลุ่มเรา'), h('div', { class: 'btns' }, h('button', { class: 'main', id: 'login', onclick: async () => { // ต้องเปิดหน้าต่างทันทีในจังหวะที่กด
     $('gate-err').textContent = '';
     try { await Cloud.login(); } catch (e) { console.warn(e); $('gate-err').textContent = LOGIN_ERR[e?.code] ?? `ล็อกอินไม่สำเร็จ ลองอีกครั้ง (${e?.code ?? e})`; }
   } }, 'เข้าด้วยบัญชี Google')), h('p', { class: 'when' }, 'เข้าได้เฉพาะคนที่เจ้าของเว็บกดรับ ใช้ Gmail ส่วนตัว เพราะบัญชีของโรงเรียนอาจถูกปิดไว้')],

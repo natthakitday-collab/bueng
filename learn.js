@@ -1,4 +1,4 @@
-/* ---------- การ์ดและโน้ต: เก็บไว้คนเดียวก่อน แล้วค่อยแบ่งทีละชุดหรือทีละแผ่น ---------- */
+/* ---------- การ์ด: เก็บไว้คนเดียวก่อน แล้วค่อยแบ่งทีละชุด ---------- */
 const putMine = (ops, id, kind, v, at) => ops.push(['set', mineAt('mine/' + id), { kind, v, at: at ?? Cloud.NOW, up: Cloud.NOW, gone: null }]);
 const share = async x => { // ใช้รหัสเดิม คิวทบทวนของการ์ดจึงไม่หาย
   const old = items.get(x.id), ops = [];
@@ -119,67 +119,3 @@ const deckForm = x => {
   title.focus();
 };
 $('c-add').onclick = () => deckForm();
-
-/* ---------- โน้ตย่อ ---------- */
-let noteTab = 'mine', nNow = null, nTimer = 0, nBusy = false, nDirty = false, nAt = null, cNote = null;
-const saveNote = async () => { // ของส่วนตัวบันทึกเองขณะพิมพ์
-  clearTimeout(nTimer);
-  if (!nNow || !nDirty || nBusy) return;
-  const id = nNow, v = { title: $('n-title').value.trim(), subject: $('n-subject').value.trim(), body: $('n-body').value }, ops = [];
-  if (!v.title && !v.body.trim()) { nDirty = false; return; }
-  nBusy = true; nDirty = false;
-  put('n-state', 'กำลังบันทึก');
-  putMine(ops, id, 'note', v, nAt);
-  const ok = await send(ops);
-  nBusy = false;
-  if (nNow !== id) return;
-  if (!ok) { nDirty = true; put('n-state', 'ยังไม่ได้บันทึก'); } else if (nDirty) saveNote(); else put('n-state', 'บันทึกแล้ว เห็นแค่คุณ');
-};
-const fillNote = v => { $('n-title').value = v?.title ?? ''; $('n-subject').value = v?.subject ?? ''; $('n-body').value = v?.body ?? ''; };
-const openNote = async x => {
-  if (nDirty) await saveNote();
-  if (x && !x.own) { noteTab = 'club'; cNote = x.id; nNow = null; }
-  else { noteTab = 'mine'; nNow = x?.id ?? Cloud.newId(); nAt = x?.at ?? null; nDirty = false; fillNote(x?.v); put('n-state', ''); }
-  renderNotes();
-  $('notes').classList.add('open');
-  if (!x) $('n-title').focus();
-};
-const closeNote = () => { nNow = cNote = null; nDirty = false; $('notes').classList.remove('open'); renderNotes(); };
-const clubNote = x => {
-  const acts = actsOf(x, { edit: () => noteForm(items.get(x.id)), spot: 'n' }), del = acts.find(b => b.id === 'n-del-' + x.id);
-  if (del) del.onclick = sure(del, async () => { if (await unshare(items.get(x.id))) closeNote(); }, 'กดอีกครั้งเพื่อยืนยัน');
-  return [h('h2', { class: 'title' }, x.v.title || 'ไม่มีหัวข้อ'), x.v.subject && chip(x.v.subject), byline(x), flagBox(x), h('p', { class: 'text body' }, x.v.body), h('div', { class: 'btns' }, acts)].filter(Boolean);
-};
-const noteForm = x => { // โน้ตที่แบ่งแล้วแก้แบบกดบันทึก เพราะทุกครั้งลงประวัติ
-  const title = h('input', { id: 'g-title', maxlength: 120, value: x.v.title, autocomplete: 'off' }), subject = h('input', { id: 'g-subject', list: 'subjects', maxlength: 40, value: x.v.subject, autocomplete: 'off' }), body = h('textarea', { id: 'g-body', rows: 14, maxlength: 20000, value: x.v.body });
-  const d = sheet('แก้โน้ตของกลุ่ม', h('form', { onsubmit: async e => {
-    e.preventDefault();
-    const ops = [], v = { title: title.value.trim(), subject: subject.value.trim(), body: body.value };
-    useSubject(ops, v.subject);
-    if (!revise(ops, x, v)) return;
-    if (await send(ops)) { d.close(); toast('แก้โน้ตแล้ว'); }
-  } }, h('div', { class: 'two' }, field('หัวข้อ', title), field('วิชา', subject)), field('เนื้อหา', body), h('div', { class: 'btns' }, h('button', { class: 'main' }, 'บันทึก'), h('button', { type: 'button', onclick: () => d.close() }, 'ยกเลิก'))), { wide: true });
-};
-const renderNotes = () => {
-  segs($('note-seg'), [['mine', 'ของฉัน'], ['club', 'ของกลุ่ม']], noteTab, async v => { if (nDirty) await saveNote(); noteTab = v; $('notes').classList.remove('open'); renderNotes(); });
-  const find = $('n-search').value.trim().toLowerCase(), all = noteTab === 'mine' ? ownOf('note') : kinds('note');
-  const list = all.filter(n => !find || `${n.v.title} ${n.v.subject} ${n.v.body}`.toLowerCase().includes(find)).sort((a, b) => (b.mod ?? b.up) - (a.mod ?? a.up)), now = noteTab === 'mine' ? nNow : cNote;
-  $('n-list').replaceChildren(...list.map(n => h('button', { id: 'note-' + n.id, 'aria-current': n.id === now && 'true', onclick: () => openNote(n) }, h('b', {}, n.v.title || 'ไม่มีหัวข้อ'), ' ', n.v.subject && chip(n.v.subject), h('small', {}, n.own ? n.v.body.split('\n')[0] : `เขียนโดย ${nameOf(n.by)} ${ago(n.mod)}`))));
-  if (!list.length) $('n-list').append(h('p', { class: 'empty' }, find ? 'ไม่พบโน้ตที่ค้นหา' : noteTab === 'mine' ? 'ยังไม่มีโน้ต' : 'ยังไม่มีใครแบ่งโน้ต เปิดโน้ตของคุณแล้วกดแบ่งให้กลุ่มได้'));
-  const own = noteTab === 'mine' && nNow, club = noteTab === 'club' && alive(items.get(cNote)) && items.get(cNote);
-  $('n-form').hidden = !own; $('n-read').hidden = !club; $('n-none').hidden = !!(own || club);
-  if (!own) $('n-acts').replaceChildren();
-  if (!club) $('n-read').replaceChildren(); else $('n-read').replaceChildren(h('button', { type: 'button', class: 'small back', onclick: closeNote }, 'กลับไปรายการ'), ...clubNote(club));
-  if (own) {
-    const saved = ownOf('note').find(n => n.id === nNow);
-    if (saved && !nDirty && !nBusy && !$('n-form').contains(document.activeElement)) fillNote(saved.v); // อีกเครื่องแก้โน้ตนี้ ให้ขึ้นตาม ถ้าไม่ได้กำลังพิมพ์อยู่
-    $('n-acts').replaceChildren(...(saved ? ownActs(saved, { closed: closeNote, spot: 'n' }) : []));
-    const go = $('n-share-' + nNow); if (go) go.onclick = async () => { if (nDirty) await saveNote(); const x = ownOf('note').find(n => n.id === nNow); if (x && await share(x)) { cNote = x.id; nNow = null; noteTab = 'club'; renderNotes(); } };
-  }
-};
-$('n-add').onclick = () => openNote();
-$('n-back').onclick = async () => { await saveNote(); if (!nDirty) closeNote(); };
-$('n-search').oninput = renderNotes;
-$('n-form').onsubmit = e => { e.preventDefault(); saveNote(); };
-$('n-form').oninput = () => { nDirty = true; put('n-state', 'กำลังพิมพ์'); clearTimeout(nTimer); nTimer = setTimeout(saveNote, 2500); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveNote(); });
