@@ -211,6 +211,20 @@ main:has(#page-pond:not([hidden])){padding-bottom:0}html:has(#page-pond:not([hid
 .news .thing{overflow-wrap:anywhere}
 .asker>div{flex:1}.asker p{margin:0}.asker .btns{margin-top:6px}
 
+/* ซานตาว่ายน้ำ (santa.js) ผิวน้ำอยู่ที่ 45% ของฉาก */
+.lane{position:absolute;inset:0;overflow:hidden;pointer-events:none;container-type:inline-size}
+.lap{position:absolute;left:0;top:calc(45% + 32px + var(--low,0px));width:156px;margin-top:-64px;animation:lap 64s linear -9s infinite}.lap:has(:hover,:focus-visible){animation-play-state:paused}
+@keyframes lap{0%{transform:translateX(-170px)}48%{transform:translateX(100cqw)}50%{transform:translateX(100cqw) scaleX(-1)}98%{transform:translateX(-170px) scaleX(-1)}100%{transform:translateX(-170px)}}
+#santa,#santa:hover{display:flex;align-items:flex-end;width:100%;height:64px;padding:0;border:0;border-radius:20px;background:none;pointer-events:auto}#santa svg{display:block;width:100%;overflow:hidden}
+.float{animation:dip 2.600s ease-in-out infinite alternate}.sbody{animation:dip 1.800s ease-in-out infinite alternate;transform-origin:120px 76px}@keyframes dip{from{transform:translateY(-1px)}to{transform:translateY(4px)}}.sack{transform-origin:35px 74px}
+.stroke{transform-origin:137px 62px;animation:crawl 1.900s linear infinite}.stroke.far{animation-delay:-.95s}@keyframes crawl{to{transform:rotate(360deg)}}
+.kick{animation:kick .420s ease-in-out infinite alternate}@keyframes kick{to{transform:translateY(7px)}}.cap2{transform-origin:158px 42px;animation:flop 1.800s ease-in-out infinite alternate}@keyframes flop{to{transform:rotate(-7deg)}}
+.foam{animation:foam 1.600s ease-in-out infinite alternate}@keyframes foam{from{transform:translateX(-4px)}to{transform:translateX(4px)}}.spray circle{animation:spray .840s ease-out infinite}.spray circle:nth-child(2){animation-delay:-.3s}.spray circle:nth-child(3){animation-delay:-.55s}@keyframes spray{from{transform:translateY(8px)}60%{opacity:1}to{transform:translate(-9px,-14px);opacity:0}}
+.gift{position:absolute}.gift i,.gift svg{display:block}.afloat{animation:afloat 1.500s ease-in-out infinite alternate}@keyframes afloat{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(5px) rotate(5deg)}}
+.hoho{position:absolute;width:max-content;padding:4px 14px;border-radius:16px;background:var(--moon);color:#241d08;font-size:15px;font-weight:500;animation:hoho .4s cubic-bezier(.3,1.7,.5,1)}@keyframes hoho{from{transform:translateY(10px) scale(.6);opacity:0}}
+.still .lap{left:58%}@media(prefers-reduced-motion:reduce){.lap{left:58%}}
+@media(max-width:600px){.lap{top:calc(44.500% + 22px);width:112px;animation-duration:34s}}
+
 /* ฉากหลังของแต่ละหน้า (scene.js) */
 #scene{position:fixed;inset:0 0 0 60px;background:linear-gradient(#1b4a53,#12363f 34%,#0c242b 72%,#091a20)}
 [data-page=quiz] #scene{background:linear-gradient(#17414a,#10313a 36%,#0b2027 74%,#08171c)}[data-page=cards] #scene{background:linear-gradient(#143b44,#0f2d35 36%,#0a1e24 74%,#07151a)}[data-page=read] #scene{background:linear-gradient(#11343d,#0d2830 36%,#091b21 74%,#071318)}[data-page=log] #scene{background:linear-gradient(#0d2a32,#0a2027 40%,#071519 80%,#050f13)}

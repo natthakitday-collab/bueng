@@ -144,5 +144,6 @@ const Pond = (host, { moving, sky, solo } = {}) => {
       if (moving && p !== shine) { shine = p; moonAt(); }
     },
     ring(id, big) { const s = at.get(id); if (s) ring(s.x, s.y, big); },
+    ringAt(x, y, big) { const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()); ring(p.x, p.y, big); }, // ตำแหน่งบนจอ
   };
 };
