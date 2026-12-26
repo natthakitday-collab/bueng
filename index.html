@@ -13,19 +13,20 @@
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Trirong:wght@300;400;500&display=swap">
-<link rel="stylesheet" id="css" href="style.css?v=5">
+<link rel="stylesheet" id="css" href="style.css?v=6">
 </head>
 <body>
 <div id="gate"><div id="gate-pond"></div><div id="gate-box"></div></div>
 
 <div id="app" hidden>
+<!-- คำใน class="w" ซ่อนบนมือถือ เพราะแถบล่างแคบ -->
 <nav aria-label="เมนู">
-  <a href="#pond"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19c-3-3-3-9 0-13 3 4 3 10 0 13ZM12 19C7 19 4 15 3.500 10.500 7 11 10.500 14 12 19ZM12 19c5 0 8-4 8.500-8.500C17 11 13.500 14 12 19Z"/></svg><span>บึง</span></a>
-  <a href="#work"><b class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4"/></svg><i class="badge" id="due-n" title="งานที่ต้องส่งวันนี้หรือพรุ่งนี้ และที่เลยกำหนด" hidden></i></b><span>งาน</span></a>
+  <a href="#pond"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19c-3-3-3-9 0-13 3 4 3 10 0 13ZM12 19C7 19 4 15 3.500 10.500 7 11 10.500 14 12 19ZM12 19c5 0 8-4 8.500-8.500C17 11 13.500 14 12 19Z"/></svg><span>หน้าหลัก</span></a>
+  <a href="#work"><b class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4"/></svg><i class="badge" id="due-n" title="งานที่ต้องส่งวันนี้หรือพรุ่งนี้ และที่เลยกำหนด" hidden></i></b><span>ปฏิทิน<i class="w">ส่งงาน</i></span></a>
   <a href="#quiz"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3M9 3h6v3H9ZM9 12l1.500 1.500L13.500 10.500M9 17h6"/></svg><span>ข้อสอบ</span></a>
-  <a href="#cards"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="8" width="13" height="12" rx="2"/><path d="M8 4.500h10.500a2 2 0 0 1 2 2V16"/></svg><span>การ์ด</span></a>
+  <a href="#cards"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="8" width="13" height="12" rx="2"/><path d="M8 4.500h10.500a2 2 0 0 1 2 2V16"/></svg><span><i class="w">แฟลช</i>การ์ด</span></a>
   <a href="#notes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5ZM15 4v4h4M8.500 12h7M8.500 16h5"/></svg><span>โน้ต</span></a>
-  <a href="#read"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg><span>อ่าน</span></a>
+  <a href="#read"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg><span><i class="w">ตัว</i>จับเวลา</span></a>
   <a href="#log"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500M12 8v4.500l3 1.800"/></svg><span>ประวัติ</span></a>
 </nav>
 <header id="topbar"><a class="brand" href="#pond">บึงอ่านหนังสือ</a><div><button id="bell"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4ZM10 21h4"/></svg><i class="badge" id="bell-n" hidden></i></button><a id="me" href="#club" aria-label="บัวของฉันและกลุ่ม"></a></div></header>
@@ -38,16 +39,16 @@
       <p class="dimmer" id="hero-me"></p>
       <div class="btns"><button class="main" id="hero-go"></button><button id="hero-round">อ่านพร้อมกัน</button><button id="hero-focus">โหมดโฟกัส</button></div>
     </div></div>
-    <div class="wrap">
+    <div class="under" id="under"><div class="wrap">
       <ul class="rounds" id="hero-rounds" hidden></ul>
-      <a class="goal" href="#read" id="goal-link"><span class="goalrow" id="goal-row"></span><span id="home-goal"></span></a>
+      <a class="goal" href="#read" id="goal-link"><span class="cap" data-k="goal"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19c-3-3-3-9 0-13 3 4 3 10 0 13ZM12 19C7 19 4 15 3.500 10.500 7 11 10.500 14 12 19ZM12 19c5 0 8-4 8.500-8.500C17 11 13.500 14 12 19Z"/></svg></b><span><b class="h2">เป้าอ่านของกลุ่ม</b><small>เวลาอ่านของทุกคนรวมกัน บัวบานครบ 10 ดอกเมื่อถึงเป้า</small></span></span><span class="goalrow" id="goal-row"></span><span id="home-goal"></span></a>
       <div class="quad">
-        <div><div class="head"><h2>งานใกล้ส่ง</h2><button class="small" id="home-task-add">เพิ่มงาน</button></div><ul class="tasks" id="home-due"></ul></div>
-        <div><div class="head"><h2>ของใหม่จากเพื่อน</h2><a href="#log">ประวัติทั้งหมด</a></div><ul class="news" id="home-news"></ul></div>
-        <div><div class="head"><h2>วันสอบ</h2><button class="small" id="home-exam-add">เพิ่มวันสอบ</button></div><div id="home-exams"></div></div>
-        <div><div class="head"><h2>ทบทวนของคุณ</h2></div><div id="review"></div></div>
+        <div><div class="cap" data-k="due"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3M9 3h6v3H9ZM8.500 13.500l2.500 2.500 4.500-5"/></svg></b><div><h2>งานใกล้ส่ง</h2><p>งานที่ต้องส่งใน 7 วันนี้</p></div><button class="small" id="home-task-add">เพิ่มงาน</button></div><ul class="tasks" id="home-due"></ul></div>
+        <div><div class="cap" data-k="news"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4ZM8 9h8M8 12.500h5"/></svg></b><div><h2>ของใหม่จากเพื่อน</h2><p>ใครเพิ่มหรือแก้อะไรล่าสุด</p></div><a href="#log">ดูทั้งหมด</a></div><ul class="news" id="home-news"></ul></div>
+        <div><div class="cap" data-k="exam"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4M12 12.500v3l2 1.200"/></svg></b><div><h2>วันสอบ</h2><p>นับถอยหลังถึงวันสอบของห้อง</p></div><button class="small" id="home-exam-add">เพิ่มวันสอบ</button></div><div id="home-exams"></div></div>
+        <div><div class="cap" data-k="rev"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.300L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.300L4 15M4 20v-5h5"/></svg></b><div><h2>ทบทวนของคุณ</h2><p>ของที่คุณควรกลับมาดู เห็นคนเดียว</p></div></div><div id="review"></div></div>
       </div>
-    </div>
+    </div></div>
   </section>
 
   <section id="page-work" class="wrap" hidden>
@@ -120,7 +121,7 @@
   </section>
 
   <section id="page-read" class="wrap" hidden>
-    <div class="head big"><h1>อ่าน</h1><button id="t-focus">โหมดโฟกัส</button></div>
+    <div class="head big"><h1>ตัวจับเวลา</h1><button id="t-focus">โหมดโฟกัส</button></div>
     <div class="bar"><div class="seg" id="read-seg" role="group" aria-label="มุมมอง"></div></div>
     <div id="read-timer">
       <p class="sub" id="hint"></p>
@@ -178,6 +179,7 @@
     </div>
   </section>
 </main>
+<p id="end" aria-hidden="true" hidden></p>
 
 <aside id="box" aria-label="ตัวจับเวลา" hidden>
   <div><div id="label" role="status"></div><div id="time" role="timer"></div></div>
@@ -186,6 +188,7 @@
 </div>
 
 <div id="tip" role="tooltip" hidden></div>
+<div id="warns" role="status" hidden></div>
 <div id="toast" role="status" hidden></div>
 <datalist id="subjects"></datalist>
 
@@ -195,16 +198,18 @@
 </div>
 
 <!-- แก้ไฟล์ไหนก็ตาม ให้เพิ่มเลข v ทุกบรรทัดพร้อมกัน เครื่องของเพื่อนจะได้ไม่ใช้ไฟล์เก่าปนใหม่ -->
-<script src="config.js?v=5"></script>
-<script src="pond.js?v=5"></script>
-<script src="core.js?v=5"></script>
-<script src="share.js?v=5"></script>
-<script src="work.js?v=5"></script>
-<script src="quiz.js?v=5"></script>
-<script src="sets.js?v=5"></script>
-<script src="learn.js?v=5"></script>
-<script src="read.js?v=5"></script>
-<script src="club.js?v=5"></script>
-<script src="boot.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="pond.js?v=6"></script>
+<script src="deep.js?v=6"></script>
+<script src="core.js?v=6"></script>
+<script src="share.js?v=6"></script>
+<script src="work.js?v=6"></script>
+<script src="quiz.js?v=6"></script>
+<script src="sets.js?v=6"></script>
+<script src="learn.js?v=6"></script>
+<script src="read.js?v=6"></script>
+<script src="club.js?v=6"></script>
+<script src="feel.js?v=6"></script>
+<script src="boot.js?v=6"></script>
 </body>
 </html>

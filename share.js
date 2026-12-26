@@ -45,8 +45,9 @@ const TITLE = {
 const titleOf = (kind, v) => (TITLE[kind]?.(v ?? {}) ?? '').trim();
 
 /* ---------- แปลบรรทัดประวัติเป็นภาษาคน ---------- */
+const warnText = w => { const far = w.filter(n => n), last = w.includes(0) ? 'วันส่ง' : ''; return !w.length ? 'ไม่เตือน' : [far.length && `${far.length > 1 ? far.slice(0, -1).join(', ') + ' และ ' : ''}${far.at(-1)} วันก่อนส่ง`, last].filter(Boolean).join(' กับ'); };
 const FIELDS = {
-  task: [['subject', 'วิชา'], ['detail', 'รายละเอียด'], ['date', 'วันส่ง', dayText], ['time', 'เวลาส่ง', clockText], ['imgs', 'รูป', x => arr(x).length + ' รูป']],
+  task: [['subject', 'วิชา'], ['detail', 'รายละเอียด'], ['date', 'วันส่ง', dayText], ['time', 'เวลาส่ง', clockText], ['imgs', 'รูป', x => arr(x).length + ' รูป'], ['warn', 'เตือนก่อนส่ง', x => warnText(warnDays(x))]],
   exam: [['name', 'ชื่อ'], ['date', 'วันสอบ', dayText], ['time', 'เวลา', clockText]],
   period: [['subject', 'วิชา'], ['day', 'วัน', d => DAYS[d]], ['from', 'เริ่ม'], ['to', 'จบ'], ['room', 'ห้อง'], ['teacher', 'ครู']],
   subject: [['name', 'ชื่อ'], ['color', 'สี', i => COLORS[i]?.[0]]],

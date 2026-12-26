@@ -59,6 +59,14 @@ nav a[aria-current] svg{color:var(--accent)}
 nav a span{opacity:0;transform:translateX(-8px);transition:.3s var(--out)}
 nav:has(:focus-visible){width:200px}nav:has(:focus-visible) span{opacity:1;transform:none}
 @media(hover:hover){nav:hover{width:200px;box-shadow:12px 0 40px #0008}nav:hover span{opacity:1;transform:none}}
+nav .w{font-style:normal}
+@media(hover:hover) and (min-width:601px){ /* ชี้ปุ่มไหน ปุ่มนั้นพองขึ้น มีขอบสี และดันปุ่มบนล่างออกเล็กน้อย */
+nav a{isolation:isolate;transition:color .2s,transform .4s cubic-bezier(.3,1.8,.5,1)}
+nav a::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:28px;transition:inset .4s cubic-bezier(.3,1.8,.5,1),background .2s,box-shadow .2s}
+nav a:hover{transform:scale(1.04)}nav a:hover svg{color:var(--accent)}
+nav a:hover::before{inset:-5px -3px;background:var(--up);box-shadow:inset 0 0 0 2px var(--accent)}
+nav a:has(~a:hover){transform:translateY(-6px)}nav a:hover~a{transform:translateY(6px)}
+}
 .ic{position:relative;display:flex;flex:none}
 #topbar{position:absolute;inset:0 0 auto 60px;z-index:2;pointer-events:none}
 #topbar{display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 18px 0 24px}
@@ -101,11 +109,11 @@ nav:has(:focus-visible){width:200px}nav:has(:focus-visible) span{opacity:1;trans
 .fly{animation:fly 9s ease-in-out infinite alternate}
 @keyframes fly{0%{transform:none;opacity:0}30%{opacity:1}60%{opacity:.2}100%{transform:translate(70px,-46px);opacity:.9}}
 .moon{transition:transform 1s linear}
-#page-pond .wrap{padding-top:20px}
 .rounds{display:grid;gap:8px;margin-bottom:8px}
 .round{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 18px;border-radius:20px;background:var(--up)}
 .round>div{flex:1 1 260px}.round p{margin:0}
 .faces{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px!important}.faces span:last-child{margin-left:4px;font-size:14px}
+/* ใต้บึง */
 .goal{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;margin:8px 0 28px;padding:8px 0;border-radius:16px;text-decoration:none}
 a.goal:hover{color:var(--accent)}
 .goalrow{display:grid;grid-template-columns:repeat(10,1fr);flex:1 1 320px;max-width:560px}
@@ -113,7 +121,42 @@ a.goal:hover{color:var(--accent)}
 .goalrow .dim{opacity:.45}
 .goalrow .petal{transition-delay:calc(var(--n)*70ms)}
 .goal.big{background:var(--card);border-radius:20px;padding:18px 22px;margin:0 0 28px}
-.quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px}
+.quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 32px}
+.under{position:relative;isolation:isolate;margin-top:-24px}
+.under .wrap{position:relative;padding-top:92px;padding-bottom:400px;pointer-events:none}.under .wrap>*{pointer-events:auto}.under .quad{pointer-events:none}.under .quad>div{pointer-events:auto}
+.under .goal,.under .quad>div,.under .round{border:1.5px solid #3b6870;border-radius:22px;background:#0b1b20f2;box-shadow:0 14px 34px #0006}
+.under .goal{margin:0 0 44px;padding:0 22px 16px;overflow:hidden}.under a.goal:hover{color:inherit;border-color:var(--accent)}body:has(#demo) #warns{top:122px}
+.under .quad>div{padding:0 20px 18px;overflow:hidden}
+.cap{display:flex;align-items:center;gap:12px;margin:0 -20px 10px;padding:12px 20px;border-bottom:1.5px solid #3b6870;background:#17363f}
+.cap>b{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--k);color:#0b1b20}.cap>:nth-child(2){flex:1}
+.cap h2,.cap .h2{display:block;font-size:18px;font-weight:600;line-height:1.4}.cap p,.cap small{display:block;margin:0;color:#b9cac8;font-size:14px;line-height:1.45}.cap a{flex:none;font-size:14px}.cap button{flex:none;background:#0b1b2080}
+.cap[data-k=due]{--k:#ff93a8}.cap[data-k=news]{--k:#8eb3ff}.cap[data-k=exam]{--k:#f0c551}.cap[data-k=rev]{--k:#9bd6a4}.cap[data-k=goal]{--k:#f6e6b4;flex:1 1 100%;margin:0 -22px 6px;padding:12px 22px}.under .rounds{margin-bottom:24px}
+main:has(#page-pond:not([hidden])){padding-bottom:0}html:has(#page-pond:not([hidden])),body:has(#page-pond:not([hidden])){background:#040c0f}
+.sea{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(#1f525a,#174149 14%,#0f2f37 38%,#0a2027 66%,#07161b 88%,#040c0f) 0 25px no-repeat}
+.sea svg{display:block;overflow:visible}.sea>svg,.sea>i,.sea>div{position:absolute}
+.sea .wave{top:0;left:0;width:200%;height:26px;animation:wave 16s linear infinite}.wave path{fill:#1f525a}.wave .crest{fill:none;stroke:#a8d8d2;stroke-width:2;opacity:.55;vector-effect:non-scaling-stroke}
+@keyframes wave{to{transform:translateX(-25%)}}
+.ray{top:20px;height:min(720px,60%);background:linear-gradient(#f6e6b433,#f6e6b400);transform:skewX(-14deg);transform-origin:top;animation:ray 9s ease-in-out infinite alternate}
+@keyframes ray{from{opacity:.25}to{opacity:.9;transform:skewX(-9deg)}}
+.stem2{top:22px;width:40px;height:100%;margin-left:-20px}.stem2 path{fill:none;stroke:#1d5249;stroke-width:5;vector-effect:non-scaling-stroke}
+.under-pad{top:20px;transform:translateX(-50%);fill:#12403a}
+.dots{inset:0;width:100%;height:100%;fill:#bfe3d6;opacity:.55}.speck{animation:tw 4s ease-in-out infinite alternate}
+.swim{animation:swim var(--sec) linear infinite}
+@keyframes swim{0%{transform:translateX(calc(var(--far)*-1))}25%{transform:translate(0,-10px)}48%{transform:translateX(var(--far))}50%{transform:translateX(var(--far)) scaleX(-1)}75%{transform:translate(0,12px) scaleX(-1)}98%{transform:translateX(calc(var(--far)*-1)) scaleX(-1)}100%{transform:translateX(calc(var(--far)*-1))}}
+.swim[data-n=scholar]{animation:hover var(--sec) ease-in-out infinite alternate}@keyframes hover{to{transform:translateY(-9px)}}
+.sea .tail{animation:tail .9s ease-in-out infinite alternate}@keyframes tail{from{transform:scaleX(1)}to{transform:scaleX(.72) skewY(5deg)}}
+.sea .fin{animation:fin 1.6s ease-in-out infinite alternate}@keyframes fin{to{transform:rotate(16deg)}}
+.stream{width:20px;height:0}.stream i,.pop{position:absolute;width:var(--s);height:var(--s);border-radius:50%;border:1.3px solid #c5e8e2;background:#c5e8e222}.stream i{animation:rise 9s linear infinite}
+@keyframes rise{0%{transform:translateY(0) scale(.5);opacity:0}12%{opacity:.8}80%{opacity:.6}100%{transform:translate(14px,-300px);opacity:0}}
+.sea .mud{left:0;bottom:0;width:100%;height:230px;fill:#081a1e}.sea .mud.back{height:300px;fill:#0d2a30}.sea .mud.front{bottom:-4px;height:154px;fill:#040c0f}
+.sea .weed{bottom:0;transform-origin:50% 100%;animation:sway 6s ease-in-out infinite alternate}@keyframes sway{from{transform:skewX(-5deg)}to{transform:skewX(6deg)}}
+.f0{rotate:-5deg}.f3{rotate:7deg}.f4{rotate:-3deg}.f2{rotate:4deg}
+.shine{position:absolute;left:50%;top:50%;width:520px;height:360px;margin:-180px 0 0 -260px;background:radial-gradient(closest-side,#f6d77f59,#f6d77f1f 50%,#f6d77f00);animation:ray2 5s ease-in-out infinite alternate}@keyframes ray2{from{opacity:.7}}
+.blink{animation:blink 6s infinite;transform-box:fill-box;transform-origin:center}@keyframes blink{0%,92%,100%{transform:none}96%{transform:scaleY(.1)}}
+#sparks{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none}#sparks::backdrop{display:none}
+#sparks i{position:absolute}.petal-bit{width:7px;height:13px;border-radius:50% 50% 50% 50%/70% 70% 30% 30%}.drop-bit{width:6px;height:6px;border-radius:50%}
+#end{position:fixed;left:60px;right:0;bottom:0;margin:0;padding:10px;text-align:center;color:var(--dim);font-size:15px;pointer-events:none;transform:translateY(calc(100% - var(--pull,0px)*.8))}
+@media(hover:hover) and (pointer:fine){html{overscroll-behavior-y:none}} /* กันเครื่อง Mac เด้งซ้อนกับที่เราทำ */
 .exam,#review a{display:flex;align-items:baseline;gap:14px;width:100%;min-height:64px;padding:6px 0;border:0;border-radius:0;text-align:left;text-decoration:none}
 .exam:hover,#review a:hover{background:none;color:var(--accent)}
 .exam b,#review b{font:300 52px/1.2 var(--head);font-variant-numeric:tabular-nums}
@@ -371,6 +414,11 @@ form .forms label{position:relative;display:grid;justify-items:center;gap:0;widt
 .wait::after{content:"";display:inline-block;width:10px;height:10px;margin-left:12px;border-radius:50%;border:1.5px solid var(--accent);animation:ring 1.4s ease-out infinite}
 @keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(2.2);opacity:0}}
 
+#warns{position:fixed;top:64px;right:16px;z-index:2;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 160px);overflow:auto;padding:0 16px 14px;border:1.5px solid var(--accent);border-radius:22px;background:var(--bg);box-shadow:0 14px 44px #000a;animation:drop .6s var(--out)}
+#warns .cap{margin:0 -16px 8px;padding:10px 16px}@keyframes drop{from{opacity:0;transform:translateY(-16px) scale(.97)}}
+.warnset{margin:18px 0 0;padding:0;border:0}.warnset legend{padding:0;font-weight:600}.warnset .check{display:flex;align-items:center;gap:10px;min-height:44px;margin:0}.warnset p{margin:6px 0 0}
+.picks{display:flex;flex-wrap:wrap;gap:6px}.warnset .picks label{position:relative;margin:0;cursor:pointer}.picks input[type=checkbox]{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.picks span{display:grid;place-items:center;min-height:40px;padding:0 15px;border:1px solid var(--line);border-radius:20px;color:var(--dim)}.picks input:checked+span{border-color:var(--accent);background:#ff93a826;color:var(--ink);font-weight:500}.picks input:focus-visible+span{outline:2px solid var(--moon);outline-offset:2px}
 #toast{position:fixed;left:50%;bottom:96px;z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(560px,calc(100vw - 24px));padding:10px 12px 10px 20px;border:1px solid var(--line);border-radius:24px;background:var(--deep);box-shadow:0 10px 34px #000a;transform:translateX(-50%);animation:up .4s var(--out)}
 #toast span{padding:4px 8px 4px 0}
 @keyframes up{from{transform:translate(-50%,20px);opacity:0}}
@@ -398,14 +446,14 @@ form .forms label{position:relative;display:grid;justify-items:center;gap:0;widt
 #table{grid-template-columns:minmax(0,1fr)}.col:not(.shown){display:none}#table-days{display:flex}#table-days button{flex:1;padding:0}.col h3{display:none}.col{padding:2px 8px 8px}.period{grid-template-columns:auto 1fr;gap:2px 12px;font-size:16px}
 }
 @media(max-width:600px),(hover:none){ /* จอสัมผัสชี้เมาส์ไม่ได้ เมนูจึงย้ายลงล่างและโชว์ชื่อตลอด */
-#app{padding:0 0 68px}#topbar{left:0}
+#app{padding:0 0 68px}#topbar{left:0}#end{left:0;bottom:68px}
 nav,nav:hover,nav:has(:focus-visible){inset:auto 0 0;width:auto;display:flex;padding:6px 2px;box-shadow:none}
 nav a{flex:1;flex-direction:column;justify-content:center;gap:0;height:54px;margin:0;padding:0;font-size:13px;line-height:1.5}
-nav a span{opacity:1;transform:none}
+nav a span{opacity:1;transform:none}nav .w{display:none}
 #box{bottom:80px}#toast{bottom:160px}
 }
 @media(max-width:600px){
-.wrap{padding:68px 16px 0}#page-pond .wrap{padding-top:14px}.over{padding:62px 16px 0}#topbar{padding:0 8px 0 16px}
+.wrap{padding:68px 16px 0}.under .wrap{padding-top:64px;padding-bottom:380px}.quad{gap:44px}.under .goal{padding:0 16px 14px;margin-bottom:40px}.under .quad>div{padding:0 16px 16px}.cap,.cap[data-k=goal]{margin-inline:-16px;padding:10px 14px;gap:10px}.find.wide,.stem2:nth-of-type(4n+3){display:none}.f1,.f5{display:none}.f2{left:66%!important}.f3{left:46%!important}.f4{left:16%!important}.f6{left:82%!important}.swim[data-n=scholar]{left:7%!important;bottom:150px!important}.swim[data-n=scholar] .dart{scale:none!important}.over{padding:62px 16px 0}#topbar{padding:0 8px 0 16px}
 .hero{height:690px;min-height:0}.over .btns{gap:6px}.over button{padding:0 clamp(7px,2.7vw,11px);font-size:clamp(14px,4vw,15px)}
 .setlist button{padding:0 14px}#sets details{padding-inline:14px}
 article,.set{padding-inline:14px}

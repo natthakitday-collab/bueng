@@ -90,8 +90,10 @@ service cloud.firestore {
       function due(v) {
         return 'month' in v ? v.date == '' && v.time == '' && v.month is string && v.month.matches('[0-9]{4}-[0-9]{2}') : day(v.date) && hour(v.time);
       }
+      // เตือนทุกคนกี่วันก่อนส่ง ว่าง = ไม่เตือน ไม่มีช่องนี้ = 7 กับ 3 วัน
+      function early(l) { return l is list && l.size() <= 7 && l.hasOnly([14, 7, 5, 3, 2, 1, 0]); }
       function shape(k, v) {
-        return k == 'task' ? v.keys().hasOnly(['subject', 'detail', 'date', 'time', 'imgs', 'month']) && str(v.subject, 1, 40) && str(v.detail, 0, 1000) && due(v) && v.imgs is list && v.imgs.size() <= 4
+        return k == 'task' ? v.keys().hasOnly(['subject', 'detail', 'date', 'time', 'imgs', 'month', 'warn']) && (!('warn' in v) || early(v.warn)) && str(v.subject, 1, 40) && str(v.detail, 0, 1000) && due(v) && v.imgs is list && v.imgs.size() <= 4
           : k == 'say' ? v.keys().hasOnly(['text']) && str(v.text, 1, 1000)
           : k == 'part' ? v.keys().hasOnly(['text', 'who', 'done']) && str(v.text, 1, 200) && str(v.who, 0, 128) && v.done is bool
           : k == 'question' ? v.keys().hasOnly(['subject', 'ask', 'choices', 'answer', 'why', 'img']) && str(v.subject, 0, 40) && str(v.ask, 1, 4000) && v.choices is list && v.choices.size() >= 2 && v.choices.size() <= 5 && whole(v.answer, 0, v.choices.size() - 1) && str(v.why, 0, 4000)

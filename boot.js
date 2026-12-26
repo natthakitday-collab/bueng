@@ -8,7 +8,7 @@ renderAll = () => {
     const soon = tasks().filter(x => !sent(x.id) && daysTo(x.v.date) <= 1 && daysTo(x.v.date) >= -14).length;
     put('due-n', String(soon)); $('due-n').hidden = !soon;
     if (my && $('me').dataset.sig !== my.hue + '.' + my.form) { $('me').dataset.sig = my.hue + '.' + my.form; $('me').replaceChildren(face(me.uid)); }
-    badgeBell(); checkRound(); settleRooms();
+    badgeBell(); showWarnings(); checkRound(); settleRooms();
     if (page !== 'log' || logTab !== 'log') closeLog();
     PAINT[page]?.();
     for (const d of document.querySelectorAll('dialog[open]')) d.paint?.();

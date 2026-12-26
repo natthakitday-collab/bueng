@@ -67,7 +67,7 @@ window.openDemo = () => {
   add('poom', D + 30, 'say', { text: 'สไลด์ช่วงแรกเสร็จแล้ว ส่งลิงก์ให้ในห้องเรียนนะ' }, show);
   const math = add('fon', 1.6 * D, 'task', { subject: 'คณิตศาสตร์', detail: 'แบบฝึกหัด 3.2 เรื่องลอการิทึม ข้อคู่', date: school(1), time: '', imgs: [] });
   flag('win', 5 * 60, math, 'ครูเลื่อนเป็นข้อคี่ทั้งหมด ข้อคู่ทำในห้องแล้ว');
-  add('ohm', 26 * 60, 'task', { subject: 'ฟิสิกส์', detail: 'รายงานการทดลองเรื่องการเคลื่อนที่แนวตรง กลุ่มละ 1 เล่ม', date: school(5), time: '16:00', imgs: [] });
+  add('ohm', 6 * D, 'task', { subject: 'ฟิสิกส์', detail: 'รายงานการทดลองเรื่องการเคลื่อนที่แนวตรง กลุ่มละ 1 เล่ม', date: school(5), time: '16:00', imgs: [] });
   add('ploy', 7 * 60, 'task', { subject: 'สังคมศึกษา', detail: 'สรุปข่าวสิ่งแวดล้อม 1 หน้า พร้อมที่มา', date: school(6), time: '', imgs: [] });
   add('aom', 55, 'task', { subject: 'เคมี', detail: 'ดูคลิปเรื่องพันธะเคมีแล้วตอบคำถามท้ายคลิป', date: school(3), time: '20:00', imgs: [] });
   const twin = add('guy', 1.4 * D, 'task', { subject: 'คณิตศาสตร์', detail: 'การบ้านลอการิทึม', date: school(1), time: '', imgs: [] });

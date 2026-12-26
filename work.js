@@ -84,13 +84,47 @@ const openTask = id => {
     const pics = sig === x.id + x.v.imgs ? info.querySelector('.pics') : x.v.imgs.length > 0 && h('div', { class: 'pics' }, x.v.imgs.map((p, i) => thumb(p, `ดูรูปที่ ${i + 1} แบบใหญ่`)));
     sig = x.id + x.v.imgs;
     info.replaceChildren(...[h('p', { class: 'due' }, `ส่ง ${fullDay(toDate(x.v.date))}${x.v.time ? ` ก่อน ${x.v.time} น.` : ''}`), x.v.detail && h('p', { class: 'text' }, x.v.detail), pics,
-      byline(x), x.gone && h('p', { class: 'late' }, `ลบโดย ${nameOf(x.ed)} ${ago(x.mod)}`), flagBox(x), !x.gone && tickBox(x, 'd', true),
+      !x.gone && h('p', { class: 'when', id: 'd-warn' }, x.v.warn.length ? `เตือนทุกคน ${warnText(x.v.warn)}` : 'ไม่มีข้อความเตือน'), byline(x), x.gone && h('p', { class: 'late' }, `ลบโดย ${nameOf(x.ed)} ${ago(x.mod)}`), flagBox(x), !x.gone && tickBox(x, 'd', true),
       h('div', { class: 'btns' }, x.gone ? can(x) && h('button', { type: 'button', class: 'small', onclick: () => restore(id) }, 'กู้คืน') : actsOf(x, { edit: () => taskForm(items.get(id)), closed: () => d.close() }))].filter(Boolean));
     const ps = under(id, 'part'), ts = under(id, 'say');
     parts.replaceChildren(...(ps.length ? ps.map(partRow) : [h('li', { class: 'empty' }, 'งานกลุ่มใส่งานย่อยไว้ตรงนี้ แล้วเลือกว่าใครทำ')]));
     talks.replaceChildren(...ts.map(talkRow));
   };
   d.paint();
+};
+
+/* ---------- เตือนก่อนส่ง ---------- */
+const soonTasks = () => { const end = plus(today, 14); return tasks().filter(x => x.v.date <= end); };
+const wasWarned = () => keep.me.warned ?? 0; // เวลาที่กดรับทราบล่าสุด
+// งานที่ถึงวันเตือนแล้วและยังไม่ติ๊กส่ง งานที่เพิ่งเพิ่มหลังวันเตือนไม่นับ เพราะขึ้นในของใหม่อยู่แล้ว
+const warnings = () => soonTasks().filter(x => x.v.date >= today && !sent(x.id)).flatMap(x => {
+  const n = Math.min(...x.v.warn.filter(n => n >= daysTo(x.v.date))), date = isFinite(n) && plus(x.v.date, -n);
+  return date && date > iso(new Date(x.at)) ? [{ x, at: +toDate(date) }] : [];
+}).sort((a, b) => byDate(a.x, b.x));
+const newWarnings = () => warnings().filter(w => w.at > wasWarned());
+const heard = () => send([['merge', mineAt('keep/me'), { warned: now() }]]);
+const warnRow = ({ x, at }, spot, fresh) => h('li', { class: fresh ? 'new' : '' }, face(x.by), h('button', { class: 'open', id: `${spot}-${x.id}`, onclick: () => openTask(x.id) },
+  h('span', {}, h('b', {}, `${inDays(x.v.date)}ต้องส่งงาน${x.v.subject}`), x.v.detail && ' ' + cutTo(x.v.detail, 90)), h('span', { class: 'when' }, `ส่ง${fullDay(toDate(x.v.date))}${x.v.time ? ` ก่อน ${x.v.time} น.` : ''}`)));
+const warnBox = $('warns');
+let warnSig = '';
+const showWarnings = () => { // ข้อความเด้งตอนเปิดเว็บ ไม่ขึ้นระหว่างสอบ
+  const list = ready && !S.exam ? newWarnings() : [], sig = list.map(w => w.x.id + w.x.mod + w.at).join() + today;
+  warnBox.hidden = !list.length;
+  if (!list.length || sig === warnSig) return;
+  warnSig = sig;
+  warnBox.replaceChildren(h('div', { class: 'cap', 'data-k': 'due' }, h('b', {}, icon('bell')), h('div', {}, h('h2', {}, 'ข้อความเตือน'), h('p', {}, list.length > 1 ? `มี ${list.length} งานใกล้ส่ง` : 'มีงานใกล้ส่ง'))),
+    h('ul', { class: 'news' }, list.slice(0, 3).map(w => warnRow(w, 'warn')), list.length > 3 && h('li', { class: 'empty' }, `และอีก ${list.length - 3} งาน ดูได้ที่กระดิ่ง`)),
+    h('div', { class: 'btns' }, h('button', { class: 'main small', id: 'warn-ok', onclick: () => { warnBox.hidden = true; heard(); } }, 'รับทราบ')));
+};
+const warnPick = value => { // เลือกว่าจะเตือนไหม และเตือนวันไหนบ้าง
+  const on = h('input', { type: 'checkbox', id: 'f-warn' }), days = h('div', { class: 'picks' }, [14, 7, 5, 3, 2, 1, 0].map(n => h('label', {}, h('input', { type: 'checkbox', id: 'f-warn-' + n, value: String(n) }), h('span', {}, n ? `${n} วัน` : 'วันส่ง'))));
+  const boxes = [...days.querySelectorAll('input')], note = h('p', { class: 'when' }), get = () => on.checked ? boxes.filter(b => b.checked).map(b => +b.value) : [];
+  const paint = () => { days.hidden = !on.checked; put(note, on.checked ? `${warnText(get()) === 'ไม่เตือน' ? 'เลือกอย่างน้อย 1 วัน' : `ทุกคนที่ยังไม่ติ๊กส่งจะได้ข้อความ ${warnText(get())}`}` : 'ไม่มีข้อความเตือนงานนี้'); };
+  on.checked = value.length > 0;
+  for (const b of boxes) b.checked = (value.length ? value : WARN).includes(+b.value);
+  on.onchange = paint; days.onchange = () => { if (!boxes.some(b => b.checked)) { on.checked = false; for (const b of boxes) b.checked = WARN.includes(+b.value); } paint(); };
+  paint();
+  return { get, el: h('fieldset', { class: 'warnset' }, h('legend', {}, 'ข้อความเตือน'), h('label', { class: 'check' }, on, 'เตือนทุกคนในกลุ่มก่อนส่ง'), days, note) };
 };
 
 /* ---------- ฟอร์มงาน ---------- */
@@ -126,7 +160,7 @@ const subjectBox = (name, onchange) => { // ช่องวิชา วิช�
   } };
 };
 const taskForm = (x, init = {}) => {
-  const v = x?.v ?? { detail: '', date: '', time: '', imgs: [], ...init }, hint = h('div', { class: 'dup', role: 'status' });
+  const v = x?.v ?? { detail: '', date: '', time: '', imgs: [], warn: WARN, ...init }, warn = warnPick(v.warn), hint = h('div', { class: 'dup', role: 'status' });
   const detail = h('textarea', { id: 'f-detail', rows: 3, maxlength: 1000, value: v.detail }), date = h('input', { type: 'date', id: 'f-date', required: true, value: v.date }), time = h('input', { type: 'time', id: 'f-time', value: v.time });
   const next = h('button', { type: 'button', class: 'small', id: 'f-next', hidden: true }), pics = picBox(v.imgs, 4), save = h('button', { class: 'main' }, 'บันทึก');
   const look = () => { // มีงานวิชาเดียวกัน ส่งวันเดียวกันอยู่แล้วหรือยัง
@@ -141,6 +175,7 @@ const taskForm = (x, init = {}) => {
     e.preventDefault();
     if (!subject.name()) return say('ใส่ชื่อวิชาก่อน');
     const id = x?.id ?? Cloud.newId(), ops = [], list = pics.list, data = { subject: subject.name(), detail: detail.value.trim(), date: date.value, time: time.value, imgs: list.map(p => p.id) };
+    if (warn.get().join() !== WARN.join()) data.warn = warn.get(); // ค่าปกติไม่ต้องเขียน
     subject.write(ops);
     for (const p of list) if (p.data) addPic(ops, p, id);
     for (const old of v.imgs) if (!data.imgs.includes(old)) ops.push(['del', 'images/' + old]);
@@ -148,11 +183,11 @@ const taskForm = (x, init = {}) => {
     save.disabled = true;
     const ok = await send(ops);
     save.disabled = false;
-    if (!ok) return;
+    if (!ok) { if (data.warn && d.querySelector('.err').textContent === TROUBLE['permission-denied']) say(isOwner() ? 'บันทึกวันเตือนแบบนี้ไม่ได้ ต้องวางกติกาใหม่จากไฟล์ firestore.rules ใน Firebase ก่อน ระหว่างนี้ใช้ 7 กับ 3 วันได้' : 'วันเตือนแบบนี้ยังใช้ไม่ได้ รอเจ้าของเว็บเปิดใช้ก่อน ระหว่างนี้ใช้ 7 กับ 3 วันได้'); return; }
     view = monthOf(toDate(data.date));
     d.close(); toast(x ? 'แก้งานแล้ว' : 'เพิ่มงานแล้ว ทุกคนในกลุ่มเห็นแล้ว'); refresh();
   } }, field('วิชา', subject.input), subject.colors, field('รายละเอียด', detail),
-    h('div', { class: 'two' }, field('วันส่ง', date), field('เวลาส่ง (ไม่ใส่ก็ได้)', time)), next, hint, pics.el, h('div', { class: 'btns' }, save, h('button', { type: 'button', onclick: () => d.close() }, 'ยกเลิก'))), { wide: true });
+    h('div', { class: 'two' }, field('วันส่ง', date), field('เวลาส่ง (ไม่ใส่ก็ได้)', time)), next, hint, warn.el, pics.el, h('div', { class: 'btns' }, save, h('button', { type: 'button', onclick: () => d.close() }, 'ยกเลิก'))), { wide: true });
   d.addEventListener('paste', e => { if (e.clipboardData.files.length) { e.preventDefault(); d.dirty = true; pics.take(e.clipboardData.files); } });
   subject.sync();
   (x ? detail : subject.input).focus();

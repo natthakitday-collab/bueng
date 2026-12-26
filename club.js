@@ -30,20 +30,21 @@ const askRow = a => {
   return h('li', { class: 'asker' }, art, h('div', {}, h('p', {}, h('b', {}, a.v.name), ' ขอเข้ากลุ่ม'), h('p', { class: 'when' }, a.email), h('div', { class: 'btns' }, h('button', { class: 'main small', id: 'ask-yes-' + a.id, onclick: () => approve(a) }, 'รับเข้ากลุ่ม'), no)));
 };
 const badgeBell = () => {
-  const n = freshNews().length + asks.size + flagged().length;
+  const n = newWarnings().length + freshNews().length + asks.size + flagged().length;
   put('bell-n', n > 99 ? '99+' : String(n)); $('bell-n').hidden = !n;
   $('bell').setAttribute('aria-label', n ? `ของใหม่ ${n} อย่าง` : 'ของใหม่');
 };
 $('bell').onclick = () => {
-  const since = seenAt(), todo = h('div'), list = h('ul', { class: 'news' }), d = sheet('ของใหม่', [todo, list]);
+  const since = seenAt(), old = wasWarned(), todo = h('div'), list = h('ul', { class: 'news' }), d = sheet('ของใหม่', [todo, list]);
   d.paint = () => {
     const a = [...asks.values()], f = flagged(), all = news().slice(0, 40);
-    todo.replaceChildren(...(a.length || f.length ? [h('h3', {}, 'รอคุณจัดการ'), h('ul', { class: 'news' }, a.map(askRow), f.map(x => h('li', {}, h('span', { class: 'face bad' }, icon('flag')), h('button', { class: 'open', id: 'todo-' + x.id, onclick: () => openThing(x) }, h('span', {}, `มีคนแจ้งว่า${KIND[x.kind]}ผิด `, h('span', { class: 'thing' }, titleOf(x.kind, x.v))), h('span', { class: 'when' }, flagsOf(x).map(([u, w]) => `${nameOf(u)}: ${cutTo(str(w), 60)}`).join(' ')))))), h('h3', {}, 'ที่เพื่อนเพิ่มหรือแก้')] : []));
+    const w = warnings();
+    todo.replaceChildren(...(w.length ? [h('h3', {}, 'ข้อความเตือนส่งงาน'), h('ul', { class: 'news', id: 'bell-warns' }, w.map(y => warnRow(y, 'bwarn', y.at > old)))] : []), ...(a.length || f.length ? [h('h3', {}, 'รอคุณจัดการ'), h('ul', { class: 'news' }, a.map(askRow), f.map(x => h('li', {}, h('span', { class: 'face bad' }, icon('flag')), h('button', { class: 'open', id: 'todo-' + x.id, onclick: () => openThing(x) }, h('span', {}, `มีคนแจ้งว่า${KIND[x.kind]}ผิด `, h('span', { class: 'thing' }, titleOf(x.kind, x.v))), h('span', { class: 'when' }, flagsOf(x).map(([u, w]) => `${nameOf(u)}: ${cutTo(str(w), 60)}`).join(' ')))))), h('h3', {}, 'ที่เพื่อนเพิ่มหรือแก้')] : []));
     list.replaceChildren(...(all.length ? all.map(x => newsRow(x, 'news', x.mod > since)) : [h('li', { class: 'empty' }, 'ยังไม่มีอะไรใหม่')]));
   };
   d.paint();
   const top = Math.max(0, ...news().map(x => x.mod));
-  if (top > since) send([['merge', mineAt('keep/me'), { seen: top }]]); // เปิดดูแล้ว ตัวเลขหายไป
+  if (top > since || newWarnings().length) send([['merge', mineAt('keep/me'), { seen: Math.max(top, since), warned: now() }]]); // เปิดดูแล้ว ตัวเลขหายไป
 };
 
 /* ---------- หน้าบึง: ส่วนล่าง ---------- */

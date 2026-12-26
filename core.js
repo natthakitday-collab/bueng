@@ -85,8 +85,10 @@ const memo = new Map();
 const cached = (key, make) => { const m = memo.get(key); if (m?.ver === ver) return m.val; const val = make(); memo.set(key, { ver, val }); return val; };
 
 const str = x => typeof x === 'string' ? x : '', arr = x => Array.isArray(x) ? x : [];
+const WARN = [7, 3]; // งานที่ไม่ได้ตั้งไว้ เตือนก่อนส่ง 7 กับ 3 วัน
+const warnDays = w => Array.isArray(w) ? w.filter(n => Number.isInteger(n) && n >= 0).sort((a, b) => b - a) : WARN;
 const NEAT = { // ข้อมูลมาจากคนอื่น จัดรูปให้ครบก่อนใช้ หน้าเว็บจะได้ไม่พังเพราะรายการเดียว
-  task: v => ({ subject: str(v.subject), detail: str(v.detail), date: str(v.date), time: str(v.time), imgs: arr(v.imgs).map(String) }),
+  task: v => ({ subject: str(v.subject), detail: str(v.detail), date: str(v.date), time: str(v.time), imgs: arr(v.imgs).map(String), warn: warnDays(v.warn) }),
   question: v => ({ subject: str(v.subject), ask: str(v.ask), choices: arr(v.choices).map(String), answer: +v.answer || 0, why: str(v.why), img: str(v.img) || null }),
   deck: v => ({ title: str(v.title), subject: str(v.subject), cards: arr(v.cards).filter(c => c?.id).map(c => ({ id: String(c.id), f: String(c.f ?? ''), b: String(c.b ?? '') })) }),
   room: v => ({ ...v, qs: arr(v.qs).map(String) }),

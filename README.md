@@ -54,6 +54,8 @@
 | `work.js` `quiz.js` `learn.js` `read.js` `club.js` | หน้างาน ข้อสอบ การ์ดกับโน้ต อ่าน ประวัติกับกลุ่ม |
 | `sets.js` | ชุดสอบกลาง และอันดับคะแนนสอบ |
 | `pond.js` | วาดบึงบัว |
+| `deep.js` | วาดใต้บึง ฉากหลังส่วนล่างของหน้าหลัก |
+| `feel.js` | กลีบบัวกระเด็นเมื่อกดปุ่ม และหน้าที่ยืดเมื่อเลื่อนสุด |
 | `boot.js` | หน้าก่อนเข้ากลุ่ม และเริ่มเว็บ (โหลดไฟล์สุดท้าย) |
 | `cloud.js` | ตัวเชื่อม Firebase สร้างจาก `src/cloud.mjs` ห้ามแก้ตรง ๆ |
 | `demo.js` | ฐานข้อมูลจำลองของหน้าลองเล่น |
@@ -89,7 +91,7 @@ users/{uid}/...            ของส่วนตัว: keep/ticks keep/marks
 `items` ใช้โครงเดียวกันทุกแบบ `by` คือคนกรอก `ed` คือคนแก้ล่าสุด `gone` คือเวลาที่ลงถังขยะ `of` คือ id ของรายการแม่ ส่วน `v` ต่างกันตาม `kind`:
 
 ```
-task      { subject, detail, date, time, imgs, month? }   month ใช้แทน date เมื่อยังไม่รู้วันส่ง
+task      { subject, detail, date, time, imgs, month?, warn? }   month ใช้แทน date เมื่อยังไม่รู้วันส่ง warn คือเตือนกี่วันก่อนส่ง เช่น [7, 1] ว่าง = ไม่เตือน ไม่มีช่องนี้ = 7 กับ 3
 say       { text }             ความเห็นใต้งาน       help    { text, done }       คำถามใต้โจทย์
 part      { text, who, done }  งานย่อย               explain { text }             วิธีคิดใต้โจทย์
 question  { subject, ask, choices, answer, why, img }                           answer เริ่มนับที่ 0
