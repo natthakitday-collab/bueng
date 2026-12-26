@@ -1,0 +1,59 @@
+/* กลางวัน: ทับสีของ style.css เมื่อ <html> มีคลาส bright (sky.js เป็นคนใส่) กลางคืนจึงไม่ถูกแตะเลย
+   สีในภาพวาดเปลี่ยนด้วยตัวเลือก [fill="..."] เพราะ CSS ชนะค่าในแท็ก ถ้าแก้สีในภาพ ให้แก้คู่กันที่นี่ */
+.bright{color-scheme:light;--bg:#eef6f3;--deep:#dcebe8;--card:#fbfefd;--up:#d6eae6;--line:#a5c4c2;--ink:#12333b;--dim:#3a5862;--accent:#b02a50;--on:#fff;--ok:#146b3a;--bad:#a2410d;--moon:#7a5600;--pill:#c5e2de;--gold:#ffd766;--edge:#8dbbbb;--glass:#fbfefdf5;--capbg:#d3ebe7;--capdim:#3f5c63;--ring:#7fb0b0;--soft:#3a5862;--faint:#5f7880;--hint:#5d767c;--veil0:#eef6f300;--veil1:#eef6f3cf;--scrim:#ffffffc9;
+  --sky1:#8fd0e8;--sky2:#fdeec6;--sun:#ffd45e;--hill:#8cc7ad;--palm:#3f8f72;--water1:#92d9d7;--water2:#3f9fac;--floor:#2c7888}
+.bright.golden{--sky1:#a5bfe0;--sky2:#ffc894;--sun:#ffab4f;--hill:#a5b79a;--palm:#4d7d6a;--water1:#c5cdb8;--water2:#4a95a3}
+.bright{scrollbar-color:#8dbbbb #eef6f3}
+.bright #sky .sunny{display:block}.bright #sky .moony{display:none}
+.bright input:not([type=radio],[type=checkbox],[type=file]),.bright textarea,.bright input[type=checkbox]:not(:checked){background:#f1f8f6}
+.bright .picwrap .x,.bright dialog.full .x{color:#f1ebdc}
+.bright dialog::backdrop{background:#0e3a44a6}.bright dialog{box-shadow:0 30px 90px #0e3a4466}
+.bright #warns,.bright #toast,.bright #box,.bright #tip,.bright .plot,.bright .under :is(.goal,.quad>div,.round){box-shadow:0 12px 32px #0e3a4433}
+@media(hover:hover){.bright :is(button,.button,.fake).main:hover{background:#c23a62}.bright nav:hover{box-shadow:12px 0 40px #0e3a4440}}
+.bright fieldset:disabled .right{background:#146b3a1f}.bright fieldset:disabled .wrong{background:#a2410d1c}.bright .flagged{background:#ffb27f3d}.bright .dup:not(:empty){background:#ffd76640}
+.bright .scores i,.bright .meter u i{background:#d9a92f}.bright .scores .me i{background:var(--accent)}
+.bright .chip{box-shadow:inset 0 0 0 1px #12333b1f}.bright .moonchip{background:var(--gold)}
+
+#demo{--moon:var(--gold)}.bright .cap button{background:var(--scrim)}.bright .seat:not(.lit) .lotus>.bloom{opacity:.62}
+
+/* บึง */
+.bright .hero{background:var(--water1)}.bright .dimmer{color:#2b4c54}
+.bright :is(.pond,.plotsea) stop:is([stop-color="#081317"],[stop-color="#0a171c"]){stop-color:var(--sky1)}
+.bright :is(.pond,.plotsea) stop[stop-color="#2a5a60"]{stop-color:var(--sky2)}
+.bright :is(.pond,.plotsea) stop[stop-color="#24525a"]{stop-color:var(--water1)}
+.bright :is(.pond,.plotsea) stop:is([stop-color="#0c1b20"],[stop-color="#0f262d"]){stop-color:var(--water2)}
+.bright .pond stop[stop-color="#f6e6b4"]{stop-color:#fffbe0}
+.bright .pond [fill="#081317"]{fill:var(--sky1)}.bright .pond [fill="#1d474e"],.bright .plotsea [fill="#17404a"]{fill:var(--hill)}.bright .pond [fill="#0f2c32"]{fill:var(--palm)}.bright .pond [fill="#071115"]{fill:#2f7d60}
+.bright .pond>g[fill="#f1ebdc"],.bright .plotsea svg>g[fill="#f1ebdc"],.bright .fly,.bright .luna,.bright circle:is([fill="#0f262c"],[fill="#173f47"]):has(+.luna){display:none}
+.bright .sun,.bright .clouds{display:inline}.sun{fill:var(--sun)}.corona{fill:#fff3b8;opacity:.32;animation:tw2 6s ease-in-out infinite alternate}.corona+.corona{opacity:.5;animation-delay:-3s}@keyframes tw2{to{transform:scale(1.09)}}
+.bright .moon[opacity]{opacity:.75}.bright .moon.low{fill:#fffbe6;opacity:.85}.bright .rings,.bright .plotsea [stroke="#cfe3dd"]{stroke:#fff}
+.cloud{fill:#fff;opacity:.86;animation:cloud var(--sec) ease-in-out infinite alternate}@keyframes cloud{from{transform:translateX(-70px)}to{transform:translateX(110px)}}
+.flock{fill:none;stroke:#3b6a78;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round;animation:flock 26s linear infinite}@keyframes flock{0%{transform:translate(-60px,20px);opacity:0}12%,80%{opacity:.8}100%{transform:translate(230px,-60px);opacity:0}}
+.bright [fill="#1f5a50"]{fill:#3d9a74}.bright [fill="#2b7061"]{fill:#56b183}
+.bright .pond text{stroke:#f4fbf9e0}.bright .who{fill:#2c4d55}.bright .lit .who{fill:#0d2b33}.bright .left{fill:#6b4b00}
+.bright #hero-sky{color:#8f2f16}.bright .podium .place{color:#6b4b00}
+.bright #gate-box{background:#fbfefdf5;box-shadow:0 18px 60px #0e3a4440}
+
+/* ใต้น้ำ */
+html.bright:has(#page-pond:not([hidden])),.bright body:has(#page-pond:not([hidden])){background:var(--floor)}
+.bright .sea{background:linear-gradient(#92d9d7,#7dcccd 14%,#5fb6bd 38%,#469fab 66%,#378b9b 88%,var(--floor)) 0 25px no-repeat}
+.bright .wave path{fill:#92d9d7}.bright .wave .crest{fill:none;stroke:#fff;opacity:.8}
+.bright .ray{background:linear-gradient(#fffbe08c,#fffbe000)}.bright .dots{fill:#fff}.bright .stream i,.bright .pop{border-color:#fff;background:#ffffff38}
+.bright .stem2 path{stroke:#3c9b7c}.bright .under-pad{fill:#2f8f6d}.bright .under-pad [stroke="#2c6a5e"]{stroke:#6fc094}
+.bright .sea .mud{fill:#3a8c99}.bright .sea .mud.back{fill:#4b9da8}.bright .sea .mud.front{fill:var(--floor)}
+.bright .weed [fill="#17463f"]{fill:#2f9179}.bright .weed [fill="#1b5047"]{fill:#3aa587}.bright .weed [fill="#14463f"]{fill:#35998a}.bright .weed [fill="#0e3630"]{fill:#257a6b}.bright .weed [fill="#0f3b34"]{fill:#2b8675}
+.bright .shoal{fill:#3f94a0}
+.bright #scene{background:linear-gradient(#cdeeea,#a9dedd 34%,#86c9ce 72%,#74bac2)}.bright [data-page=quiz] #scene{background:linear-gradient(#c3e9e7,#9fd7d8 36%,#7cc1c8 74%,#6bb1bb)}.bright [data-page=cards] #scene{background:linear-gradient(#b9e4e3,#94cfd2 36%,#72b8c1 74%,#62a8b3)}.bright [data-page=read] #scene{background:linear-gradient(#afdedf,#8ac8cd 36%,#69afba 74%,#5a9fac)}.bright [data-page=log] #scene{background:linear-gradient(#a3d7da,#7fc0c7 40%,#5fa6b2 80%,#5096a4)}
+.bright #scene .sea .mud,.bright #scene .mud{fill:#5fa9b3}.bright #scene .mud.back{fill:#7dbfc6}.bright #scene .mud.front{fill:#4f98a5}
+.bright .rod2 path{stroke:#3c9b7c}.bright .moonlit{opacity:.95}.bright .moonlit::before{background:radial-gradient(closest-side,#fffbe0aa,#fffbe000)}
+
+/* เมนู */
+.bright nav{background:#bfe8e4}.bright nav a{color:#1f454e}.bright nav a[aria-current],.bright nav a:hover{color:#0d2b33}.bright nav a[aria-current]::before{background:#ffffffb8}.bright nav:hover a:hover::before{background:#fff}
+.bright .sea.navsea{background:linear-gradient(#a3dbeb,#fdf0cd 92px,#bfe8e4 92px,#a6dcdb 30%,#93d0d2 58%,#82c4ca 88%,#74b8c1)}.bright .navsea .sky{display:none}.bright .navsea .wave path:first-child{fill:#bfe8e4}.bright .navsea .mud.front{fill:#5fa9b3}
+.bright .string{stroke:#12333b}.bright .pole{stroke:#8a6a24}.bright .dip{stroke:#fff}
+
+/* เวลาอ่านและแปลงสับปะรด */
+.bright #week,.bright .podium{background:linear-gradient(#bfe6ee,#fdf3d6 45%,#a9dfdd)}.bright .stem i{background:#3c9b7c}
+.bright .steps li{color:var(--dim)}.bright .steps :is(.was,.on){color:var(--ink)}.bright .steps :is(.was,.on) span{color:inherit}.bright .shelf{background:linear-gradient(#ffd76633,#ffd76600)}.bright .palbox b{color:#8a5b00}
+.bright .palsay{background:#12333b;color:#f1ebdc}
+@media(max-width:600px),(hover:none){.bright .navsea .wave path:first-child{fill:#bfe8e4}.bright .sea.navsea{background:none}}

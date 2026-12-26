@@ -55,7 +55,7 @@ const renderPond = () => {
   drawPond();
   const n = renderRounds($('hero-rounds'));
   $('hero-rounds').hidden = !n;
-  put('home-goal', goalText(goalRow($('goal-row'))));
+  goalLine($('home-goal'), goalRow($('goal-row')));
   const due = tasks().filter(x => !sent(x.id) && daysTo(x.v.date) >= -14 && daysTo(x.v.date) <= 7);
   $('home-due').replaceChildren(...due.slice(0, 5).map(x => taskRow(x, 'home')));
   if (!due.length) $('home-due').append(h('li', { class: 'empty' }, 'ไม่มีงานต้องส่งใน 7 วันนี้'));
@@ -228,18 +228,20 @@ const purge = async () => { // ครบ 30 วันแล้วลบจริ
   if (old.length) { ver++; refresh(); }
 };
 
-/* ---------- บัวประจำตัว ---------- */
-const lotusPicker = v => { // เห็นบัวที่เลือกบานตรงหน้า
-  const show = h('div', { class: 'preview', 'aria-hidden': 'true' }), hues = h('fieldset', { class: 'hues' }, h('legend', {}, 'สีบัว')), forms = h('fieldset', { class: 'forms' }, h('legend', {}, 'ทรงบัว')), taken = h('p', { class: 'when', role: 'status' });
+/* ---------- ต้นประจำตัว ---------- */
+const plantPicker = v => { // เห็นต้นที่เลือกบานตรงหน้า
+  const show = h('div', { class: 'preview', 'aria-hidden': 'true' }), hues = h('fieldset', { class: 'hues' }, h('legend', {}, 'สี')), forms = h('fieldset', { class: 'forms' }, h('legend', {}, 'ในบึงนี้ คุณเป็นอะไร')), taken = h('p', { class: 'when', role: 'status' });
   const name = h('input', { id: 'me-name', required: true, maxlength: 20, autocomplete: 'off', value: v.name, placeholder: 'ชื่อที่เพื่อนเรียก' }), now = { ...v };
   const paint = () => {
-    show.innerHTML = `<svg viewBox="-110 -90 220 130"><ellipse cx="0" cy="8" rx="92" ry="20" fill="#1f5a50"/><ellipse cx="-18" cy="16" rx="64" ry="13" fill="#2b7061"/>${lotusArt(1, now.hue, now.form)}</svg>`;
+    show.innerHTML = `<svg viewBox="-110 -88 220 128"><ellipse cx="0" cy="8" rx="92" ry="20" fill="#1f5a50"/><ellipse cx="-18" cy="16" rx="64" ry="13" fill="#2b7061"/>${lotusArt(calm.matches ? 1 : .25, now.hue, now.form, { fine: true })}</svg>`;
+    if (!calm.matches) { const b = show.querySelector('.bloom'); b.getBoundingClientRect(); b.style.setProperty('--b', 1); } // บานให้ดูทุกครั้งที่เลือก
     forms.querySelectorAll('svg').forEach((s, i) => { s.innerHTML = faceArt(now.hue, i).replace(/^<svg[^>]*>|<\/svg>$/g, ''); });
     const twin = crew().find(p => p.id !== me?.uid && p.v.hue === now.hue && p.v.form === now.form);
-    put(taken, twin ? `บัวแบบนี้เหมือนของ ${twin.v.name}` : '');
+    put(taken, twin ? `แบบนี้เหมือนของ ${twin.v.name}` : '');
   };
   hues.insertAdjacentHTML('beforeend', HUES.map(([n, , c], i) => `<label><input type="radio" name="hue" id="hue-${i}" value="${i}" aria-label="${n}"><span style="background:${c}"></span></label>`).join(''));
-  forms.insertAdjacentHTML('beforeend', FORMS.map(([n], i) => `<label><input type="radio" name="form" id="form-${i}" value="${i}"><svg viewBox="-62 -76 124 108" aria-hidden="true"></svg><span>${n}</span></label>`).join(''));
+  const choice = (n, i) => `<label><input type="radio" name="form" id="form-${i}" value="${i}"><svg viewBox="-66 -80 132 112" aria-hidden="true"></svg><span>${n[0]}</span></label>`, all = FORMS.map(choice);
+  forms.insertAdjacentHTML('beforeend', `<p>ดอกบัว</p><div>${all.slice(0, LOTUS.length).join('')}</div><p>พืชอื่นในบึง</p><div>${all.slice(LOTUS.length).join('')}</div>`);
   hues.onchange = e => { now.hue = +e.target.value; paint(); };
   forms.onchange = e => { now.form = +e.target.value; paint(); };
   hues.querySelector(`#hue-${now.hue}`).checked = true; forms.querySelector(`#form-${now.form}`).checked = true;
@@ -247,7 +249,7 @@ const lotusPicker = v => { // เห็นบัวที่เลือกบ�
   return { el: [show, field('ชื่อเล่น', name), hues, forms, taken], get: () => ({ name: name.value.trim(), hue: now.hue, form: now.form }) };
 };
 const PRIVACY = [
-  ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับบัวของคุณ สิ่งที่คุณเพิ่มหรือแก้ รวมถึงชุดการ์ดที่คุณทำ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก คะแนนในสนามสอบของกลุ่ม และคะแนนในชุดสอบกลาง ทั้งรอบแรก รอบล่าสุด เวลาที่ใช้ และจำนวนข้อที่เคยทำมาก่อน'],
+  ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับต้นไม้ของคุณ สิ่งที่คุณเพิ่มหรือแก้ รวมถึงชุดการ์ดที่คุณทำ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก คะแนนในสนามสอบของกลุ่ม และคะแนนในชุดสอบกลาง ทั้งรอบแรก รอบล่าสุด เวลาที่ใช้ และจำนวนข้อที่เคยทำมาก่อน'],
   ['ไม่ขึ้นให้เพื่อนเห็น', 'งานที่ติ๊กว่าทำแล้ว วิชาที่กำลังอ่าน สมุดข้อผิดว่าผิดข้อไหน คิวทบทวนการ์ด ชุดการ์ดเก่าที่คุณยังไม่ได้กดแบ่ง และผลสอบคนเดียว'],
   ['เจ้าของเว็บ', 'อ่านประวัติของกลุ่มได้คนเดียว ว่าใครเพิ่ม แก้ หรือลบอะไร เมื่อไร เห็นอีเมล Google ของคุณ และใช้ส่งประกาศถึงกลุ่ม โดยเพื่อนไม่เห็นอีเมลของกัน และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
 ];
@@ -258,8 +260,8 @@ let picker = null;
 const renderClub = () => {
   const my = people.get(me.uid);
   if (!picker && my) {
-    picker = lotusPicker(my.v);
-    $('me-form').replaceChildren(...picker.el, h('div', { class: 'btns' }, h('button', { class: 'main' }, 'บันทึกบัวของฉัน')));
+    picker = plantPicker(my.v);
+    $('me-form').replaceChildren(...picker.el, h('div', { class: 'btns' }, h('button', { class: 'main' }, 'บันทึกต้นของฉัน')));
   }
   $('asks').replaceChildren(...[...asks.values()].map(askRow));
   $('asks-box').hidden = !asks.size;
@@ -280,7 +282,7 @@ $('me-form').onsubmit = async e => {
   if (JSON.stringify(v) === JSON.stringify({ name: old.v.name, hue: old.v.hue, form: old.v.form })) return toast('ยังไม่มีอะไรเปลี่ยน');
   const log = entry(ops, 'members', me.uid, null, null, 'me', old.log, v);
   ops.push(['update', 'members/' + me.uid, { v, up: Cloud.NOW, log }]);
-  if (await send(ops)) toast(v.name !== old.v.name ? 'เปลี่ยนชื่อแล้ว เจ้าของเว็บยังเห็นชื่อเดิมในประวัติ' : 'เปลี่ยนบัวแล้ว');
+  if (await send(ops)) toast(v.name !== old.v.name ? 'เปลี่ยนชื่อแล้ว เจ้าของเว็บยังเห็นชื่อเดิมในประวัติ' : 'เปลี่ยนต้นแล้ว');
 };
 $('club-goal-set').onclick = goalForm;
 $('club-link').onclick = async () => {

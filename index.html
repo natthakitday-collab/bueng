@@ -13,7 +13,9 @@
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Trirong:wght@300;400;500&display=swap">
-<link rel="stylesheet" id="css" href="style.css?v=14">
+<link rel="stylesheet" id="css" href="style.css?v=15">
+<link rel="stylesheet" href="day.css?v=15">
+<script src="sky.js?v=15"></script>
 </head>
 <body>
 <div id="gate"><div id="gate-pond"></div><div id="gate-box"></div></div>
@@ -28,7 +30,7 @@
   <a href="#read"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg><span><i class="w">ตัว</i>จับเวลา</span></a>
   <a href="#log"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500M12 8v4.500l3 1.800"/></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.900 12.500h9.200L17.500 7M10 10.500v6M14 10.500v6"/></svg><span>ประวัติ</span></a>
 </nav>
-<header id="topbar"><a class="brand" href="#pond">บึงอ่านหนังสือ</a><div><button id="bell"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4ZM10 21h4"/></svg><i class="badge" id="bell-n" hidden></i></button><a id="me" href="#club" aria-label="บัวของฉันและกลุ่ม"></a></div></header>
+<header id="topbar"><a class="brand" href="#pond">บึงอ่านหนังสือ</a><div><button id="sky" aria-label="ฟ้าเหนือบึง กลางวันหรือกลางคืน"><svg class="i sunny" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9ZM12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M19.100 4.900l-1.800 1.800M6.700 17.300l-1.800 1.800"/></svg><svg class="i moony" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500Z"/></svg></button><button id="bell"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4ZM10 21h4"/></svg><i class="badge" id="bell-n" hidden></i></button><a id="me" href="#club" aria-label="ฉันและกลุ่ม"></a></div></header>
 
 <main>
   <section id="page-pond" hidden>
@@ -36,6 +38,7 @@
       <h1 id="hero-title"></h1>
       <p id="hero-who"></p>
       <p class="dimmer" id="hero-me"></p>
+      <p id="hero-sky" hidden></p>
       <div class="btns"><button class="main" id="hero-go"></button><button id="hero-round">อ่านพร้อมกัน</button><button id="hero-focus">โหมดโฟกัส</button></div>
     </div></div>
     <div class="under" id="under"><div class="wrap">
@@ -151,7 +154,7 @@
   </section>
 
   <section id="page-club" class="wrap" hidden>
-    <div class="head big"><h1>บัวของฉันและกลุ่ม</h1></div>
+    <div class="head big"><h1>ฉันและกลุ่ม</h1></div>
     <div class="clubgrid">
       <form class="set" id="me-form"></form>
       <div>
@@ -187,25 +190,26 @@
 </div>
 
 <!-- แก้ไฟล์ไหนก็ตาม ให้เพิ่มเลข v ทุกบรรทัดพร้อมกัน เครื่องของเพื่อนจะได้ไม่ใช้ไฟล์เก่าปนใหม่ -->
-<script src="config.js?v=14"></script>
-<script src="pond.js?v=14"></script>
-<script src="deep.js?v=14"></script>
-<script src="scene.js?v=14"></script>
-<script src="angler.js?v=14"></script>
-<script src="core.js?v=14"></script>
-<script src="share.js?v=14"></script>
-<script src="work.js?v=14"></script>
-<script src="quiz.js?v=14"></script>
-<script src="sets.js?v=14"></script>
-<script src="learn.js?v=14"></script>
-<script src="makecards.js?v=14"></script>
-<script src="read.js?v=14"></script>
-<script src="grow.js?v=14"></script>
-<script src="santa.js?v=14"></script>
-<script src="tell.js?v=14"></script>
-<script src="club.js?v=14"></script>
-<script src="kraken.js?v=14"></script>
-<script src="feel.js?v=14"></script>
-<script src="boot.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="plants.js?v=15"></script>
+<script src="pond.js?v=15"></script>
+<script src="deep.js?v=15"></script>
+<script src="scene.js?v=15"></script>
+<script src="angler.js?v=15"></script>
+<script src="core.js?v=15"></script>
+<script src="share.js?v=15"></script>
+<script src="work.js?v=15"></script>
+<script src="quiz.js?v=15"></script>
+<script src="sets.js?v=15"></script>
+<script src="learn.js?v=15"></script>
+<script src="makecards.js?v=15"></script>
+<script src="read.js?v=15"></script>
+<script src="grow.js?v=15"></script>
+<script src="santa.js?v=15"></script>
+<script src="tell.js?v=15"></script>
+<script src="club.js?v=15"></script>
+<script src="kraken.js?v=15"></script>
+<script src="feel.js?v=15"></script>
+<script src="boot.js?v=15"></script>
 </body>
 </html>

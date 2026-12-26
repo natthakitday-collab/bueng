@@ -33,7 +33,7 @@ const LOGIN_ERR = {
   'auth/operation-not-allowed': 'ยังไม่ได้เปิดล็อกอินด้วย Google ใน Firebase หน้า Authentication แท็บ Sign-in method', 'auth/configuration-not-found': 'ยังไม่ได้เปิดระบบล็อกอินใน Firebase หน้า Authentication',
 };
 const meForm = (v, button, text, job) => {
-  const p = lotusPicker(v), go = h('button', { class: 'main' }, button);
+  const p = plantPicker(v), go = h('button', { class: 'main' }, button);
   return h('form', { onsubmit: async e => { e.preventDefault(); const got = p.get(); if (!got.name) return; go.disabled = true; try { await job(got); } catch (x) { console.warn(x); $('gate-err').textContent = trouble(x); } go.disabled = false; } }, p.el, text, h('div', { class: 'btns' }, go, outBtn()));
 };
 const guess = () => ({ name: '', hue: Math.floor(Math.random() * HUES.length), form: Math.floor(Math.random() * FORMS.length) });
@@ -54,8 +54,8 @@ const GATE = {
     ops.push(['set', 'club/main', { owner: me.uid, up: Cloud.NOW, log: a, v: { goal: 50 } }], ['set', 'members/' + me.uid, { ok: true, at: Cloud.NOW, up: Cloud.NOW, log: b, v }]);
     await Cloud.commit(ops);
   })],
-  join: note => [note && h('p', { class: 'bad' }, note), h('p', {}, 'ตั้งชื่อเล่นกับเลือกบัวของคุณ แล้วส่งคำขอให้เจ้าของเว็บกดรับ'), meForm(askMine?.v ?? guess(), 'ขอเข้ากลุ่ม', privacyBox(), v => Cloud.commit([['set', 'asks/' + me.uid, { at: Cloud.NOW, email: me.email, v }]]).then(() => { askMine = { v }; gate('wait'); }))],
-  wait: () => [h('p', {}, `ส่งคำขอในชื่อ ${askMine?.v.name ?? ''} แล้ว พอเจ้าของเว็บกดรับ หน้านี้จะเปิดให้เอง`), h('div', { class: 'btns' }, h('button', { class: 'small', onclick: () => gate('join') }, 'แก้ชื่อหรือบัว'), outBtn())],
+  join: note => [note && h('p', { class: 'bad' }, note), h('p', {}, 'ตั้งชื่อเล่นกับเลือกว่าจะเป็นต้นอะไรในบึง แล้วส่งคำขอให้เจ้าของเว็บกดรับ'), meForm(askMine?.v ?? guess(), 'ขอเข้ากลุ่ม', privacyBox(), v => Cloud.commit([['set', 'asks/' + me.uid, { at: Cloud.NOW, email: me.email, v }]]).then(() => { askMine = { v }; gate('wait'); }))],
+  wait: () => [h('p', {}, `ส่งคำขอในชื่อ ${askMine?.v.name ?? ''} แล้ว พอเจ้าของเว็บกดรับ หน้านี้จะเปิดให้เอง`), h('div', { class: 'btns' }, h('button', { class: 'small', onclick: () => gate('join') }, 'แก้ชื่อหรือต้นไม้'), outBtn())],
   out: () => [h('p', {}, 'ตอนนี้คุณไม่ได้อยู่ในกลุ่มแล้ว ถ้าคิดว่าผิดพลาด ขอเข้าใหม่ได้'), h('div', { class: 'btns' }, h('button', { class: 'main', onclick: () => gate('join') }, 'ขอเข้าใหม่'), outBtn())],
   error: e => [h('p', {}, e?.code === 'permission-denied' ? 'ฐานข้อมูลยังไม่ได้วางกติกา เจ้าของเว็บต้องคัดลอก firestore.rules ไปวางใน Firebase หน้า Firestore แท็บ Rules แล้วกด Publish' : `ต่อฐานข้อมูลไม่ได้ ${e?.code === 'unavailable' ? 'ตรวจอินเทอร์เน็ตแล้วลองใหม่' : `(${e?.code ?? e})`}`), h('div', { class: 'btns' }, h('button', { class: 'main', onclick: () => location.reload() }, 'ลองใหม่'))],
 };

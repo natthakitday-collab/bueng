@@ -6,9 +6,9 @@ const sent = id => !!keep.ticks[id]; // ติ๊กของตัวเอง 
 const inDays = date => { const n = daysTo(date); return n < 0 ? `เลยกำหนด ${-n} วัน` : n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : `อีก ${n} วัน`; };
 const dueText = v => [inDays(v.date), dayText(v.date), v.time && `ก่อน\u00a0${v.time}\u00a0น.`].filter(Boolean).join(' ');
 
-const tickBox = (x, spot, big) => { // ติ๊กแล้วบัวของตัวเองบาน
+const tickBox = (x, spot, big) => { // ติ๊กแล้วต้นของตัวเองบาน
   const v = people.get(me.uid)?.v, box = h('input', { type: 'checkbox', id: `${spot}-tick-${x.id}`, 'aria-label': `ติ๊กทำงานแล้ว ${x.v.subject}` }), art = h('span', { class: 'tick' });
-  art.innerHTML = `<svg viewBox="-60 -64 120 78" aria-hidden="true">${lotusArt(0, v?.hue, v?.form)}</svg>`;
+  art.innerHTML = `<svg viewBox="-60 -64 120 78" aria-hidden="true">${lotusArt(0, v?.hue, v?.form, { top: true, few: true })}</svg>`;
   box.checked = sent(x.id);
   let wait;
   box.onchange = () => { // รอให้บัวบานจบก่อนรายการจะขยับ

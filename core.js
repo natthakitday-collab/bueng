@@ -398,12 +398,19 @@ const tick = () => {
 const PAGES = ['pond', 'work', 'quiz', 'cards', 'read', 'log', 'club'], scrolls = {};
 let page = null, tap = null;
 addEventListener('pointerdown', e => { tap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+let turning = null, hurry = null; // ระหว่างภาพเปลี่ยน เบราว์เซอร์ส่งการกดไปไม่ถึงปุ่ม จึงตัดภาพให้จบแล้วกดให้เอง
 const swap = job => {
   if (!document.startViewTransition || calm.matches || document.hidden || !tap || Date.now() - tap.t > 900) return job();
   const { x, y } = tap, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)), v = document.startViewTransition(job);
+  turning = v; v.finished.finally(() => { if (turning === v) turning = null; });
   v.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-    { duration: 520, easing: 'cubic-bezier(.3,.7,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+    { duration: 1250, easing: 'cubic-bezier(.4,.1,.3,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
 };
+addEventListener('pointerdown', e => { hurry = turning && { x: e.clientX, y: e.clientY }; turning?.skipTransition(); }, true);
+addEventListener('click', e => {
+  const at = hurry; hurry = null;
+  if (at && e.isTrusted && e.target === document.documentElement) document.elementFromPoint(at.x, at.y)?.closest('a, button, label, input, summary, [role=button]')?.click();
+}, true);
 const goTo = hash => { if (location.hash === hash) route(); else location.hash = hash; };
 const route = () => {
   if (!me || $('app').hidden) return;

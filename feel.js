@@ -89,5 +89,6 @@ if (!apple) {
 }
 
 /* ---------- หยุดภาพเคลื่อนไหวเอง ---------- */
+$('sky').onclick = openSky;
 $('still-me').checked = document.documentElement.classList.contains('still');
 $('still-me').onchange = e => { setStill(e.target.checked); wakeRig(); };

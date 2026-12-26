@@ -58,7 +58,7 @@ const FIELDS = {
   part: [['text', 'งาน'], ['who', 'คนทำ', u => u ? nameOf(u) : 'ยังไม่มี'], ['done', 'สถานะ', d => d ? 'เสร็จแล้ว' : 'ยังไม่เสร็จ']],
   room: [['close', 'เวลาปิด', stampText]],
   set: [['name', 'ชื่อ'], ['min', 'เวลา', n => n + ' นาที'], ['mixq', 'ลำดับโจทย์', x => x ? 'สุ่ม' : 'เรียงตามไฟล์'], ['mixc', 'ตัวเลือก', x => x ? 'สุ่ม' : 'เรียงตามไฟล์']],
-  members: [['name', 'ชื่อ'], ['hue', 'สีบัว', i => HUES[i]?.[0]], ['form', 'ทรงบัว', i => FORMS[i]?.[0]]],
+  members: [['name', 'ชื่อ'], ['hue', 'สี', i => HUES[i]?.[0]], ['form', 'ต้นไม้', i => FORMS[i]?.[0]]],
   club: [['goal', 'เป้าอ่านรวม', x => `${x} ชม. ต่อสัปดาห์`]],
 };
 const diffs = (kind, a, b) => (FIELDS[kind] ?? []).flatMap(([k, label, show = x => str(x) || 'ว่าง']) => {
@@ -75,7 +75,7 @@ const verbOf = (act, kind, v, was) => act === 'add' ? ADDED[kind] ?? 'เพิ�
   : act === 'trash' ? kind === 'round' ? 'ปิดรอบอ่าน' : kind === 'note' ? 'เลิกแบ่ง' + KIND[kind] : 'ลบ' + KIND[kind] : act === 'back' ? 'กู้คืน' + KIND[kind]
   : act === 'flag' ? `แจ้งว่า${KIND[kind]}นี้ผิด` : act === 'unflag' ? 'ถอนคำแจ้งใน' + KIND[kind] : act === 'fine' ? `ยืนยันว่า${KIND[kind]}นี้ถูกแล้ว`
   : act === 'part' ? !was ? 'อัปเดตงานย่อย' : was.who !== v.who ? v.who ? 'รับทำงานย่อย' : 'คืนงานย่อย' : v.done ? 'ทำงานย่อยเสร็จ' : 'เปลี่ยนงานย่อยเป็นยังไม่เสร็จ'
-  : act === 'open' ? 'เปิดบึงอ่านหนังสือ' : act === 'goal' ? 'ตั้งเป้าอ่านรวม' : act === 'me' ? 'เปลี่ยนชื่อหรือบัวของตัวเอง' : act;
+  : act === 'open' ? 'เปิดบึงอ่านหนังสือ' : act === 'goal' ? 'ตั้งเป้าอ่านรวม' : act === 'me' ? 'เปลี่ยนชื่อหรือต้นไม้ของตัวเอง' : act;
 const logs = new Map(); // บรรทัดประวัติที่โหลดแล้ว
 const fillPrev = async list => { // หาว่าก่อนแก้เป็นอะไร จากบรรทัดก่อนหน้าของรายการเดียวกัน
   const need = [...new Set(list.filter(e => e.prev && ['edit', 'part', 'me', 'goal'].includes(e.act) && !logs.has(e.prev)).map(e => e.prev))];

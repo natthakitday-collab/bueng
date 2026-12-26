@@ -86,7 +86,7 @@ const plotCard = (name, host, before) => {
   e.innerHTML = `<div class="plotsea" aria-hidden="true"><svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMax meet">
       <defs><linearGradient id="plot${name}s" x2="0" y2="1"><stop stop-color="#0a171c"/><stop offset="1" stop-color="#2a5a60"/></linearGradient><linearGradient id="plot${name}w" x2="0" y2="1"><stop stop-color="#24525a"/><stop offset="1" stop-color="#0f262d"/></linearGradient><radialGradient id="plot${name}g"><stop stop-color="#f6e6b4" stop-opacity=".42"/><stop offset="1" stop-color="#f6e6b4" stop-opacity="0"/></radialGradient></defs>
       <rect x="-200" y="-200" width="720" height="362" fill="url(#plot${name}s)"/><g fill="#f1ebdc"><circle class="star" cx="38" cy="34" r="1.400"/><circle cx="84" cy="66" r="1"/><circle class="star" cx="118" cy="22" r="1.200"/><circle cx="206" cy="48" r="1"/><circle class="star" cx="292" cy="92" r="1.300"/><circle cx="22" cy="98" r="1"/></g>
-      <g transform="translate(262 44)"><circle r="24" fill="#0f262c"/>${moonPath(moonPhase(Date.now()), 24)}</g>
+      <g transform="translate(262 44)"><circle r="24" fill="#0f262c"/>${Sky.luna(24)}<g transform="scale(.6)">${SUN}</g></g>
       <path d="M-200 140Q-60 116 40 134T200 128T360 130T520 128V166H-200Z" fill="#17404a"/><rect x="-200" y="160" width="720" height="120" fill="url(#plot${name}w)"/>
       <g fill="#f6e6b4" opacity=".4"><ellipse class="glint" cx="262" cy="170" rx="22" ry="1.500"/><ellipse class="glint" cx="258" cy="180" rx="30" ry="1.700"/><ellipse class="glint" cx="266" cy="194" rx="36" ry="2"/></g>
       <ellipse class="halo" cx="160" cy="120" rx="120" ry="100" fill="url(#plot${name}g)"/><g fill="none" stroke="#cfe3dd" stroke-width="1.400"><ellipse class="lap1" cx="160" cy="214" rx="92" ry="15"/><ellipse class="lap1 b" cx="160" cy="214" rx="92" ry="15"/></g>
@@ -104,7 +104,7 @@ const palArt = () => `<svg viewBox="0 0 100 132" aria-hidden="true"><g class="pa
   <ellipse cx="50" cy="84" rx="23" ry="17" fill="#ffd772"/><g class="paleyes" fill="#3a2410"><ellipse cx="40" cy="81" rx="3.600" ry="4.800"/><ellipse cx="60" cy="81" rx="3.600" ry="4.800"/><circle cx="41.300" cy="79" r="1.300" fill="#fff"/><circle cx="61.300" cy="79" r="1.300" fill="#fff"/></g><path d="M44 89Q50 95 56 89" stroke="#3a2410" stroke-width="2.500" stroke-linecap="round" fill="none"/><g fill="#ff93a8" opacity=".8"><circle cx="32" cy="89" r="3.600"/><circle cx="68" cy="89" r="3.600"/></g></g></svg>`;
 const PAL_AT = [['work', 'ปฏิทินส่งงาน', () => { const n = tasks().filter(x => !sent(x.id) && daysTo(x.v.date) >= 0 && daysTo(x.v.date) <= 7).length; return n ? `7 วันนี้มีงานต้องส่ง ${n} งาน` : '7 วันนี้ไม่มีงานค้างแล้ว'; }],
   ['quiz', 'ข้อสอบ', () => 'ทำโจทย์กันสักข้อไหม'], ['cards', 'แฟลชการ์ด', () => { const n = dueCards().length; return n ? `วันนี้ต้องทบทวน ${n} ใบ` : 'วันนี้ทบทวนครบแล้ว เก่งมาก'; }],
-  ['read', 'ตัวจับเวลา', () => { const s = sum(readToday(), x => x.sec); return s ? `วันนี้อ่านไปแล้ว ${spell(s)}` : 'เริ่มจับเวลา ต้นใหม่จะได้โต'; }], ['club', 'บัวของฉัน', () => `ในบึงมีกัน ${crew().length} คน`]];
+  ['read', 'ตัวจับเวลา', () => { const s = sum(readToday(), x => x.sec); return s ? `วันนี้อ่านไปแล้ว ${spell(s)}` : 'เริ่มจับเวลา ต้นใหม่จะได้โต'; }], ['club', 'ฉันและกลุ่ม', () => `ในบึงมีกัน ${crew().length} คน`]];
 const palEls = PAL_AT.map(([to, , talk]) => {
   const e = h('button', { type: 'button', class: 'pal', id: 'pal-' + to, hidden: true }), tag = h('b'), bubble = h('span', { class: 'palsay', role: 'status', hidden: true });
   let quiet;

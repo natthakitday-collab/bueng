@@ -3,7 +3,7 @@
 /* ก้านบัว: [ซ้าย %, สูงเป็น % ของจอ, สี, ทรง, บาน 0-1, ขนาดดอก, เอน] */
 const stalk = ([x, tall, hue, form, bloom, size, lean], i, id = '') => {
   const mid = 60 + lean, z = size / 100;
-  return `<div class="stalk${id ? ' mine' : ''}" ${id} style="left:${x}%;height:${tall}vh;animation-delay:-${i * 1.7}s"><svg class="rod2" viewBox="0 0 120 1000" preserveAspectRatio="none"><path d="M${60 - lean * .6} 1000C${mid + 24} 720 ${mid - 34} 380 60 0"/></svg><svg class="bud" viewBox="-60 -70 120 90" style="width:${120 * z}px;margin-left:${-60 * z}px;top:${-66 * z}px">${lotusArt(bloom, hue, form, !id)}</svg></div>`;
+  return `<div class="stalk${id ? ' mine' : ''}" ${id} style="left:${x}%;height:${tall}vh;animation-delay:-${i * 1.7}s"><svg class="rod2" viewBox="0 0 120 1000" preserveAspectRatio="none"><path d="M${60 - lean * .6} 1000C${mid + 24} 720 ${mid - 34} 380 60 0"/></svg><svg class="bud${id ? '' : ' nap'}" viewBox="-60 -70 120 90" style="width:${120 * z}px;margin-left:${-60 * z}px;top:${-66 * z}px">${lotusArt(bloom, hue, form, { top: true, few: !id })}</svg></div>`;
 };
 const padsUnder = list => list.map(([x, w]) => `<svg class="under-pad" viewBox="0 0 160 40" style="left:${x}%;width:${w}px"><path d="M2 12C30-2 130-2 158 12 140 24 100 30 80 38 60 30 20 24 2 12Z"/><path d="M80 36L30 10M80 36L58 5M80 36L102 5M80 36L130 10" stroke="#2c6a5e" stroke-width="1.500" fill="none"/></svg>`).join('');
 const raysOf = list => list.map(([x, w], i) => `<i class="ray" style="left:${x}%;width:${w}px;animation-delay:-${i * 2.4}s"></i>`).join('');
@@ -12,7 +12,7 @@ const weeds = list => list.map(w => weed(...w)).join('');
 const far = `<svg class="shoal" viewBox="0 0 400 120">${[[20, 40], [70, 18], [96, 66], [150, 34], [184, 80], [236, 50], [290, 26], [318, 74]].map(([x, y]) => `<path transform="translate(${x} ${y})" d="M0 2L14 11C26 0 48 0 60 13 48 25 26 25 14 15L0 24 6 13Z"/>`).join('')}</svg>`; // ฝูงปลาไกล ๆ เห็นเป็นเงา
 
 const SCENES = {
-  work: () => `<div class="moonlit"><svg viewBox="-60 -60 120 120"><circle r="44" fill="#173f47"/>${moonPath(moonPhase(Date.now()), 44)}</svg></div>${raysOf([[4, 120], [15, 70], [77, 90], [88, 170]])}
+  work: () => `<div class="moonlit"><svg viewBox="-60 -60 120 120"><circle r="44" fill="#173f47"/>${Sky.luna(44)}${SUN}</svg></div>${raysOf([[4, 120], [15, 70], [77, 90], [88, 170]])}
     ${padsUnder([[3, 170], [15, 120], [30, 90], [71, 100], [84, 150], [97, 180]])}${far}
     ${[[5, 58, 0, 0, .34, 118, 14], [11.5, 38, 9, 3, .18, 92, -18], [18, 24, 11, 1, .5, 78, 10], [84, 30, 7, 2, .3, 84, -12], [90, 50, 0, 4, .22, 104, 16], [96, 34, 10, 0, .42, 90, -10]].map((s, i) => stalk(s, i)).join('')}
     ${[['minnow', 6, 26, 120, .07, 30], ['red', 13, 62, 118, .06, 38], ['gold', 86, 40, 116, .06, 44, 1], ['minnow', 80, 74, 104, .08, 34, 1]].map((f, i) => swimmer(f, i * 7)).join('')}

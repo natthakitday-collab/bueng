@@ -1,45 +1,17 @@
-// บึงบัว: หน้าบึงรวม โหมดโฟกัส หน้าเข้าใช้ และรูปบัวประจำตัวทั้งเว็บ
+// บึงบัว: หน้าบึงรวม โหมดโฟกัส และหน้าเข้าใช้   ดอกไม้อยู่ใน plants.js ฟ้ากับพระจันทร์อยู่ใน sky.js
 const wantsCalm = matchMedia('(prefers-reduced-motion:reduce)'), STILL = 'bueng-still';
 const setStill = on => { document.documentElement.classList.toggle('still', on); try { on ? localStorage.setItem(STILL, '1') : localStorage.removeItem(STILL); } catch { /* จำไม่ได้ก็ไม่เป็นไร */ } };
 try { document.documentElement.classList.toggle('still', localStorage.getItem(STILL) === '1'); } catch { /* เบราว์เซอร์ไม่ให้เก็บ */ }
 // ไม่ขยับ: เครื่องตั้งให้ลดการเคลื่อนไหว หรือปิดเองในหน้าบัวของฉัน
 const calm = { get matches() { return wantsCalm.matches || document.documentElement.classList.contains('still'); } };
 
-// ลำดับสีและทรงห้ามสลับ เพราะเก็บเป็นเลขลำดับของแต่ละคน เพิ่มต่อท้ายได้
-const HUES = [
-  ['ชมพู', '#b9486a', '#e56c8b', '#ff93a8', '#ffc3cc'], ['แดง', '#8d1920', '#c5353a', '#de6f6a', '#eeb3ae'], ['ส้ม', '#9c4700', '#d96604', '#fb985d', '#ffd4bc'], ['เหลือง', '#906f02', '#cb9e07', '#f0c551', '#f1dca9'],
-  ['เขียวอ่อน', '#4d7002', '#6e9e05', '#9ac55e', '#d1e8b6'], ['เขียว', '#037649', '#00a768', '#58cf92', '#b8edcd'], ['เขียวน้ำทะเล', '#02736e', '#04a19b', '#0acec7', '#a8eee8'], ['ฟ้า', '#006d91', '#0999c9', '#35c4fc', '#b6e6ff'],
-  ['น้ำเงิน', '#365db8', '#5285f8', '#8eb3ff', '#cedeff'], ['ม่วง', '#724aab', '#9e6de7', '#c29fff', '#e3d6fe'], ['บานเย็น', '#943b84', '#cb5ab7', '#eb90d7', '#fccdf1'], ['ขาว', '#8c9a9b', '#c3cdca', '#e6e9e2', '#fffdf4'],
-];
-// แต่ละชั้น: [มุมของกลีบ, โทนสี, ขนาด]  0 = เกสร
-const FORMS = [
-  ['กลีบแหลม', 'M0 0C-13-14-12-36 0-52C12-36 13-14 0 0Z', [[-78, 78, -56, 56], 1, 1], [[-36, 36, -17, 17, 0], 2, 1.02], 0, [[-64, 64, -42, 42], 3, .82], [[-22, 22, 0], 4, .7]],
-  ['กลีบมน', 'M0 0C-21-9-23-41 0-48C23-41 21-9 0 0Z', [[-76, 76, -48, 48], 1, 1], [[-25, 25, 0], 2, 1.06], 0, [[-60, 60, -34, 34], 3, .8], [[-13, 13], 4, .7]],
-  ['กลีบเรียว', 'M0 0C-8-14-7-40 0-59C7-40 8-14 0 0Z', [[-84, 84, -68, 68, -52, 52], 1, 1], [[-38, 38, -24, 24, -9, 9], 2, 1], 0, [[-74, 74, -56, 56, -38, 38], 3, .8], [[-22, 22, -7, 7], 4, .74]],
-  ['กลีบซ้อน', 'M0 0C-12-11-12-30 0-42C12-30 12-11 0 0Z', [[-84, 84, -62, 62], 1, 1.2], [[-42, 42, -21, 21, 0], 1, 1.26], [[-72, 72, -50, 50], 2, 1.02], [[-30, 30, -10, 10], 2, 1.06], 0, [[-60, 60, -38, 38], 3, .8], [[-17, 17, 0], 4, .68]],
-  ['กลีบหัวใจ', 'M0 0C-20-10-23-42-9-49C-4-51-1-48 0-43C1-48 4-51 9-49C23-42 20-10 0 0Z', [[-76, 76, -48, 48], 1, 1], [[-24, 24, 0], 2, 1.06], 0, [[-60, 60, -34, 34], 3, .8], [[-13, 13], 4, .7]],
-];
-const blend = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
-const tones = (hue, asleep) => { const t = HUES[hue] ?? HUES[0]; return asleep ? t.map((c, i) => i ? blend(c, '#1d474e', .52) : c) : t; }; // หลับ = สีจมลงไปในน้ำ
-const petals = (form, draw) => (FORMS[form] ?? FORMS[0]).slice(2).map(l => l ? l[0].map(a => draw(a, l[1], l[2])).join('') : '<ellipse class="core" cy="-13" rx="11" ry="7" fill="#f6d77f"/>').join('');
-// b: 0 = ตูม 1 = บานเต็มที่
-const lotusArt = (b, hue = 0, form = 0, asleep = false) => {
-  const t = tones(hue, asleep), d = (FORMS[form] ?? FORMS[0])[1];
-  return `<g class="bloom" style="--b:${b}">${petals(form, (a, n, z) => `<path class="petal" data-t="${n}" style="--a:${a}deg;--z:${z};fill:${t[n]}" d="${d}"/>`)}</g>`;
-};
-const faceArt = (hue, form) => { // รูปประจำตัวขนาดเล็ก ไม่มีการเคลื่อนไหว
-  const t = tones(hue), d = (FORMS[form] ?? FORMS[0])[1];
-  return `<svg viewBox="-62 -76 124 108" aria-hidden="true"><path d="M0 12A54 13 0 1 0 1 12Z" transform="translate(0-8)" fill="#2b7061"/>${petals(form, (a, n, z) => `<path transform="rotate(${a})scale(${z})" d="${d}" fill="${t[n]}"/>`)}</svg>`;
-};
-
-const moonPhase = d => ((d - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588853 % 1 + 1) % 1; // 0 เดือนมืด .5 เต็มดวง
-const moonPath = (f, r) => {
-  const flip = f > .5, g = flip ? 1 - f : f, rx = Math.abs(Math.cos(2 * Math.PI * g)) * r;
-  return `<path transform="scale(${flip ? -1 : 1} 1)" d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${rx} ${r} 0 0 ${g > .25 ? 1 : 0} 0 ${-r}Z" fill="#f6e6b4"/>`;
-};
 const seeded = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 const shapeOf = (name, props) => { const e = document.createElementNS('http://www.w3.org/2000/svg', name); for (const k in props) e.setAttribute(k, props[k]); return e; };
 
+// ของที่มีเฉพาะกลางวัน (day.css เปิดให้เห็น): ดวงอาทิตย์อยู่ที่เดียวกับพระจันทร์ เมฆลอยช้า ๆ และนกสองฝูง
+const SUN = '<g class="sun"><circle class="corona" r="118"/><circle class="corona" r="74"/><circle r="38"/></g>';
+const CLOUDS = [[120, 60, 1.1, 80], [520, -40, .8, 110], [840, 96, .7, 95], [1130, 20, 1, 125], [330, 170, .55, 140]].map(([x, y, z, sec]) => `<g transform="translate(${x} ${y})scale(${z})"><path class="cloud" style="--sec:${sec}s" d="M-86 18C-104 18-104-6-84-8-84-30-54-38-42-24-32-52 14-54 22-24 38-38 66-28 64-6 86-8 90 18 70 18Z"/></g>`).join('')
+  + [[250, 120, 0], [980, 150, -9]].map(([x, y, late]) => `<g transform="translate(${x} ${y})"><path class="flock" style="animation-delay:${late}s" d="M0 0q6-7 11 0 5-7 11 0M30 12q5-6 9 0 4-6 9 0M-24 16q4-5 8 0 4-5 8 0"/></g>`).join('');
 let ponds = 0;
 // moving: ดวงจันทร์ลอยตามเวลา   sky: สัดส่วนท้องฟ้า   solo: บัวดอกเดียวกลางบึง
 const Pond = (host, { moving, sky, solo } = {}) => {
@@ -52,7 +24,8 @@ const Pond = (host, { moving, sky, solo } = {}) => {
     <linearGradient id="${id}w" x2="0" y2="1"><stop stop-color="#24525a"/><stop offset="1" stop-color="#0c1b20"/></linearGradient>
     <radialGradient id="${id}g"><stop stop-color="#f6e6b4" stop-opacity=".34"/><stop offset="1" stop-color="#f6e6b4" stop-opacity="0"/></radialGradient></defs>
     <rect x="-900" y="-1400" width="3000" height="1440" fill="#081317"/><rect x="-900" width="3000" height="336" fill="url(#${id}s)"/><g fill="#f1ebdc">${stars}</g>
-    <g class="moon"${moving ? ' opacity=".26"' : ''}><circle r="40" fill="#0f262c"/>${moonPath(moonPhase(Date.now()), 40)}</g>
+    <g class="moon"${moving ? ' opacity=".26"' : ''}><circle r="40" fill="#0f262c"/>${Sky.luna(40)}${SUN}</g>
+    <g class="clouds">${CLOUDS}</g>
     <path d="M-900 290L0 300C120 262 210 280 330 296 470 250 560 268 680 292 800 262 930 246 1040 280 1110 268 1160 274 1200 284L2100 292V336H-900Z" fill="#1d474e"/>
     <g fill="#0f2c32"><path d="M-900 306L0 312C90 296 180 306 260 318 420 326 560 318 700 322 860 316 1000 304 1200 310L2100 306V336H-900Z"/>${palm(300, 326, .9)}${palm(338, 328, .65)}${palm(1010, 322, 1)}${palm(960, 326, .7)}${palm(-60, 318, .9)}${palm(1290, 318, .85)}
     <path d="M400 298 446 268 492 298 484 300V326H480V318H412V326H408V300Z"/></g>
@@ -83,7 +56,7 @@ const Pond = (host, { moving, sky, solo } = {}) => {
     at = new Map(list.map((m, i) => [m.id, spots[i]]));
     flowers.innerHTML = [...list].sort((a, b) => at.get(a.id).y - at.get(b.id).y).map((m, i) => {
       const { x, y, z } = at.get(m.id);
-      return `<g class="seat" data-id="${list.indexOf(m)}"><ellipse class="glow" cx="${x}" cy="${y}" rx="${130 * z}" ry="${46 * z}" fill="url(#${id}g)"/>${pad(x, y, z)}<g transform="translate(${x} ${y})scale(${z})"><g class="lotus" style="animation-delay:-${(i * 1.7) % 6}s">${lotusArt(m.bloom, m.hue, m.form, m.asleep)}</g></g>${m.plant ? `<g transform="translate(${x + (solo ? 74 : 54) * z} ${y + 4 * z})scale(${z * (solo ? .6 : .46)})"><g class="beside"></g></g>` : ''}<text class="tag" transform="translate(${x} ${y + 30 * z + 8})"><tspan class="who"></tspan><tspan class="left"${box.w < 700 ? ' dx="5"' : ' x="0" dy="19"'}></tspan></text></g>`;
+      return `<g class="seat" data-id="${list.indexOf(m)}"><ellipse class="glow" cx="${x}" cy="${y}" rx="${130 * z}" ry="${46 * z}" fill="url(#${id}g)"/>${pad(x, y, z)}<g transform="translate(${x} ${y})scale(${z})"><g class="lotus" style="animation-delay:-${(i * 1.7) % 6}s">${lotusArt(m.bloom, m.hue, m.form, { fine: solo && m === list[0] })}</g></g>${m.plant ? `<g transform="translate(${x + (solo ? 74 : 54) * z} ${y + 4 * z})scale(${z * (solo ? .6 : .46)})"><g class="beside"></g></g>` : ''}<text class="tag" transform="translate(${x} ${y + 30 * z + 8})"><tspan class="who"></tspan><tspan class="left"${box.w < 700 ? ' dx="5"' : ' x="0" dy="19"'}></tspan></text></g>`;
     }).join('');
     for (const g of flowers.children) g.querySelector('.who').textContent = list[g.dataset.id].name ?? '';
   };
@@ -91,7 +64,7 @@ const Pond = (host, { moving, sky, solo } = {}) => {
     for (const g of flowers.children) {
       const m = list[g.dataset.id], bloom = g.querySelector('.bloom'), left = g.querySelector('.left'), b = String(Math.round(m.bloom * 200) / 200);
       if (bloom.style.getPropertyValue('--b') !== b) bloom.style.setProperty('--b', b);
-      if (g.dataset.asleep !== String(!!m.asleep)) { g.dataset.asleep = !!m.asleep; const t = tones(m.hue, m.asleep); for (const p of bloom.querySelectorAll('.petal')) p.style.fill = t[p.dataset.t]; g.classList.toggle('lit', !m.asleep); }
+      if (g.dataset.asleep !== String(!!m.asleep)) { g.dataset.asleep = !!m.asleep; g.classList.toggle('lit', !m.asleep); }
       const plant = g.querySelector('.beside');
       if (plant && plant.dataset.key !== String(m.plant.key)) { plant.dataset.key = m.plant.key; plant.innerHTML = m.plant.art(); }
       if (left.textContent !== (m.note ?? '')) left.textContent = m.note ?? '';

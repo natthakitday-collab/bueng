@@ -62,10 +62,16 @@ const goalRow = box => { // สิบดอกบานตามเวลาท�
   const goal = club?.v.goal ?? 50, sec = sum(ranking(), x => x.sec), k = sec / 3600 / goal * 10;
   if (box.childElementCount !== 10) box.innerHTML = Array.from({ length: 10 }, (_, i) => `<svg viewBox="-60 -64 120 84" aria-hidden="true" style="--n:${i}"><path d="M0 14A56 12 0 1 0 1 14Z" transform="translate(0-10)" fill="#1f5a50"/>${lotusArt(0)}</svg>`).join('');
   [...box.children].forEach((s, i) => { const b = String(Math.round(Math.min(1, Math.max(0, k - i)) * 100) / 100), g = s.querySelector('.bloom'); s.classList.toggle('dim', +b === 0); if (g.style.getPropertyValue('--b') !== b) g.style.setProperty('--b', b); });
-  box.setAttribute('role', 'img'); box.setAttribute('aria-label', `อ่านรวมกัน ${hours(sec)} จาก ${goal} ชั่วโมง`);
+  box.setAttribute('role', 'img'); box.setAttribute('aria-label', `อ่านรวมกัน ${dhms(sec).map(x => x.join(' ')).join(' ')} จากเป้า ${goal} ชั่วโมง`);
   return { sec, goal };
 };
-const goalText = ({ sec, goal }) => sec / 3600 >= goal ? `ครบเป้าแล้ว สัปดาห์นี้อ่านรวมกัน ${hours(sec)} ชม. จากเป้า ${goal} ชม.` : `สัปดาห์นี้อ่านรวมกัน ${hours(sec)} ชม. จากเป้า ${goal} ชม.`;
+const dhms = sec => { const t = Math.max(0, Math.round(sec)); return [[Math.floor(t / 86400), 'วัน'], [Math.floor(t / 3600) % 24, 'ชม.'], [Math.floor(t / 60) % 60, 'นาที'], [t % 60, 'วินาที']]; };
+const goalLine = (e, { sec, goal }) => { // เวลาที่อ่านรวมกัน บอกครบทั้งวัน ชั่วโมง นาที วินาที
+  const sig = Math.round(sec) + '/' + goal, rest = goal % 24;
+  if (e.dataset.sig === sig) return;
+  e.dataset.sig = sig;
+  e.replaceChildren(h('span', {}, sec / 3600 >= goal ? 'ครบเป้าแล้ว สัปดาห์นี้อ่านรวมกัน ' : 'สัปดาห์นี้อ่านรวมกัน '), h('span', { class: 'dhms' }, dhms(sec).map(([n, unit]) => h('span', { class: n ? '' : 'nil' }, h('b', {}, String(n)), ` ${unit} `))), h('span', {}, `จากเป้า ${goal} ชม.${goal >= 24 ? ` (${Math.floor(goal / 24)} วัน${rest ? ` ${rest} ชม.` : ''})` : ''}`));
+};
 const goalForm = () => {
   const past = Math.round(sum(ranking(lastWeek), x => x.sec) / 3600), tip = Math.max(5, Math.ceil(past * 1.1 / 5) * 5), num = h('input', { type: 'number', id: 'goal-num', min: 1, max: 2000, required: true, inputmode: 'numeric', value: club.v.goal });
   const d = sheet('เป้าอ่านรวมของกลุ่ม', h('form', { onsubmit: async e => {
@@ -83,7 +89,7 @@ const podium = (box, top, most) => { // บัวสามดอกของส�
   box.replaceChildren(...top.map((x, i) => {
     const v = people.get(x.id)?.v, e = h('li', { class: 'stem' + (x.id === me.uid ? ' today' : ''), style: `--n:${i};order:${[2, 1, 3][i]}` });
     e.append(h('b', { class: 'place' }, String(i + 1)));
-    e.insertAdjacentHTML('beforeend', `<svg viewBox="-60 -66 120 72" aria-hidden="true">${lotusArt(.45 + .55 * x.n / most, v?.hue, v?.form)}</svg>`);
+    e.insertAdjacentHTML('beforeend', `<svg viewBox="-60 -66 120 72" aria-hidden="true">${lotusArt(.45 + .55 * x.n / most, v?.hue, v?.form, { top: true })}</svg>`);
     e.append(h('i', { style: `height:${Math.max(14, 130 * x.n / most)}px` }), h('span', { class: 'd' }, h('b', {}, x.id === me.uid ? 'คุณ' : nameOf(x.id)), h('span', { class: 'v' }, x.text)));
     return e;
   }));
@@ -98,7 +104,7 @@ const renderRank = () => {
   $('near').replaceChildren(...near.map(x => h('li', { class: x.id === me.uid ? 'me' : '' }, face(x.id), h('b', {}, x.id === me.uid ? 'คุณ' : nameOf(x.id)), h('span', { class: 'when' }, x.id === me.uid ? spell(x.sec) : `${x.sec >= mineSec ? 'มากกว่า' : 'น้อยกว่า'}คุณ ${spell(Math.abs(x.sec - mineSec))}`))));
   put('rank-me', !list.length ? (rankLast ? 'สัปดาห์ก่อนยังไม่มีใครจับเวลา' : 'สัปดาห์นี้ยังไม่มีใครจับเวลา อ่านครบหนึ่งนาทีก็ขึ้นกระดานแล้ว') : at < 0 ? (rankLast ? 'สัปดาห์ก่อนคุณไม่ได้จับเวลา' : 'สัปดาห์นี้คุณยังไม่ได้จับเวลา อ่านรอบเดียวก็ขึ้นกระดานแล้ว')
     : at === 0 ? (list[1] ? `คุณนำอยู่ ห่างคนถัดไป ${spell(mineSec - list[1].sec)}` : 'คุณนำอยู่') : at <= 2 ? `คุณอยู่อันดับ ${at + 1} อีก ${spell(list[at - 1].sec - mineSec + 60)} จะแซง ${nameOf(list[at - 1].id)}` : 'คนที่เวลาใกล้กับคุณ');
-  put('goal-line', goalText(goalRow($('goal-big'))));
+  goalLine($('goal-line'), goalRow($('goal-big')));
   $('goal-set').hidden = !isOwner();
 };
 $('goal-set').onclick = goalForm;
@@ -121,7 +127,7 @@ const renderStats = () => {
       const s = secs[i], e = h('div', { class: 'stem' + (d === today ? ' today' : ''), style: `--n:${i}` });
       if (s) {
         e.append(h('span', { class: 'v' }, s < 3600 ? `${Math.round(s / 60)} นาที` : `${hours(s)} ชม.`));
-        e.insertAdjacentHTML('beforeend', `<svg viewBox="-60 -66 120 72" aria-hidden="true">${lotusArt(.35 + .65 * s / most, mineV?.hue, mineV?.form)}</svg>`);
+        e.insertAdjacentHTML('beforeend', `<svg viewBox="-60 -66 120 72" aria-hidden="true">${lotusArt(.35 + .65 * s / most, mineV?.hue, mineV?.form, { top: true, few: true })}</svg>`);
         e.append(h('i', { style: `height:${Math.max(4, 165 * s / most)}px` }));
       }
       e.append(h('span', { class: 'd' }, thai(toDate(d), { weekday: 'short' })));
@@ -205,7 +211,10 @@ const drawPond = () => { // ทั้งกลุ่มอยู่ในบึ�
   wasLit = lit;
   const n = lit.size, names = [...lit].filter(id => id !== me.uid).map(nameOf), sec = sum(readToday(), s => s.sec);
   put('hero-title', !n ? 'บึงยังเงียบอยู่' : n === 1 && lit.has(me.uid) ? 'คุณเริ่มก่อนใคร' : `ตอนนี้มี ${n} คนกำลังอ่าน`);
-  put('hero-who', !n ? 'เริ่มอ่านแล้วบัวของคุณจะบานให้เพื่อนเห็น' : names.length ? names.slice(0, 4).join(' ') + (names.length > 4 ? ` และอีก ${names.length - 4} คน` : '') : 'เพื่อนเปิดเข้ามาจะเห็นบัวของคุณกำลังบาน');
+  const eclipse = Sky.rahu(), hm = ms => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  $('hero-sky').hidden = !eclipse || Date.now() > eclipse.to;
+  if (eclipse) put('hero-sky', `คืนนี้ราหูอมจันทร์ ${hm(eclipse.from)} ถึง ${hm(eclipse.to)} น. มืดสุด ${hm(eclipse.peak)} น.`);
+  put('hero-who', !n ? 'เริ่มอ่านแล้วต้นของคุณจะบานให้เพื่อนเห็น' : names.length ? names.slice(0, 4).join(' ') + (names.length > 4 ? ` และอีก ${names.length - 4} คน` : '') : 'เพื่อนเปิดเข้ามาจะเห็นต้นของคุณกำลังบาน');
   put('hero-me', sec ? `วันนี้คุณอ่านแล้ว ${spell(sec)}` : 'วันนี้คุณยังไม่ได้จับเวลาอ่าน');
 };
 const draw = () => {
@@ -215,7 +224,7 @@ const draw = () => {
   const label = exam ? S.exam?.name || 'กำลังสอบ' : S.mode === 'wait' ? 'รอเริ่มพร้อมกัน' : S.end ? (S.round ? NAME[S.mode] + 'พร้อมกัน' + loop : 'กำลัง' + NAME[S.mode] + (S.mode === 'read' && S.subject ? ' ' + S.subject : '')) : on ? 'หยุดชั่วคราว' : !done ? 'พร้อมเมื่อไรกดเริ่ม' : S.mode === 'rest' ? 'ครบเวลาอ่านแล้ว' : 'หมดเวลาพักแล้ว';
   const go = S.round ? 'ดูรอบนี้' : S.end ? 'หยุด' : on ? 'ต่อ' : 'เริ่ม' + (NAME[S.mode] ?? 'อ่าน');
   put('time', time); put('label', label); put('go', exam ? 'ไปที่ข้อสอบ' : go); put('reset', S.round ? 'ออก' : on ? 'รีเซ็ต' : 'ปิด');
-  put('hint', exam ? 'กำลังสอบอยู่ ส่งข้อสอบก่อนจึงจะจับเวลาอ่านได้' : S.round ? 'อยู่ในรอบอ่านพร้อมกัน กดออกจากรอบก่อนถ้าจะจับเวลาคนเดียว' : on ? 'กำลังจับเวลาอยู่ ถ้าจะเลือกใหม่ให้กดรีเซ็ตที่มุมขวาล่างก่อน' : 'เลือกนาทีแล้วกดเริ่ม เวลาจะนับอยู่ที่มุมขวาล่างของทุกหน้า และบัวของคุณจะบานในบึงให้เพื่อนเห็น');
+  put('hint', exam ? 'กำลังสอบอยู่ ส่งข้อสอบก่อนจึงจะจับเวลาอ่านได้' : S.round ? 'อยู่ในรอบอ่านพร้อมกัน กดออกจากรอบก่อนถ้าจะจับเวลาคนเดียว' : on ? 'กำลังจับเวลาอยู่ ถ้าจะเลือกใหม่ให้กดรีเซ็ตที่มุมขวาล่างก่อน' : 'เลือกนาทีแล้วกดเริ่ม เวลาจะนับอยู่ที่มุมขวาล่างของทุกหน้า และต้นของคุณจะบานในบึงให้เพื่อนเห็น');
   $('reset').hidden = exam;
   $('box').hidden = !on && !done || !$('focus').hidden;
   $('box').classList.toggle('done', !on);
