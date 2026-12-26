@@ -5,6 +5,7 @@ rules_version = '2';
 //   - คนที่เจ้าของเว็บยังไม่กดรับ อ่านอะไรไม่ได้เลย
 //   - แก้และลบได้เฉพาะคนที่สร้างรายการนั้น กับเจ้าของเว็บ
 //   - ทุกการเปลี่ยนแปลงต้องเขียนประวัติมาพร้อมกัน และประวัติแก้หรือลบทีหลังไม่ได้
+//   - ประวัติอ่านได้เฉพาะเจ้าของเว็บ
 //   - ของที่ลบอยู่ในถังขยะ 30 วันก่อนลบจริง
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -65,9 +66,9 @@ service cloud.firestore {
       allow delete: if request.auth != null && (who == uid() || owner());
     }
 
-    /* ---------- ประวัติ: เพิ่มได้อย่างเดียว ---------- */
+    /* ---------- ประวัติ: เพิ่มได้อย่างเดียว อ่านได้เฉพาะเจ้าของเว็บ ---------- */
     match /log/{id} {
-      allow read: if inside();
+      allow read: if inside() && owner();
       allow create: if request.auth != null && getAfter(/databases/$(db)/documents/members/$(uid())).data.ok == true
         && now().keys().hasOnly(['by', 'at', 'act', 'col', 'item', 'kind', 'of', 'prev', 'v', 'why'])
         && now().by == uid() && now().at == request.time && now().col in ['items', 'members', 'club']

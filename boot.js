@@ -9,7 +9,8 @@ renderAll = () => {
     put('due-n', String(soon)); $('due-n').hidden = !soon;
     if (my && $('me').dataset.sig !== my.hue + '.' + my.form) { $('me').dataset.sig = my.hue + '.' + my.form; $('me').replaceChildren(face(me.uid)); }
     badgeBell(); showWarnings(); checkRound(); settleRooms();
-    if (page !== 'log' || logTab !== 'log') closeLog();
+    nameLog();
+    if (page !== 'log' || logView() !== 'log') closeLog();
     PAINT[page]?.();
     for (const d of document.querySelectorAll('dialog[open]')) d.paint?.();
     draw();

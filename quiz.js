@@ -47,7 +47,7 @@ const qCard = (q, spot = 'q', head) => {
   const key = h('button', { class: 'small', id: `${spot}-key-${id}` }), top = h('div', { class: 'by' }), text = h('div'), foot = h('div'), acts = h('div', { class: 'btns', hidden: true }), badge = h('p', { class: 'bad', hidden: true }, icon('flag'), 'มีคนแจ้งว่าเฉลยข้อนี้อาจผิด'), flags = h('div'), friends = explainBox(id);
   const set = optionRows(q, `${spot}-${id}`, undefined, i => { S.ans[id] = i; save(); paint(); });
   const redo = h('button', { class: 'small', onclick: () => { retry(id); save(); paint(); } }, 'ทำใหม่');
-  const menu = h('button', { class: 'small', id: `${spot}-menu-${id}`, 'aria-expanded': 'false', onclick: () => { acts.hidden = !acts.hidden; menu.setAttribute('aria-expanded', String(!acts.hidden)); } }, can(q) ? 'แก้ ลบ ประวัติ' : 'แจ้งเฉลยผิด');
+  const menu = h('button', { class: 'small', id: `${spot}-menu-${id}`, 'aria-expanded': 'false', onclick: () => { acts.hidden = !acts.hidden; menu.setAttribute('aria-expanded', String(!acts.hidden)); } }, isOwner() ? 'แก้ ลบ ประวัติ' : can(q) ? 'แก้ ลบ' : 'แจ้งเฉลยผิด');
   const why = h('div', { class: 'why' }, text, flags, h('div', { class: 'btns' }, redo), friends.el);
   const el = h('article', {}, h('div', { class: 'top' }, top, key), badge, h('p', { class: 'ask' }, rich(q.v.ask)), figure(q), set, why, h('div', { class: 'foot' }, foot, menu), acts);
   let label = head;

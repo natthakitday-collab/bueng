@@ -140,7 +140,7 @@ const actsOf = (x, { edit, closed, spot = 'd', log = true } = {}) => { // ปุ
     log && x.by !== me.uid && !['say', 'explain', 'part', 'room', 'set', 'round'].includes(x.kind) && (x.flags[me.uid] === undefined
       ? h('button', { type: 'button', class: 'small', id: id('flag'), onclick: () => askFlag(x) }, x.kind === 'question' ? 'แจ้งเฉลยผิด' : 'แจ้งว่าข้อมูลผิด')
       : h('button', { type: 'button', class: 'small', id: id('unflag'), onclick: async () => { const ops = []; change(ops, items.get(x.id), 'unflag', { ['flags.' + me.uid]: Cloud.DEL }); await send(ops); } }, 'ถอนคำแจ้ง')),
-    log && h('button', { type: 'button', class: 'small', id: id('log'), onclick: () => openHistory(x) }, 'ประวัติ')].filter(Boolean);
+    log && isOwner() && h('button', { type: 'button', class: 'small', id: id('log'), onclick: () => openHistory(x) }, 'ประวัติ')].filter(Boolean);
 };
 
 /* ---------- รูป: ย่อในเครื่องก่อนส่ง และโหลดเมื่อเปิดดูเท่านั้น ---------- */

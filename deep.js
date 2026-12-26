@@ -21,17 +21,24 @@ const FINDS = {
   root: [240, 70, '<path d="M4 50C16 30 46 30 58 46 70 32 104 30 116 46 130 32 162 32 174 46 188 34 222 36 236 54 226 70 190 72 176 60 160 72 130 72 116 60 102 72 70 72 58 60 44 72 14 70 4 50Z" fill="#cdb39a"/><path d="M58 44V62M116 44V62M175 44V62" stroke="#8a6f59" stroke-width="3"/><g fill="#5c4637"><circle cx="24" cy="50" r="3"/><circle cx="36" cy="44" r="3"/><circle cx="36" cy="57" r="3"/><circle cx="12" cy="51" r="2"/></g><path d="M58 40C54 22 62 12 58 0M116 40C122 24 114 14 118 2M176 42C172 26 182 16 178 4" fill="none" stroke="#2b7061" stroke-width="4"/>'],
   snail: [54, 40, '<path d="M4 38C14 30 34 32 50 36 54 30 50 24 46 24 40 26 36 32 30 32H14C8 32 4 34 4 38Z" fill="#a8906a"/><circle cx="22" cy="20" r="16" fill="#6e5a3c"/><path d="M22 20a4 4 0 1 1-4 4 8 8 0 1 1 12 2 12 12 0 1 1-2-17" fill="none" stroke="#c3a56b" stroke-width="2.600"/><path d="M47 24V16M50 26L54 18" stroke="#a8906a" stroke-width="1.800" stroke-linecap="round"/>'],
 };
+// หน้าปัดนาฬิกาจมน้ำ เดินตามเวลาจริง
+FINDS.clock = [140, 150, '<path d="M34 128L22 146M106 128L118 146" stroke="#7c6738" stroke-width="9" stroke-linecap="round"/><path d="M22 44C14 24 34 8 52 20ZM118 44C126 24 106 8 88 20Z" fill="#a58a4d"/><path d="M70 22V10M60 9H80" stroke="#7c6738" stroke-width="6" stroke-linecap="round"/><circle cx="70" cy="84" r="58" fill="#7c6738"/><circle cx="70" cy="84" r="49" fill="#e6dcc2"/><path d="M70 41V50M70 118V127M27 84H36M104 84H113" stroke="#54452a" stroke-width="4" stroke-linecap="round"/><path class="hour" d="M70 88V60" stroke="#241d08" stroke-width="6" stroke-linecap="round"/><path class="minute" d="M70 90V48" stroke="#241d08" stroke-width="4" stroke-linecap="round"/><circle cx="70" cy="84" r="5" fill="#d8573a"/><path d="M18 108C34 142 62 146 84 140 58 136 40 124 30 100Z" fill="#2b7061"/>'];
+FINDS.trap = [230, 92, '<path d="M8 46C40 6 120 2 176 24L222 8C214 34 214 58 222 84L176 68C120 90 40 86 8 46Z" fill="#6b563f"/><path d="M8 46C40 14 120 8 176 28V64C120 84 40 78 8 46Z" fill="#8a6f4c"/><path d="M34 26C28 40 28 54 34 66M62 15C54 34 54 58 62 77M94 11C86 34 86 60 94 82M126 12C120 34 120 58 126 80M154 18C150 34 150 58 154 74M178 24C174 38 174 54 178 68" fill="none" stroke="#3b3028" stroke-width="4"/><path d="M12 46C60 34 130 34 218 22M12 46C60 46 130 46 216 46M12 46C60 58 130 58 218 72" fill="none" stroke="#b1946a" stroke-width="2.500"/><path d="M40 20q14 6 30-2M150 76q14-4 24-2" stroke="#2b7061" stroke-width="6" stroke-linecap="round" fill="none"/>'];
 const weed = (x, h, c, d, slim) => `<svg class="weed" viewBox="0 0 60 200" preserveAspectRatio="none" style="left:${x}%;height:${h}px;width:${h * .3}px;animation-delay:-${d}s"><path fill="${c}" d="${slim ? 'M12 200C4 140 20 100 10 40 26 96 20 150 24 200ZM34 200C30 150 46 120 40 70 56 120 48 160 46 200Z' : 'M24 200C10 170 18 150 8 128 24 136 24 112 14 92 32 100 32 74 24 50 40 66 40 34 40 6 54 40 40 66 54 88 40 92 44 116 56 128 42 134 44 170 38 200Z'}"/></svg>`;
 
+const pic = (n, [w, h, body], width) => `<svg class="${n}" viewBox="0 0 ${w} ${h}" width="${width}" height="${(width * h / w).toFixed(1)}">${body}</svg>`;
+const swimmer = ([n, x, y, w, far, sec, left], late, more = '') => `<div class="swim${more}" data-n="${n}" style="left:${x}%;top:${y}%;--far:${far * 100}vw;--sec:${sec}s;animation-delay:-${late}s"><div class="dart"${left ? ' style="scale:-1 1"' : ''}>${pic('fish', ART[n], w)}</div></div>`;
+const findOf = ([n, x, y, w, wide], i) => `<div class="find f${i}${wide ? ' wide' : ''}" style="left:${x}%;bottom:${y}px">${n === 'lamp' ? '<i class="shine"></i>' : ''}${pic(n, FINDS[n], w)}</div>`;
+const streamOf = ([x, y], i) => `<div class="stream" style="left:${x}%;bottom:${y}%">${[0, 1, 2, 3].map(k => `<i style="--s:${5 + (k * 5 + i * 3) % 9}px;left:${(k * 7) % 16}px;animation-delay:-${(k * 2.3 + i * 1.1).toFixed(1)}s"></i>`).join('')}</div>`;
 const underPond = host => {
-  const rnd = seeded(77), pick = (a, b) => a + (b - a) * rnd(), pic = (n, [w, h, body], width) => `<svg class="${n}" viewBox="0 0 ${w} ${h}" width="${width}" height="${(width * h / w).toFixed(1)}">${body}</svg>`;
+  const rnd = seeded(77), pick = (a, b) => a + (b - a) * rnd();
   const swims = [
     ['minnow', 26, 3, 120, .24, 34], ['red', 58, 6, 118, .32, 46], ['minnow', 72, 15, 96, .2, 41, 1], ['turtle', 8, 24, 118, .1, 58], ['gold', 40, 34, 128, .42, 52, 1], ['betta', 91, 30, 92, .05, 30, 1],
     ['red', 46, 49, 104, .44, 60], ['shrimp', 4, 52, 70, .03, 26], ['minnow', 88, 56, 110, .1, 38, 1], ['gold', 90, 68, 92, .1, 47, 1], ['catfish', 34, 74, 168, .3, 66],
-  ].map(([n, x, y, w, far, sec, left]) => `<div class="swim" data-n="${n}" style="left:${x}%;top:${y}%;--far:${far * 100}vw;--sec:${sec}s;animation-delay:-${(rnd() * sec).toFixed(1)}s"><div class="dart"${left ? ' style="scale:-1 1"' : ''}>${pic('fish', ART[n], w)}</div></div>`).join('');
-  const finds = [['boat', 5, 74, 300, 1], ['root', 60, 20, 210], ['jar', 80, 78, 142], ['lamp', 44, 74, 54], ['book', 50.5, 62, 122], ['snail', 33, 50, 42], ['snail', 87, 174, 34]].map(([n, x, y, w, wide], i) => `<div class="find f${i}${wide ? ' wide' : ''}" style="left:${x}%;bottom:${y}px">${n === 'lamp' ? '<i class="shine"></i>' : ''}${pic(n, FINDS[n], w)}</div>`).join('');
+  ].map(f => swimmer(f, (rnd() * f[5]).toFixed(1))).join('');
+  const finds = [['boat', 5, 74, 300, 1], ['root', 60, 20, 210], ['jar', 80, 78, 142], ['lamp', 44, 74, 54], ['book', 50.5, 62, 122], ['snail', 33, 50, 42], ['snail', 87, 174, 34]].map(findOf).join('');
   const dots = Array.from({ length: 46 }, (_, i) => `<circle class="${i % 3 ? '' : 'speck'}" style="animation-delay:-${i * .7}s" cx="${pick(0, 100).toFixed(1)}%" cy="${(6 + 92 * rnd() ** .7).toFixed(1)}%" r="${pick(.8, 2.1).toFixed(1)}"/>`).join('');
-  const streams = [[12, 22], [31, 60], [84, 20], [66, 48], [95, 70]].map(([x, y], i) => `<div class="stream" style="left:${x}%;bottom:${y}%">${[0, 1, 2, 3].map(k => `<i style="--s:${5 + (k * 5 + i * 3) % 9}px;left:${(k * 7) % 16}px;animation-delay:-${(k * 2.3 + i * 1.1).toFixed(1)}s"></i>`).join('')}</div>`).join('');
+  const streams = [[12, 22], [31, 60], [84, 20], [66, 48], [95, 70]].map(streamOf).join('');
   const stems = [[3.5, 0], [21, 1], [49, 0], [69, 1], [96.5, 0]].map(([x, f], i) => `<svg class="stem2" viewBox="0 0 40 1000" preserveAspectRatio="none" style="left:${x}%"><path d="${f ? 'M20 0C4 220 36 420 18 640 6 800 24 900 20 1000' : 'M20 0C36 200 6 440 24 660 34 820 16 920 20 1000'}"/></svg><svg class="under-pad" viewBox="0 0 160 40" style="left:${x}%;width:${[150, 110, 170, 120, 150][i]}px"><path d="M2 12C30-2 130-2 158 12 140 24 100 30 80 38 60 30 20 24 2 12Z"/><path d="M80 36L30 10M80 36L58 5M80 36L102 5M80 36L130 10" stroke="#2c6a5e" stroke-width="1.500" fill="none"/></svg>`).join('');
   host.insertAdjacentHTML('afterbegin', `<div class="sea" aria-hidden="true">
     <svg class="wave" viewBox="0 0 1600 26" preserveAspectRatio="none"><path d="M0 14${'q100-13 200 0t200 0'.repeat(4)}V26H0Z"/><path class="crest" d="M0 14${'q100-13 200 0t200 0'.repeat(4)}"/></svg>
@@ -43,22 +50,25 @@ const underPond = host => {
     <div class="swim" data-n="scholar" style="left:59%;bottom:104px;--far:.6vw;--sec:9s"><div class="dart" style="scale:-1 1">${pic('fish', ART.scholar, 92)}</div></div>
     ${[[-1, 130, '#0e3630', 2], [25, 104, '#0f3b34', 4, 1], [71, 120, '#0e3630', 1, 1], [97, 150, '#0f3b34', 5]].map(w => weed(...w)).join('')}
     <svg class="mud front" viewBox="0 0 1000 200" preserveAspectRatio="none"><path d="M0 150C140 120 240 168 390 158 540 148 640 176 780 160 880 148 940 130 1000 140V200H0Z"/></svg></div>`);
-  // ปลาว่ายหนีเมื่อเมาส์หรือนิ้วเข้าใกล้ แตะน้ำแล้วมีฟองลอยขึ้น
-  const sea = host.querySelector('.sea'), fish = [...sea.querySelectorAll('.dart')], busy = new WeakSet();
+  lively(host, host.querySelector('.sea'), '.quad>div,.goal,.round');
+};
+// ปลาว่ายหนีเมื่อเมาส์หรือนิ้วเข้าใกล้ แตะน้ำแล้วมีฟองลอยขึ้น   skip: แตะตรงไหนที่ไม่นับว่าแตะน้ำ
+const lively = (host, sea, skip, on = () => true) => {
+  const busy = new WeakSet();
   let last = 0;
   host.addEventListener('pointermove', e => {
-    if (calm.matches || e.timeStamp - last < 120) return;
+    if (calm.matches || e.timeStamp - last < 120 || !on()) return;
     last = e.timeStamp;
-    for (const f of fish) {
+    for (const f of sea.querySelectorAll('.dart')) {
       if (busy.has(f)) continue;
       const r = f.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
-      if (Math.hypot(e.clientX - x, e.clientY - y) > r.width * .5 + 46) continue;
+      if (!r.width || Math.hypot(e.clientX - x, e.clientY - y) > r.width * .5 + 46) continue;
       busy.add(f);
       f.animate([{ easing: 'cubic-bezier(.1,.8,.3,1)' }, { translate: `${x < e.clientX ? -90 : 90}px ${y < e.clientY ? -34 : 34}px`, offset: .3, easing: 'ease-in-out' }, {}], { duration: 2600 }).onfinish = () => busy.delete(f);
     }
   });
   host.addEventListener('pointerdown', e => {
-    if (calm.matches || e.target.closest('.quad>div,.goal,.round') || sea.querySelectorAll('.pop').length > 30) return;
+    if (calm.matches || !on() || e.target.closest?.(skip) || sea.querySelectorAll('.pop').length > 30) return;
     const r = sea.getBoundingClientRect();
     for (let i = 0; i < 6; i++) {
       const b = document.createElement('i'), s = 5 + Math.random() * 9;

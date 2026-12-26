@@ -29,8 +29,10 @@ const askRow = a => {
   no.onclick = sure(no, () => send([['del', 'asks/' + a.id]]), 'กดอีกครั้งเพื่อปฏิเสธ');
   return h('li', { class: 'asker' }, art, h('div', {}, h('p', {}, h('b', {}, a.v.name), ' ขอเข้ากลุ่ม'), h('p', { class: 'when' }, a.email), h('div', { class: 'btns' }, h('button', { class: 'main small', id: 'ask-yes-' + a.id, onclick: () => approve(a) }, 'รับเข้ากลุ่ม'), no)));
 };
+let bellWas = 0;
 const badgeBell = () => {
   const n = newWarnings().length + freshNews().length + asks.size + flagged().length;
+  if (n > bellWas) ringBell(); bellWas = n;
   put('bell-n', n > 99 ? '99+' : String(n)); $('bell-n').hidden = !n;
   $('bell').setAttribute('aria-label', n ? `ของใหม่ ${n} อย่าง` : 'ของใหม่');
 };
@@ -65,6 +67,7 @@ const renderPond = () => {
   const cards = dueCards().length, wrong = book().length, rooms = openRooms().filter(r => roomState(r) === 'new').length;
   $('review').replaceChildren(...[h('a', { href: '#cards' }, h('b', {}, String(cards)), 'การ์ดถึงคิวทบทวน'), h('a', { href: '#quiz', onclick: () => setQuiz('wrong') }, h('b', {}, String(wrong)), 'ข้อในสมุดข้อผิด'), rooms > 0 && h('a', { href: '#quiz', onclick: () => setQuiz('test') }, h('b', {}, String(rooms)), 'สนามสอบที่ยังไม่ได้ทำ')].filter(Boolean));
 };
+$('news-all').onclick = e => { if (!isOwner()) { e.preventDefault(); $('bell').click(); } }; // คนที่ไม่ใช่เจ้าของเว็บดูของใหม่ทั้งหมดในกระดิ่ง
 $('home-exam-add').onclick = () => examForm();
 $('home-task-add').onclick = () => taskForm();
 
@@ -93,10 +96,18 @@ const olderLog = async () => {
 };
 const LOG_KINDS = [['', 'ทุกอย่าง'], ['task', 'งาน'], ['exam', 'วันสอบ'], ['period', 'ตารางเรียน'], ['question', 'โจทย์'], ['deck', 'การ์ด'], ['room', 'สนามและชุดสอบ'], ['say', 'ความเห็น'], ['people', 'สมาชิกและกลุ่ม']];
 const FAMILY = { set: 'room', part: 'task', explain: 'question', subject: 'period', round: 'people' };
+const logView = () => isOwner() ? logTab : 'trash'; // ประวัติอ่านได้เฉพาะเจ้าของเว็บ เซิร์ฟเวอร์กันไว้อีกชั้น คนอื่นใช้หน้านี้กู้คืนของที่ตัวเองลบ
+const nameLog = () => {
+  const mineOnly = !isOwner(), a = document.querySelector('nav a[href="#log"]');
+  put(a.querySelector('span'), mineOnly ? 'ถังขยะ' : 'ประวัติ'); put('log-title', mineOnly ? 'ถังขยะ' : 'ประวัติของกลุ่ม');
+  [...a.querySelectorAll('svg')].forEach((s, i) => s.toggleAttribute('hidden', !!i !== mineOnly));
+  $('log-bar').hidden = mineOnly;
+};
 const renderLog = () => {
-  segs($('log-seg'), [['log', 'ประวัติ'], ['trash', 'ถังขยะ']], logTab, v => { logTab = v; renderLog(); });
-  $('log-log').hidden = logTab !== 'log'; $('log-trash').hidden = logTab !== 'trash';
-  if (logTab === 'trash') return renderTrash();
+  const tab = logView();
+  segs($('log-seg'), [['log', 'ประวัติ'], ['trash', 'ถังขยะ']], tab, v => { logTab = v; renderLog(); });
+  $('log-log').hidden = tab !== 'log'; $('log-trash').hidden = tab !== 'trash';
+  if (tab === 'trash') return renderTrash();
   openLog();
   const w = $('log-who'), sig = [...people.values()].map(p => p.id + p.v.name).join('|');
   if (w.dataset.sig !== sig) { w.dataset.sig = sig; w.replaceChildren(h('option', { value: '' }, 'ทุกคน'), ...crew().map(p => h('option', { value: p.id }, p.v.name))); w.value = logWho; }
@@ -127,9 +138,10 @@ $('log-more').onclick = olderLog;
 const MONTH = 30 * 864e5;
 const trashRow = (x, back, note) => h('li', { class: 'task' }, h('div', {}, h('p', {}, h('b', {}, KIND[x.kind]), ' ', titleOf(x.kind, x.v)), h('p', { class: 'when' }, note, ` ลบจริงใน ${Math.max(1, Math.ceil((x.gone + MONTH - now()) / 864e5))} วัน`)), back && h('div', { class: 'acts' }, h('button', { class: 'small', id: 'back-' + x.id, onclick: back }, 'กู้คืน')));
 const renderTrash = () => {
-  const live = x => x.gone && now() - x.gone < MONTH, list = [...items.values()].filter(x => live(x) && !QUIET.includes(x.kind)).sort((a, b) => b.gone - a.gone), own = [...mine.values()].filter(x => live(x) && !x.moved && x.kind !== 'note').sort((a, b) => b.gone - a.gone);
+  const live = x => x.gone && now() - x.gone < MONTH, list = [...items.values()].filter(x => live(x) && can(x) && !QUIET.includes(x.kind)).sort((a, b) => b.gone - a.gone), own = [...mine.values()].filter(x => live(x) && !x.moved && x.kind !== 'note').sort((a, b) => b.gone - a.gone);
   $('trash').replaceChildren(...list.map(x => { const up = x.of && !alive(items.get(x.of)); return trashRow(x, can(x) && !up && (() => restore(x.id)), `ลบโดย ${nameOf(x.ed)} ${ago(x.mod)} กรอกโดย ${nameOf(x.by)}${up ? ' อยู่ในรายการที่ถูกลบไปแล้ว' : ''}`); }));
-  if (!list.length) $('trash').append(h('li', { class: 'empty' }, 'ถังขยะว่าง ของที่ลบจะอยู่ที่นี่ 30 วัน คนกรอกกับเจ้าของเว็บกู้คืนได้'));
+  if (!list.length) $('trash').append(h('li', { class: 'empty' }, 'ถังขยะว่าง'));
+  put('trash-note', isOwner() ? 'ของที่ลบอยู่ที่นี่ 30 วันแล้วจึงลบจริง กู้คืนได้เฉพาะคนกรอกกับเจ้าของเว็บ' : 'ของที่คุณกรอกแล้วถูกลบ อยู่ที่นี่ 30 วันแล้วจึงลบจริง ระหว่างนี้คุณกู้คืนเองได้');
   $('trash-own').replaceChildren(...own.map(x => trashRow({ ...x, v: x.v }, () => send([['merge', mineAt('mine/' + x.id), { up: Cloud.NOW, gone: null }]]), 'เห็นแค่คุณ')));
   $('trash-mine').hidden = !own.length;
 };
@@ -169,9 +181,9 @@ const lotusPicker = v => { // เห็นบัวที่เลือกบ�
   return { el: [show, field('ชื่อเล่น', name), hues, forms, taken], get: () => ({ name: name.value.trim(), hue: now.hue, form: now.form }) };
 };
 const PRIVACY = [
-  ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับบัวของคุณ ทุกอย่างที่คุณเพิ่ม แก้ หรือลบ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก คะแนนในสนามสอบของกลุ่ม และคะแนนในชุดสอบกลาง ทั้งรอบแรก รอบล่าสุด เวลาที่ใช้ และจำนวนข้อที่เคยทำมาก่อน'],
+  ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับบัวของคุณ สิ่งที่คุณเพิ่มหรือแก้ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก คะแนนในสนามสอบของกลุ่ม และคะแนนในชุดสอบกลาง ทั้งรอบแรก รอบล่าสุด เวลาที่ใช้ และจำนวนข้อที่เคยทำมาก่อน'],
   ['ไม่ขึ้นให้เพื่อนเห็น', 'งานที่ติ๊กว่าส่งแล้ว วิชาที่กำลังอ่าน สมุดข้อผิดว่าผิดข้อไหน คิวทบทวนการ์ด การ์ดที่ไม่ได้แบ่ง และผลสอบคนเดียว'],
-  ['เจ้าของเว็บ', 'เห็นอีเมล Google ของคุณตอนกดรับ และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
+  ['เจ้าของเว็บ', 'อ่านประวัติของกลุ่มได้คนเดียว ว่าใครเพิ่ม แก้ หรือลบอะไร เมื่อไร เห็นอีเมล Google ของคุณตอนกดรับ และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
 ];
 const privacyBox = () => h('dl', { class: 'privacy' }, PRIVACY.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b))));
 
@@ -201,7 +213,7 @@ $('me-form').onsubmit = async e => {
   if (JSON.stringify(v) === JSON.stringify({ name: old.v.name, hue: old.v.hue, form: old.v.form })) return toast('ยังไม่มีอะไรเปลี่ยน');
   const log = entry(ops, 'members', me.uid, null, null, 'me', old.log, v);
   ops.push(['update', 'members/' + me.uid, { v, up: Cloud.NOW, log }]);
-  if (await send(ops)) toast(v.name !== old.v.name ? 'เปลี่ยนชื่อแล้ว ประวัติจะบันทึกชื่อเดิมไว้ด้วย' : 'เปลี่ยนบัวแล้ว');
+  if (await send(ops)) toast(v.name !== old.v.name ? 'เปลี่ยนชื่อแล้ว เจ้าของเว็บยังเห็นชื่อเดิมในประวัติ' : 'เปลี่ยนบัวแล้ว');
 };
 $('club-goal-set').onclick = goalForm;
 $('club-link').onclick = async () => {

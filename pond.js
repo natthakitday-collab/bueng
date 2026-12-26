@@ -1,5 +1,9 @@
 // บึงบัว: หน้าบึงรวม โหมดโฟกัส หน้าเข้าใช้ และรูปบัวประจำตัวทั้งเว็บ
-const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const wantsCalm = matchMedia('(prefers-reduced-motion:reduce)'), STILL = 'bueng-still';
+const setStill = on => { document.documentElement.classList.toggle('still', on); try { on ? localStorage.setItem(STILL, '1') : localStorage.removeItem(STILL); } catch { /* จำไม่ได้ก็ไม่เป็นไร */ } };
+try { document.documentElement.classList.toggle('still', localStorage.getItem(STILL) === '1'); } catch { /* เบราว์เซอร์ไม่ให้เก็บ */ }
+// ไม่ขยับ: เครื่องตั้งให้ลดการเคลื่อนไหว หรือปิดเองในหน้าบัวของฉัน
+const calm = { get matches() { return wantsCalm.matches || document.documentElement.classList.contains('still'); } };
 
 // ลำดับสีและทรงห้ามสลับ เพราะเก็บเป็นเลขลำดับของแต่ละคน เพิ่มต่อท้ายได้
 const HUES = [

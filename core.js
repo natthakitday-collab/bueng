@@ -408,13 +408,20 @@ const route = () => {
     document.body.dataset.page = next;
     for (const a of document.querySelectorAll('nav a, #me')) if (a.hash === '#' + next) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     for (const p of PAGES) $('page-' + p).hidden = p !== next;
+    dress(next); moveBob(); if (first) restRig();
     renderAll();
     if (!first) scrollTo(0, scrolls[next] ?? 0);
+    arrive($('page-' + next));
   };
   first ? job() : swap(job);
 };
 let renderAll = () => {}, drawing = false; // boot.js ใส่ตัวจริง
 const refresh = () => { if (drawing) return; drawing = true; (document.hidden ? setTimeout : requestAnimationFrame)(() => { drawing = false; renderAll(); }); };
 const steady = job => { const id = document.activeElement?.id; job(); if (id && document.activeElement?.id !== id) document.getElementById(id)?.focus({ preventScroll: true }); };
-const segs = (box, list, now, pick) => box.replaceChildren(...list.map(([v, text, n]) => h('button', { type: 'button', 'aria-pressed': String(v === now), onclick: () => pick(v), id: `${box.id}-${v}` }, text, n ? h('b', {}, String(n)) : '')));
+const segs = (box, list, now, pick) => {
+  const from = box.dataset.now !== String(now) && box.querySelector('[aria-pressed=true]')?.getBoundingClientRect();
+  box.replaceChildren(...list.map(([v, text, n]) => h('button', { type: 'button', 'aria-pressed': String(v === now), onclick: async () => { await pick(v); if (v !== now) arrive(box, true); }, id: `${box.id}-${v}` }, text, n ? h('b', {}, String(n)) : '')));
+  box.dataset.now = now;
+  if (from?.width) glide(box.querySelector('[aria-pressed=true]'), from); // แถบที่เลือกเลื่อนจากปุ่มเก่ามาปุ่มใหม่
+};
 const same = (box, els) => els.length === box.childNodes.length && els.every((e, i) => e === box.childNodes[i]);

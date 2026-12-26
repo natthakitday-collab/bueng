@@ -245,9 +245,15 @@ const renderCalendar = () => {
   const due = tasks().filter(x => !sent(x.id) && daysTo(x.v.date) >= -14); // เลยกำหนดเกินสองสัปดาห์ไม่ตามแล้ว ยังดูในปฏิทินได้
   $('due').replaceChildren(...(due.length ? due.map(x => taskRow(x, 'due')) : [h('li', { class: 'empty' }, 'ไม่มีงานค้าง ใครได้งานใหม่กดเพิ่มงานไว้ เพื่อนจะเห็นทันที')]));
 };
-$('cal-prev').onclick = () => { view.setMonth(view.getMonth() - 1); renderCalendar(); };
-$('cal-next').onclick = () => { view.setMonth(view.getMonth() + 1); renderCalendar(); };
-$('cal-today').onclick = () => { view = monthOf(new Date()); renderCalendar(); };
+const flipTo = (month, way) => { // เดือนใหม่เลื่อนเข้ามาทีละสัปดาห์ ตามทิศลูกศร
+  view = month; renderCalendar();
+  if (!way || calm.matches) return;
+  $('cal-month').animate([{ transform: `translateY(${way * 14}px)`, opacity: 0 }, {}], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  [...$('cal-days').children].forEach((d, i) => d.animate([{ transform: `translateY(${way * 34}px)`, opacity: 0 }, {}], { duration: 420, delay: (way > 0 ? i / 7 | 0 : 5 - (i / 7 | 0)) * 34, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+};
+$('cal-prev').onclick = () => flipTo(new Date(view.getFullYear(), view.getMonth() - 1, 1), -1);
+$('cal-next').onclick = () => flipTo(new Date(view.getFullYear(), view.getMonth() + 1, 1), 1);
+$('cal-today').onclick = () => { const now = monthOf(new Date()); flipTo(now, Math.sign(now - view)); };
 
 // กล่องรายละเอียดตอนชี้: เลื่อนเมาส์เข้าไปในกล่องได้ กด Esc ปิดได้
 let tipTimer;
@@ -289,10 +295,7 @@ const periodForm = (x, init = {}) => {
   const day = h('select', { id: 'pd-day' }, DAYS.slice(1).map((n, i) => h('option', { value: i + 1 }, 'วัน' + n))), from = h('input', { type: 'time', id: 'pd-from', required: true, value: v.from }), to = h('input', { type: 'time', id: 'pd-to', required: true, value: v.to });
   const room = h('input', { id: 'pd-room', maxlength: 40, autocomplete: 'off', value: v.room }), teacher = h('input', { id: 'pd-teacher', maxlength: 40, autocomplete: 'off', value: v.teacher });
   day.value = v.day;
-  const file = h('input', { type: 'file', id: 'pd-file', class: 'ghost', accept: '.json,application/json,text/plain', onchange: async () => {
-    const f = file.files[0]; file.value = '';
-    if (f) try { const got = readTable(await f.text()); d.dirty = false; d.close(); openTable(got); } catch (e) { d.err.textContent = typeof e === 'string' ? e : 'เปิดไฟล์นี้ไม่ได้'; }
-  } });
+  const file = tableFile('pd-file', () => { d.dirty = false; d.close(); });
   const d = sheet(x ? 'แก้คาบเรียน' : 'เพิ่มคาบเรียน', h('form', { onsubmit: async e => {
     e.preventDefault();
     const data = { subject: subject.name(), day: +day.value, from: from.value, to: to.value, room: room.value.trim(), teacher: teacher.value.trim() }, ops = [], more = e.submitter?.value === 'more';
@@ -320,6 +323,13 @@ const readTable = text => {
   if (!out.length) throw 'ไม่พบคาบเรียนในไฟล์นี้';
   return { list: out.sort((a, b) => a.day - b.day || a.from.localeCompare(b.from)), colors: got.colors ?? {} };
 };
+const tableFile = (id, before) => h('input', { type: 'file', id, class: 'ghost', accept: '.json,application/json,text/plain', onchange: async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (f) try { const got = readTable(await f.text()); before?.(); openTable(got); } catch (x) { say(typeof x === 'string' ? x : 'เปิดไฟล์นี้ไม่ได้'); }
+} });
+$('table-file').append(tableFile('table-pick'), 'ใส่ทั้งตารางจากไฟล์');
+$('table-one').onclick = () => periodForm();
+$('table-art').innerHTML = `${pic('book', FINDS.book, 150)}<div class="swim" data-n="scholar" style="--sec:5s">${pic('fish', ART.scholar, 116)}</div>`;
 const openTable = ({ list, colors }) => { // ให้ดูทั้งตารางก่อน แล้วใส่รวดเดียว
   const clash = p => kinds('period').find(x => x.v.day === p.day && x.v.from < p.to && p.from < x.v.to), left = list.filter(p => !clash(p)), total = left.length, skip = list.length - total;
   const bar = h('progress', { max: total, value: 0, hidden: true, 'aria-label': 'ใส่ไปแล้ว' }), state = h('p', { class: 'sub', role: 'status' }), go = h('button', { class: 'main', disabled: !total }, `ใส่ทั้ง ${total} คาบ`);
@@ -350,7 +360,8 @@ const renderTable = () => {
       h('span', { class: 'when' }, `${p.v.from} ถึง ${p.v.to}`), chip(p.v.subject), p.v.room && h('span', {}, 'ห้อง ' + p.v.room), p.v.teacher && h('span', { class: 'when' }, p.v.teacher), flagsOf(p).length > 0 && h('span', { class: 'bad' }, icon('flag'), 'มีคนแจ้งว่าผิด'))),
       !rows.length && h('p', { class: 'empty' }, 'ไม่มีคาบ'));
   }));
-  put('table-note', list.length ? 'กดที่คาบเพื่อดูว่าใครกรอก แก้ หรือแจ้งว่าผิด เวลาเพิ่มงาน ปุ่ม ส่งคาบหน้า จะดูวันจากตารางนี้' : 'ยังไม่มีตาราง ใครกรอกก็ได้ กรอกครั้งเดียวเห็นกันทั้งกลุ่ม');
+  $('table').hidden = $('table-days').hidden = !list.length; $('table-none').hidden = !!list.length;
+  put('table-note', list.length ? 'กดที่คาบเพื่อดูว่าใครกรอก แก้ หรือแจ้งว่าผิด เวลาเพิ่มงาน ปุ่ม ส่งคาบหน้า จะดูวันจากตารางนี้' : '');
 };
 const renderWork = () => {
   segs($('work-seg'), [['cal', 'ปฏิทิน'], ['table', 'ตารางเรียน']], workTab, v => { workTab = v; renderWork(); });

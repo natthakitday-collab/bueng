@@ -189,6 +189,7 @@ const drawPond = () => { // ทั้งกลุ่มอยู่ในบึ�
   put('hero-me', sec ? `วันนี้คุณอ่านแล้ว ${spell(sec)}` : 'วันนี้คุณยังไม่ได้จับเวลาอ่าน');
 };
 const draw = () => {
+  growMine();
   if (!me) return;
   const time = mmss(remaining()), on = busy(), exam = S.mode === 'exam', loop = S.round ? ` รอบ ${S.loop}/${S.round.loops}` : '';
   const label = exam ? S.exam?.name || 'กำลังสอบ' : S.mode === 'wait' ? 'รอเริ่มพร้อมกัน' : S.end ? (S.round ? NAME[S.mode] + 'พร้อมกัน' + loop : 'กำลัง' + NAME[S.mode] + (S.mode === 'read' && S.subject ? ' ' + S.subject : '')) : on ? 'หยุดชั่วคราว' : !done ? 'พร้อมเมื่อไรกดเริ่ม' : S.mode === 'rest' ? 'ครบเวลาอ่านแล้ว' : 'หมดเวลาพักแล้ว';

@@ -24,6 +24,24 @@ addEventListener('click', e => {
   requestAnimationFrame(() => burst(x, y, b.matches('.main')));
 }, true);
 
+/* ---------- ของในหน้าลอยขึ้นมาเรียงกันตอนเปิดหน้า ---------- */
+const RISE = { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }, GROUPS = '#table,.tasks,.logs,.news,.quad,.clubgrid,#list,#sets,#rooms,.ranks,#near,.rounds,#crew,.duo,#read-timer,#read-rank,#read-stats,#work-cal,#work-table';
+const shownKids = el => [...el.children].filter(e => !e.hidden && e.getClientRects().length && e.getBoundingClientRect().top < innerHeight);
+const flatten = els => els.flatMap(e => e.matches(GROUPS) ? flatten(shownKids(e)) : [e]);
+const rise = els => { if (!calm.matches) flatten(els).slice(0, 16).forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(22px)' }, {}], { ...RISE, delay: Math.min(i * 38, 420) }));
+  if (!calm.matches) for (const bar of els.flatMap(e => [...e.querySelectorAll('.meter u i,.scores u i')]).slice(0, 24)) bar.animate([{ transform: 'scaleX(0)', transformOrigin: '0 50%' }, { transform: 'none', transformOrigin: '0 50%' }], { duration: 900, easing: RISE.easing }); };
+const arrive = (el, tab) => { // ทั้งหน้า หรือเฉพาะส่วนที่อยู่ใต้แถบที่เพิ่งกด
+  if (!tab) return rise(el.id === 'page-pond' ? shownKids($('under').querySelector('.wrap')) : shownKids(el));
+  let row = el.closest('.bar,.head') ?? el; const next = [];
+  while ((row = row.nextElementSibling)) if (!row.hidden && row.getClientRects().length && row.getBoundingClientRect().top < innerHeight) next.push(row);
+  rise(next);
+};
+const glide = (btn, from) => {
+  const to = btn?.getBoundingClientRect();
+  if (to?.width && !calm.matches) btn.animate([{ transform: `translate(${from.x - to.x}px,${from.y - to.y}px) scaleX(${from.width / to.width})` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.35,.5,1)', pseudoElement: '::before' });
+};
+const ringBell = () => { if (!calm.matches) $('bell').querySelector('svg').animate([0, 16, -13, 9, -6, 3, 0].map(a => ({ transform: `rotate(${a}deg)` })), { duration: 900, easing: 'ease-in-out' }); };
+
 /* ---------- เลื่อนสุดแล้วยืด ---------- */
 const FAR = 120, page_ = document.querySelector('main'), endNote = $('end');
 const apple = CSS.supports('-webkit-touch-callout', 'none'); // iPhone เด้งเองอยู่แล้ว
@@ -61,3 +79,7 @@ if (!apple) {
   }, { passive: true });
   for (const k of ['touchend', 'touchcancel']) addEventListener(k, letGo, { passive: true });
 }
+
+/* ---------- หยุดภาพเคลื่อนไหวเอง ---------- */
+$('still-me').checked = document.documentElement.classList.contains('still');
+$('still-me').onchange = e => { setStill(e.target.checked); wakeRig(); };
