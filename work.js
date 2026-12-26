@@ -4,10 +4,10 @@ const tasks = () => cached('tasks', () => [...kinds('task')].sort(byDate));
 const exams = () => cached('exams', () => [...kinds('exam')].sort(byDate));
 const sent = id => !!keep.ticks[id]; // ติ๊กของตัวเอง ไม่มีใครเห็น
 const inDays = date => { const n = daysTo(date); return n < 0 ? `เลยกำหนด ${-n} วัน` : n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : `อีก ${n} วัน`; };
-const dueText = v => [inDays(v.date), dayText(v.date), v.time && `ก่อน ${v.time} น.`].filter(Boolean).join(' ');
+const dueText = v => [inDays(v.date), dayText(v.date), v.time && `ก่อน\u00a0${v.time}\u00a0น.`].filter(Boolean).join(' ');
 
 const tickBox = (x, spot, big) => { // ติ๊กแล้วบัวของตัวเองบาน
-  const v = people.get(me.uid)?.v, box = h('input', { type: 'checkbox', id: `${spot}-tick-${x.id}`, 'aria-label': `ฉันส่ง ${x.v.subject} แล้ว` }), art = h('span', { class: 'tick' });
+  const v = people.get(me.uid)?.v, box = h('input', { type: 'checkbox', id: `${spot}-tick-${x.id}`, 'aria-label': `ติ๊กทำงานแล้ว ${x.v.subject}` }), art = h('span', { class: 'tick' });
   art.innerHTML = `<svg viewBox="-60 -64 120 78" aria-hidden="true">${lotusArt(0, v?.hue, v?.form)}</svg>`;
   box.checked = sent(x.id);
   let wait;
@@ -15,10 +15,10 @@ const tickBox = (x, spot, big) => { // ติ๊กแล้วบัวขอ�
     clearTimeout(wait);
     wait = setTimeout(async () => {
       const on = box.checked;
-      if (on !== sent(x.id) && await remember('ticks', x.id, on || undefined) && on && !big) toast('ติ๊กว่าส่งแล้ว เห็นแค่คุณ', { label: 'เอาออก', run: () => remember('ticks', x.id) });
+      if (on !== sent(x.id) && await remember('ticks', x.id, on || undefined) && on && !big) toast('ติ๊กว่าทำงานแล้ว เห็นแค่คุณ', { label: 'เอาออก', run: () => remember('ticks', x.id) });
     }, calm.matches ? 0 : 750);
   };
-  return h('label', { class: 'tickbox', title: 'ฉันส่งแล้ว (เห็นแค่คุณ)' }, box, art, big && h('span', {}, 'ฉันส่งงานนี้แล้ว ', h('span', { class: 'when' }, 'เห็นแค่คุณ')));
+  return h('label', { class: 'tickbox', title: 'ติ๊กเมื่อทำงานนี้แล้ว (เห็นแค่คุณ)' }, box, art, h('span', { class: 'said' }, h('span', { class: 'no' }, h('span', {}, 'ติ๊ก'), h('span', {}, 'ทำงานแล้ว')), h('span', { class: 'yes' }, 'ทำงานแล้ว'), big && h('span', { class: 'when' }, ' เห็นแค่คุณ')));
 };
 const count = (name, text, label) => h('span', { title: label, 'aria-label': label }, icon(name), text);
 const taskRow = (x, spot, when = dueText(x.v)) => {
@@ -239,7 +239,7 @@ const renderCalendar = () => {
     const d = new Date(y, m, 1 - lead + i), key = iso(d), list = on.get(key) ?? [];
     const marks = list.map(x => { const c = x.kind === 'exam' ? h('span', { class: 'chip moonchip' }, 'สอบ ' + x.v.name) : chip(x.v.subject, sent(x.id) ? ' sent' : ''); c.dataset.id = x.id; return c; });
     return h('button', { class: `day${d.getMonth() === m ? '' : ' out'}${key === today ? ' now' : ''}`, id: 'd-' + key, onclick: () => openDay(key),
-      'aria-label': [fullDay(d), ...list.map(x => x.kind === 'exam' ? 'สอบ ' + x.v.name : x.v.subject + (sent(x.id) ? ' (ส่งแล้ว)' : ''))].join(', ') },
+      'aria-label': [fullDay(d), ...list.map(x => x.kind === 'exam' ? 'สอบ ' + x.v.name : x.v.subject + (sent(x.id) ? ' (ทำแล้ว)' : ''))].join(', ') },
       h('span', { class: 'num' }, String(d.getDate())), marks.slice(0, 2), marks.length > 2 && h('span', { class: 'more' }, '+' + (marks.length - 2)));
   }));
   const due = tasks().filter(x => !sent(x.id) && daysTo(x.v.date) >= -14); // เลยกำหนดเกินสองสัปดาห์ไม่ตามแล้ว ยังดูในปฏิทินได้
@@ -263,7 +263,7 @@ $('cal-days').addEventListener('mouseover', e => {
   if (!x) return;
   clearTimeout(tipTimer);
   const tip = $('tip'), at = e.target.getBoundingClientRect(), exam = x.kind === 'exam';
-  tip.replaceChildren(exam ? h('b', {}, 'สอบ ' + x.v.name) : chip(x.v.subject), h('span', { class: 'when' }, [x.v.time && (exam ? '' : 'ก่อน ') + x.v.time + ' น.', !exam && sent(x.id) && 'ส่งแล้ว'].filter(Boolean).join(' ')),
+  tip.replaceChildren(exam ? h('b', {}, 'สอบ ' + x.v.name) : chip(x.v.subject), h('span', { class: 'when' }, [x.v.time && (exam ? '' : 'ก่อน ') + x.v.time + ' น.', !exam && sent(x.id) && 'ทำงานแล้ว'].filter(Boolean).join(' ')),
     ...(exam ? [] : [h('p', {}, x.v.detail ? cutTo(x.v.detail, 220) : 'ไม่ได้ใส่รายละเอียด')]), h('p', { class: 'when' }, `กรอกโดย ${nameOf(x.by)} ${ago(x.at)}`));
   tip.hidden = false;
   tip.style.left = Math.max(8, Math.min(at.left, document.documentElement.clientWidth - tip.offsetWidth - 8)) + 'px';

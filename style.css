@@ -196,6 +196,7 @@ main:has(#page-pond:not([hidden])){padding-bottom:0}html:has(#page-pond:not([hid
 .moonchip{background:var(--moon)}
 .tickbox{position:relative;flex:none;display:inline-flex;align-items:center;gap:10px;min-width:44px;min-height:44px;cursor:pointer}
 .tickbox input{position:absolute;opacity:0;width:44px;height:44px}
+.task .tickbox{flex-direction:column;gap:0;width:66px;text-align:center}.task .said{margin-top:-3px;font-size:13px;line-height:1.35;color:#c4d3d1}.task .no>span{display:block}.said .yes,.tickbox :checked~.said .no{display:none}.tickbox :checked~.said .yes{display:inline;color:var(--ok);font-weight:500}.tickbox:hover .said{color:var(--ink)}
 .tick{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
 .tick::before{content:"";position:absolute;inset:9px;border:1.5px solid var(--dim);border-radius:50%;transition:.5s var(--out)}
 .tick svg{width:38px;opacity:0;transform:scale(.4) translateY(6px);transition:.4s var(--out);overflow:visible}
@@ -507,7 +508,7 @@ article,.set{padding-inline:14px}
 .days{padding-inline:4px;gap:1px}
 .day{min-height:84px;padding-inline:1px}
 .day .chip{padding:0 1px;font-size:12px;letter-spacing:-.2px;text-overflow:clip}
-.task{flex-wrap:wrap}.task>.open,.task>div:not(.acts){flex:1 1 calc(100% - 60px)}.task>.acts{flex:1 0 100%;justify-content:flex-start;padding-left:52px}
+.task{flex-wrap:wrap}.task>.open,.task>div:not(.acts){flex:1 1 calc(100% - 82px)}.task>.acts{flex:1 0 100%;justify-content:flex-start;padding-left:74px}
 #decks .acts,#trash .acts,#trash-own .acts{padding-left:4px}
 .nums{gap:8px}.nums>div{padding:10px 12px}.nums dt{font-size:14px}.nums dd{font-size:19px}
 .seg{width:100%}.seg button{flex:1;padding:0 4px}.head .seg{flex:none;width:auto}#read-rank .head{flex-wrap:wrap}.head .seg button{padding:0 10px}
