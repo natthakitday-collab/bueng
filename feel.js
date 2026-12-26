@@ -1,4 +1,4 @@
-// สัมผัสเล็ก ๆ ทั้งเว็บ: กดปุ่มแล้วมีกลีบบัวกับหยดน้ำกระเด็น และเลื่อนสุดหน้าแล้วหน้ายืดก่อนเด้งกลับ
+// สัมผัสเล็ก ๆ ทั้งเว็บ: กดปุ่มแล้วมีกลีบบัวกับหยดน้ำกระเด็น และเลื่อนเกินสุดหน้าแล้วคราเคนดึงกลับ
 
 /* ---------- กลีบบัวกระเด็นเมื่อกดปุ่ม ---------- */
 const sparks = Object.assign(document.createElement('div'), { id: 'sparks', popover: 'manual' }); // popover จึงอยู่เหนือกล่องที่เปิดซ้อนอยู่
@@ -42,40 +42,48 @@ const glide = (btn, from) => {
 };
 const ringBell = () => { if (!calm.matches) $('bell').querySelector('svg').animate([0, 16, -13, 9, -6, 3, 0].map(a => ({ transform: `rotate(${a}deg)` })), { duration: 900, easing: 'ease-in-out' }); };
 
-/* ---------- เลื่อนสุดแล้วยืด ---------- */
-const FAR = 120, page_ = document.querySelector('main'), endNote = $('end');
-const apple = CSS.supports('-webkit-touch-callout', 'none'); // iPhone เด้งเองอยู่แล้ว
-let pull = 0, speed = 0, goal = 0, force = 0, held = false, ticking = 0, rest = 0, fingerY = null;
+/* ---------- เลื่อนเกินสุดหน้า: หน้ายกขึ้น คราเคนโผล่ แล้วถูกดึงกลับ (วาดใน kraken.js) ---------- */
+const page_ = document.querySelector('main'), STIFF = 430, HOLD = 210; // ยิ่งเลขแรกมากยิ่งต้องเลื่อนเยอะ เลขหลังคือช่วงที่คราเคนเกาะขอบก่อนกระชาก
+const apple = CSS.supports('-webkit-touch-callout', 'none') && !CSS.supports('overscroll-behavior-y', 'none'); // iPhone รุ่นเก่าเด้งเอง ปิดไม่ได้
+let pull = 0, speed = 0, goal = 0, force = 0, held = false, ticking = 0, rest = 0, fingerY = null, letAt = 0, most = 0;
+const reach = () => Math.min(310, innerHeight * .36);
 const atEnd = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
 const locked = e => calm.matches || $('app').hidden || document.querySelector('dialog[open]') || !$('focus').hidden || e.target.closest?.('textarea,select,nav');
 const spring = t => {
-  const dt = Math.min(.032, (t - ticking) / 1000 || .016);
+  const dt = Math.min(.032, (t - ticking) / 1000 || .016), since = held ? 0 : t - letAt, grab = held ? 0 : Math.min(1, since / HOLD);
   ticking = t;
-  speed += ((goal - pull) * (held ? 420 : 210) - speed * (held ? 34 : 13)) * dt;
+  if (held || since < HOLD) speed += ((held ? goal : goal + Math.sin(since / 22) * 5) - pull) * 420 * dt - speed * 34 * dt; // เกาะไว้ก่อน ตัวสั่นนิด ๆ
+  else speed += -pull * 250 * dt - speed * 13 * dt; // แล้วกระชากกลับ
   pull += speed * dt;
-  if (pull < 0) { pull = 0; speed = Math.abs(speed) * .38; } // กระทบขอบล่างแล้วเด้งเบา ๆ
-  if (!held && pull < .4 && Math.abs(speed) < 14) { pull = speed = ticking = 0; page_.style.transform = ''; endNote.hidden = true; return; }
+  if (pull < 0) { pull = 0; speed = Math.abs(speed) * .3; }
+  most = Math.max(most, pull);
+  if (!held && since >= HOLD && pull < .4 && Math.abs(speed) < 14) { pull = speed = ticking = goal = 0; page_.style.transform = ''; if (most > 60) kraken.sink(Math.min(9, Math.round(most / 28))); kraken.gone(); most = 0; return; }
   page_.style.transform = `translateY(${-pull.toFixed(2)}px)`;
-  endNote.style.setProperty('--pull', pull.toFixed(2) + 'px'); endNote.style.opacity = Math.min(1, pull / 60);
+  kraken.show(pull, pull / reach(), grab, t);
   requestAnimationFrame(spring);
 };
 const stretch = by => { // ยิ่งดึงยิ่งหนืด
-  force = Math.max(0, by); goal = FAR * (1 - Math.exp(-force / 260)); held = goal > 0;
-  if (!ticking && held) { endNote.textContent = page === 'pond' ? 'ถึงก้นบึงแล้ว' : 'สุดหน้านี้แล้ว'; endNote.hidden = false; ticking = performance.now(); requestAnimationFrame(spring); }
+  force = Math.max(0, by); held = force > 0;
+  if (held) goal = reach() * (1 - Math.exp(-force / STIFF));
+  if (!ticking && held) { ticking = performance.now(); requestAnimationFrame(spring); }
 };
-const letGo = () => { held = false; force = goal = 0; };
+const letGo = () => { if (!held) return; held = false; force = 0; letAt = performance.now(); };
+const sofar = () => force || (ticking ? -STIFF * Math.log(1 - Math.min(.98, pull / reach())) : 0); // เลื่อนซ้ำระหว่างที่ยังไม่จม ดึงต่อจากเดิม
 addEventListener('wheel', e => {
   if (e.ctrlKey || locked(e) || (e.deltaY <= 0 && !force) || !atEnd()) return;
-  stretch(force + e.deltaY * (e.deltaMode === 1 ? 33 : 1));
-  clearTimeout(rest); rest = setTimeout(letGo, 110);
+  stretch(sofar() + e.deltaY * (e.deltaMode === 1 ? 33 : 1));
+  clearTimeout(rest); if (held) rest = setTimeout(letGo, 190); else letAt = performance.now();
 }, { passive: true });
 if (!apple) {
-  addEventListener('touchstart', e => { fingerY = null; document.documentElement.style.overscrollBehaviorY = scrollY > 0 ? 'none' : ''; }, { passive: true }); // บนสุดยังดึงเพื่อโหลดใหม่ได้
+  const still_ = () => { const v = scrollY > 0 ? 'none' : ''; if (document.documentElement.style.overscrollBehaviorY !== v) document.documentElement.style.overscrollBehaviorY = v; }; // บนสุดยังดึงเพื่อโหลดใหม่ได้
+  addEventListener('scroll', still_, { passive: true });
+  addEventListener('touchstart', () => { fingerY = null; still_(); }, { passive: true });
   addEventListener('touchmove', e => {
     if (e.touches.length > 1 || locked(e)) return;
     const y = e.touches[0].clientY;
     if (!atEnd()) { fingerY = null; return; }
-    fingerY ??= y; stretch((fingerY - y) * 1.7);
+    if (fingerY === null) fingerY = y + sofar() / 2;
+    if (fingerY - y > 0) stretch((fingerY - y) * 2); else letGo();
   }, { passive: true });
   for (const k of ['touchend', 'touchcancel']) addEventListener(k, letGo, { passive: true });
 }

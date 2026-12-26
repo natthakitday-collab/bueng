@@ -168,7 +168,8 @@ main:has(#page-pond:not([hidden])){padding-bottom:0}html:has(#page-pond:not([hid
 .blink{animation:blink 6s infinite;transform-box:fill-box;transform-origin:center}@keyframes blink{0%,92%,100%{transform:none}96%{transform:scaleY(.1)}}
 #sparks{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none}#sparks::backdrop{display:none}
 #sparks i{position:absolute}.petal-bit{width:7px;height:13px;border-radius:50% 50% 50% 50%/70% 70% 30% 30%}.drop-bit{width:6px;height:6px;border-radius:50%}
-#end{position:fixed;left:60px;right:0;bottom:0;margin:0;padding:10px;text-align:center;color:var(--dim);font-size:15px;pointer-events:none;transform:translateY(calc(100% - var(--pull,0px)*.8))}
+#kraken{position:fixed;left:60px;right:0;bottom:0;z-index:1;height:min(560px,80vh);overflow:hidden;pointer-events:none}#kraken svg{display:block;width:100%;height:100%}.k-white,.k-lid{transform-origin:0 0}.k-lid{animation:klid 4.600s ease-in-out infinite}@keyframes klid{0%,90%,100%{transform:none}94%{transform:translateY(46px)}}
+.k-bubble{position:fixed;bottom:0;z-index:1;border:1.5px solid #cfe9e4;border-radius:50%;pointer-events:none}
 @media(hover:hover) and (pointer:fine){html{overscroll-behavior-y:none}} /* กันเครื่อง Mac เด้งซ้อนกับที่เราทำ */
 .exam,#review a{display:flex;align-items:baseline;gap:14px;width:100%;min-height:64px;padding:6px 0;border:0;border-radius:0;text-align:left;text-decoration:none}
 .exam:hover,#review a:hover{background:none;color:var(--accent)}
@@ -490,7 +491,7 @@ form .forms label{position:relative;display:grid;justify-items:center;gap:0;widt
 #table{grid-template-columns:minmax(0,1fr)}.col:not(.shown){display:none}#table-days{display:flex}#table-days button{flex:1;padding:0}.col h3{display:none}.col{padding:2px 8px 8px}.period{grid-template-columns:auto 1fr;gap:2px 12px;font-size:16px}
 }
 @media(max-width:600px),(hover:none){ /* จอสัมผัสชี้เมาส์ไม่ได้ เมนูจึงย้ายลงล่างและโชว์ชื่อตลอด */
-#app{padding:0 0 68px}#topbar{left:0}#scene{left:0}#end{left:0;bottom:68px}
+#app{padding:0 0 68px}#topbar{left:0}#scene{left:0}#kraken{left:0;bottom:68px}.k-bubble{bottom:68px}
 nav,nav:hover,nav:has(:focus-visible){inset:auto 0 0;width:auto;display:flex;padding:6px 2px;box-shadow:none;clip-path:none;overflow:visible}
 .navsea{display:block;overflow:clip visible;background:none}.navsea>:not(.wave){display:none}.sea.navsea .wave{top:-13px;height:14px}.navsea .wave path:first-child{fill:var(--deep)}
 .bob{display:block;top:-29px;transition:transform .7s cubic-bezier(.3,1.5,.5,1)}.bob svg{display:block;animation:bob 2.400s ease-in-out infinite alternate}
