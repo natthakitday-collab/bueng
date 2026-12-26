@@ -33,8 +33,8 @@
 /* ทะเลสีดำ: สัตว์หลบไปหมด */
 [data-sea=black] :is(.buffalobox,.egretbox,.frogbox){display:none}[data-sea=black] .cattail{animation-duration:.8s}
 /* โขดหินกับสาหร่ายข้างจอ */
-.crag{display:none;--gap:calc((100vw - 1100px)/2);overflow:visible}.barnacle{stroke:#3f6e74}.bright .barnacle{stroke:#a6d0d4}
-@media(min-width:1240px){.crag{display:block;width:clamp(80px,calc(var(--gap)*.86),320px)}.crag:is(.a,.b,.e){left:0}.crag:is(.c,.d,.f){right:0;scale:-1 1}
+.sea .crag{display:none}.crag{--gap:calc((100vw - 1100px)/2);overflow:visible}.barnacle{stroke:#3f6e74}.bright .barnacle{stroke:#a6d0d4}
+@media(min-width:1240px){.sea .crag{display:block}.crag{width:clamp(80px,calc(var(--gap)*.86),320px)}.crag:is(.a,.b,.e){left:0}.crag:is(.c,.d,.f){right:0;scale:-1 1}
 .crag.a{top:19%}.crag.b{top:54%;width:clamp(70px,calc(var(--gap)*.64),240px)}.crag.c{top:33%;width:clamp(70px,calc(var(--gap)*.7),260px)}.crag.d{top:63%}.crag:is(.e,.f){width:clamp(200px,calc(var(--gap)*.86),320px)}.crag.e{bottom:78px;left:-34px}.crag.f{bottom:96px;right:-30px}
 #scene .crag{display:none}}
 @media(min-width:1500px){#scene .crag:is(.a,.d){display:block;width:clamp(70px,calc((100vw - 1240px)/2*.8),250px)}#scene .crag.a{top:24%}#scene .crag.d{top:46%}}
