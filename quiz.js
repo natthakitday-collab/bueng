@@ -98,6 +98,7 @@ const setQuiz = v => {
   quizTab = v; kept = new Set(); quizCount = 20;
   if (v === 'wrong') { for (const id of book()) if (S.counted[id]) retry(id); save(); }
   if (v === 'often') loadOften();
+  if (v === 'rank') { tellScore(0); loadScores(); }
   renderQuiz();
 };
 const loadOften = async () => { // นับแค่จำนวน ไม่มีชื่อคน
@@ -106,6 +107,23 @@ const loadOften = async () => { // นับแค่จำนวน ไม่�
   try { often.rows = (await Cloud.list('tally', { where: [['miss', '>', 0]], order: ['miss', 'desc'], limit: 80 })).rows.filter(r => r.n >= 3 && r.miss / r.n >= .3).sort((a, b) => b.miss / b.n - a.miss / a.n || b.n - a.n); }
   catch (e) { often = null; toast(trouble(e)); }
   refresh();
+};
+let scores = null;
+const loadScores = async () => { // อ่านตอนเปิดหน้านี้เท่านั้น ไม่ฟังค้างไว้ เพราะเปลืองโควตา
+  if (scores && Date.now() - scores.at < 6e4) return;
+  const old = scores;
+  scores = { ...old, at: Date.now() };
+  try { const [right, done] = await Promise.all(['right', 'done'].map(k => Cloud.read('weeks/quiz-' + k))); scores = { at: Date.now(), right: right ?? {}, done: done ?? {} }; }
+  catch (e) { scores = old; toast(trouble(e)); }
+  refresh();
+};
+const renderScores = () => {
+  const my = myScore(), list = !scores?.right ? [] : crew().map(p => p.id === me.uid ? { id: p.id, ...my } : { id: p.id, right: +scores.right[p.id] || 0, done: +scores.done[p.id] || 0 }).map(x => ({ ...x, done: Math.max(x.done, x.right) })).filter(x => x.done).sort((a, b) => b.right - a.right || a.done - b.done);
+  const at = list.findIndex(x => x.id === me.uid), up = list[at - 1], top = list.filter(x => x.right).slice(0, 3);
+  podium($('q-podium'), top.map(x => ({ id: x.id, n: x.right, text: `ถูก ${x.right} ข้อ` })), Math.max(5, top[0]?.right ?? 0));
+  $('q-ranks').replaceChildren(...list.map((x, i) => h('li', { class: x.id === me.uid ? 'me' : '' }, h('span', { class: 'no' }, String(i + 1)), face(x.id), h('b', {}, x.id === me.uid ? 'คุณ' : nameOf(x.id)), h('span', { class: 'got' }, `ถูก ${x.right} ข้อ`, h('span', { class: 'when' }, `ทำไป ${x.done} ข้อ`)))));
+  return !scores?.right ? 'กำลังนับ' : !list.length ? 'ยังไม่มีใครทำโจทย์ ทำข้อแรกแล้วกดเฉลยก็ขึ้นอันดับเลย' : at < 0 ? 'คุณยังไม่ได้ทำโจทย์ ทำข้อแรกแล้วกดเฉลยก็ขึ้นอันดับเลย'
+    : !up ? (list.length > 1 ? 'คุณนำอยู่' : 'ตอนนี้มีคุณคนเดียว เพื่อนจะขึ้นหลังเปิดเว็บและทำโจทย์') : `คุณอยู่อันดับ ${at + 1} ทำถูกอีก ${up.right - my.right + 1} ข้อจะแซง ${nameOf(up.id)}`;
 };
 const fillSubjects = (id, names, value) => {
   const box = $(id), opts = ['', ...new Set(names.filter(Boolean))], sig = opts.join('|');
@@ -118,9 +136,9 @@ $('q-new').onchange = e => { onlyNew = e.target.checked; quizCount = 20; kept = 
 const renderQuiz = () => {
   const running = !!S.exam, wrong = book();
   if (running) quizTab = 'test';
-  segs($('quiz-seg'), [['practice', 'ฝึกทำ'], ['wrong', 'ข้อผิด', wrong.length], ['often', 'ผิดบ่อย'], ['test', 'สอบ', openRooms().length]], quizTab, setQuiz);
+  segs($('quiz-seg'), [['practice', 'ฝึกทำ'], ['wrong', 'ข้อผิด', wrong.length], ['often', 'ผิดบ่อย'], ['test', 'สอบ', openRooms().length], ['rank', 'อันดับ']], quizTab, setQuiz);
   $('quiz-bar').hidden = $('quiz-head').hidden = running;
-  $('q-pick').hidden = quizTab === 'test'; $('q-only').hidden = quizTab !== 'practice';
+  $('q-pick').hidden = quizTab === 'test' || quizTab === 'rank'; $('q-rank').hidden = quizTab !== 'rank'; $('q-only').hidden = quizTab !== 'practice';
   quizSubject = fillSubjects('q-subject', bank().map(q => q.v.subject), quizSubject);
   $('test').hidden = quizTab !== 'test';
   if (quizTab === 'test') renderTest();
@@ -133,7 +151,7 @@ const renderQuiz = () => {
   else list = list.filter(q => !quizSubject || q.v.subject === quizSubject);
   const all = list.length, shown = review ? list : list.slice(0, quizCount);
   if (quizTab === 'practice') shown.forEach(q => kept.add(q.id));
-  put('q-sub', quizTab === 'test' ? '' : quizTab === 'wrong' ? (all ? 'ข้อที่คุณเคยตอบผิด เห็นแค่คุณ ตอบถูกสองครั้งติดกันแล้วจะออกจากสมุดเอง' : 'ยังไม่มีข้อผิด ข้อที่ตอบผิดแล้วกดเฉลยจะมาอยู่ที่นี่เอง')
+  put('q-sub', quizTab === 'test' ? '' : quizTab === 'rank' ? renderScores() : quizTab === 'wrong' ? (all ? 'ข้อที่คุณเคยตอบผิด เห็นแค่คุณ ตอบถูกสองครั้งติดกันแล้วจะออกจากสมุดเอง' : 'ยังไม่มีข้อผิด ข้อที่ตอบผิดแล้วกดเฉลยจะมาอยู่ที่นี่เอง')
     : quizTab === 'often' ? (!often?.rows ? 'กำลังนับ' : all ? 'ข้อที่คนในกลุ่มทำครั้งแรกแล้วผิดกันมาก ไม่บอกว่าใครผิด' : 'ยังไม่มีข้อที่ผิดกันบ่อย ต้องมีคนทำข้อนั้นอย่างน้อย 3 คนก่อน')
     : bank().length ? (all ? `มี ${all} ข้อ กดเลือกคำตอบก่อน ปุ่มเฉลยจะขึ้นที่มุมขวาบนของข้อนั้น` : 'ไม่มีข้อที่ตรงกับตัวเลือกนี้') : 'คลังยังว่าง กดเพิ่มโจทย์เพื่อใส่ข้อแรก');
   const rate = new Map((often?.rows ?? []).map(r => [r.id, r])), els = shown.map((q, i) => qCard(q, review ? 'r' : 'q', review ? `ข้อ ${i + 1}` : quizTab === 'often' ? `ทำครั้งแรกผิด ${rate.get(q.id).miss} จาก ${rate.get(q.id).n} คน` : ''));

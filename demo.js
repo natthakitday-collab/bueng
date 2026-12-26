@@ -111,6 +111,8 @@ window.openDemo = () => {
   liveNow('mind', 'read', at(21), at(-9)); liveNow('james', 'read', at(6), at(-39));
   const monday = mondayOf(today), H = 3600;
   db.set('weeks/' + monday, { mind: 8.4 * H, fon: 7.1 * H, james: 6.6 * H, ton: 5.3 * H, june: 4.9 * H, ohm: 4.2 * H, poom: 3.5 * H, prae: 3.1 * H, nam: 2.6 * H, aom: 2.2 * H, win: 1.7 * H, pin: 1.2 * H, beam: .8 * H });
+  const solved = { mind: [96, 118], james: [81, 95], fon: [74, 80], ohm: [52, 71], june: [47, 60], poom: [33, 58], prae: [28, 31], aom: [15, 24], beam: [6, 13] };
+  db.set('weeks/quiz-right', Object.fromEntries(Object.entries(solved).map(([u, [r]]) => [u, r]))); db.set('weeks/quiz-done', Object.fromEntries(Object.entries(solved).map(([u, [, d]]) => [u, d])));
   db.set('weeks/' + plus(monday, -7), { james: 9.2 * H, mind: 8.8 * H, ton: 6.4 * H, fon: 6.1 * H, prae: 5 * H, ohm: 4.4 * H, june: 4 * H, nam: 3.2 * H, poom: 3 * H, win: 2.4 * H, ploy: 2 * H, aom: 1.5 * H, guy: 1.1 * H, pin: .9 * H });
 
   // ของส่วนตัวของต้น

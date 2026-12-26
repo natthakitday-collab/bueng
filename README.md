@@ -79,6 +79,7 @@ images/{id}                { by, at, of, w, h, data }                   รู�
 log/{id}                   { by, at, act, col, item, kind, of, prev, v, why }   ประวัติ เพิ่มได้อย่างเดียว
 live/{uid}                 { from, until, mode, round, up }             ใครกำลังอ่านอยู่
 weeks/{วันจันทร์}            { uid: วินาทีที่อ่าน }                         แต่ละคนเขียนได้แค่ช่องของตัวเอง
+weeks/quiz-right quiz-done { uid: จำนวนข้อ }                          อันดับโจทย์: ข้อที่เคยทำถูก และข้อที่ทำแล้ว ใช้กติกาเดียวกับ weeks
 tally/{id โจทย์}            { n, miss }                                  จำนวนครั้งที่ทำและที่ผิด ไม่เก็บว่าใคร
 users/{uid}/...            ของส่วนตัว: keep/ticks keep/marks keep/srs keep/me months/{YYYY-MM} mine/{id}
 ```

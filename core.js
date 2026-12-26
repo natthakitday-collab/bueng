@@ -222,6 +222,21 @@ const loadMonth = async (m, again) => { // เก็บเดือนละเ�
 const sessions = () => { const all = [...months.values()].filter(Array.isArray).flat(), ids = new Set(all.map(s => s.id)); return [...all, ...S.queue.filter(q => q.k === 'session' && !ids.has(q.data.id)).map(q => q.data)]; };
 const reads = () => sessions().filter(s => s.type === 'read');
 const mark = id => { const s = keep.marks[id]; if (typeof s !== 'string') return null; const [right, wrong, streak, book] = s.split('.').map(Number); return { right, wrong, streak, book: !!book }; };
+const myScore = () => { // จำนวนข้อในคลังที่เคยทำ และที่เคยทำถูก นับข้อละครั้ง
+  let right = 0, done = 0;
+  for (const id of Object.keys(keep.marks)) if (alive(items.get(id))) { const m = mark(id); if (m) { done++; if (m.right) right++; } }
+  return { right, done };
+};
+let scoreTimer;
+const tellScore = (wait = 15000) => { // รวบส่งทีเดียวหลังหยุดทำ ไม่เขียนทุกข้อ
+  clearTimeout(scoreTimer);
+  scoreTimer = setTimeout(async () => {
+    const { right, done } = myScore(), sig = right + '/' + done;
+    if (!ready || sig === (S.scored ?? '0/0')) return;
+    try { await Cloud.commit([['merge', 'weeks/quiz-right', { [me.uid]: right }], ['merge', 'weeks/quiz-done', { [me.uid]: done }]]); S.scored = sig; save(); }
+    catch (e) { console.warn(e); }
+  }, wait);
+};
 let flushing = false;
 const flush = async () => { // ผลที่ต้องไม่หายเข้าคิวในเครื่องก่อน แล้วค่อยส่งเมื่อต่อได้
   if (flushing || !ready) return;
@@ -247,6 +262,7 @@ const flush = async () => { // ผลที่ต้องไม่หายเ�
         ops.push(['merge', mineAt('keep/marks'), { m }]);
       }
       await Cloud.commit(ops);
+      if (q.k === 'tries') tellScore();
     } catch (e) {
       console.warn(e);
       if (!['permission-denied', 'not-found', 'invalid-argument'].includes(e?.code)) { setTimeout(flush, 20000); break; } // เน็ตหลุดหรือโควตาหมด เก็บไว้ลองใหม่

@@ -66,22 +66,24 @@ const goalForm = () => {
     if (await send(ops)) { d.close(); toast('ตั้งเป้าใหม่แล้ว'); }
   } }, field('ชั่วโมงต่อสัปดาห์ รวมทุกคน', num), past > 0 ? h('div', { class: 'btns tight' }, h('p', { class: 'when' }, `สัปดาห์ก่อนอ่านรวมกันได้ ${past} ชม.`), h('button', { type: 'button', class: 'small', onclick: () => { num.value = tip; } }, `ลองตั้ง ${tip} ชม.`)) : h('p', { class: 'when' }, 'พอมีข้อมูลครบหนึ่งสัปดาห์ เว็บจะแนะนำตัวเลขจากเวลาอ่านจริงให้'), h('div', { class: 'btns' }, h('button', { class: 'main' }, 'ตั้งเป้า'))));
 };
+const podium = (box, top, most) => { // บัวสามดอกของสามอันดับแรก
+  const sig = JSON.stringify([top, most, top.map(x => people.get(x.id)?.v)]);
+  box.hidden = !top.length;
+  if (box.dataset.sig === sig) return;
+  box.dataset.sig = sig;
+  box.replaceChildren(...top.map((x, i) => {
+    const v = people.get(x.id)?.v, e = h('li', { class: 'stem' + (x.id === me.uid ? ' today' : ''), style: `--n:${i};order:${[2, 1, 3][i]}` });
+    e.append(h('b', { class: 'place' }, String(i + 1)));
+    e.insertAdjacentHTML('beforeend', `<svg viewBox="-60 -66 120 72" aria-hidden="true">${lotusArt(.45 + .55 * x.n / most, v?.hue, v?.form)}</svg>`);
+    e.append(h('i', { style: `height:${Math.max(14, 130 * x.n / most)}px` }), h('span', { class: 'd' }, h('b', {}, x.id === me.uid ? 'คุณ' : nameOf(x.id)), h('span', { class: 'v' }, x.text)));
+    return e;
+  }));
+};
 let rankLast = false;
 const renderRank = () => {
   const w = rankLast ? lastWeek : week, list = ranking(w), top = list.slice(0, 3), most = Math.max(1800, top[0]?.sec ?? 0), at = list.findIndex(x => x.id === me.uid);
   segs($('rank-seg'), [[false, 'สัปดาห์นี้'], [true, 'สัปดาห์ก่อน']], rankLast, v => { rankLast = v; renderRank(); });
-  const sig = JSON.stringify([rankLast, top, top.map(x => people.get(x.id)?.v)]);
-  if ($('podium').dataset.sig !== sig) {
-    $('podium').dataset.sig = sig;
-    $('podium').replaceChildren(...top.map((x, i) => {
-      const v = people.get(x.id)?.v, e = h('li', { class: 'stem' + (x.id === me.uid ? ' today' : ''), style: `--n:${i};order:${[2, 1, 3][i]}` });
-      e.append(h('b', { class: 'place' }, String(i + 1)));
-      e.insertAdjacentHTML('beforeend', `<svg viewBox="-60 -66 120 72" aria-hidden="true">${lotusArt(.45 + .55 * x.sec / most, v?.hue, v?.form)}</svg>`);
-      e.append(h('i', { style: `height:${Math.max(14, 130 * x.sec / most)}px` }), h('span', { class: 'd' }, h('b', {}, x.id === me.uid ? 'คุณ' : nameOf(x.id)), h('span', { class: 'v' }, spell(x.sec))));
-      return e;
-    }));
-  }
-  $('podium').hidden = !top.length;
+  podium($('podium'), top.map(x => ({ id: x.id, n: x.sec, text: spell(x.sec) })), most);
   const near = (at > 2 ? [list[at - 1], list[at], list[at + 1]] : at === 2 ? [list[3]] : []).filter(Boolean); // ไม่บอกอันดับที่เหลือ และไม่บอกว่าใครอยู่ท้าย
   const mineSec = list[at]?.sec ?? 0;
   $('near').replaceChildren(...near.map(x => h('li', { class: x.id === me.uid ? 'me' : '' }, face(x.id), h('b', {}, x.id === me.uid ? 'คุณ' : nameOf(x.id)), h('span', { class: 'when' }, x.id === me.uid ? spell(x.sec) : `${x.sec >= mineSec ? 'มากกว่า' : 'น้อยกว่า'}คุณ ${spell(Math.abs(x.sec - mineSec))}`))));

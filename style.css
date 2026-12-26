@@ -327,17 +327,17 @@ form .draft .c label{position:relative;margin:0;display:block;cursor:pointer}
 summary::-webkit-details-marker{color:var(--dim)}.group summary::-webkit-details-marker{display:none}
 
 /* ก้านบัวสูงตามเวลาที่อ่าน */
-#week,#podium{display:grid;border-radius:20px;overflow:hidden;background:linear-gradient(#0c1b20,#12282f 45%,#17383f)}
+#week,.podium{display:grid;border-radius:20px;overflow:hidden;background:linear-gradient(#0c1b20,#12282f 45%,#17383f)}
 #week{grid-template-columns:repeat(7,minmax(0,1fr));height:330px}
-#podium{grid-template-columns:repeat(3,minmax(0,1fr));height:350px;margin-top:8px;padding:0 12px}
+.podium{grid-template-columns:repeat(3,minmax(0,1fr));height:350px;margin-top:8px;padding:0 12px}
 .stem{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:16px 0 10px}
 .stem .v{font-size:14px;line-height:1.3;text-align:center;font-variant-numeric:tabular-nums}
 .stem svg{width:min(64px,96%);overflow:visible;flex:none}
-#podium svg{width:min(104px,92%)}
+.podium svg{width:min(104px,92%)}
 .stem i{width:3px;border-radius:2px;background:#5f9a7f;transform-origin:bottom;animation:grow .9s var(--out) backwards;animation-delay:calc(var(--n)*60ms)}
 @keyframes grow{from{transform:scaleY(0)}}
 .stem .d{padding-top:8px;color:var(--dim);line-height:1.4;text-align:center}.stem.today .d{color:var(--moon);font-weight:600}
-#podium .d b{display:block;color:var(--ink);font-weight:600}#podium .today .d b{color:var(--moon)}
+.podium .d b{display:block;color:var(--ink);font-weight:600}.podium .today .d b{color:var(--moon)}
 .place{font:300 40px/1.1 var(--head);color:var(--moon)}
 #rank-me{margin:18px 0 4px;font-size:18px}
 #near li{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:16px}#near .me{background:var(--card)}#near .face{width:34px;height:34px}#near .when{margin-left:auto;font-size:16px}
@@ -426,3 +426,6 @@ dialog>div:not(#toast){padding-inline:16px}
 .why .tip{margin:10px 0;padding:10px 16px;border-radius:14px;background:var(--deep)}.why .tip b{color:var(--moon);font-weight:600}
 .why .warn{margin-top:12px;color:var(--bad)}.why .tip,.why .warn{overflow-wrap:anywhere}
 progress{width:100%;height:10px;accent-color:var(--ok)}
+/* อันดับคนทำโจทย์ */
+.ranks li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px}.ranks .me{background:var(--card)}.ranks .face{width:34px;height:34px}
+.ranks .no{flex:none;width:1.6em;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}.ranks b{overflow-wrap:anywhere;min-width:0}.ranks .got{margin-left:auto;flex:none;text-align:right;line-height:1.4}.ranks .got .when{display:block}

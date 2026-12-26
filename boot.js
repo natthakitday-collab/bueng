@@ -117,7 +117,7 @@ const enter = async () => {
   for (const r of roundsOpen()) greeted.add(r.id);
   await Promise.all([loadMonth(today.slice(0, 7)), loadMonth(mondayOf(today).slice(0, 7)), measure()]).catch(e => console.warn(e));
   if (S.round || (S.end && S.mode === 'read')) tellLive();
-  renderAll(); flush(); setTimeout(purge, 9000);
+  renderAll(); flush(); tellScore(4000); setTimeout(purge, 9000);
 };
 const leave = () => { inside = ready = false; for (const s of stops) s(); stops = []; stopWeek?.(); closeLog(); picker = null; $('me-form').replaceChildren(); topSheet()?.close(); };
 const askOrWait = async () => { // ยังไม่ใช่สมาชิก: เคยส่งคำขอหรือยัง
