@@ -1,6 +1,6 @@
 // ค่าเชื่อมต่อ Firebase ของเว็บนี้ (คัดลอกจาก Firebase console ดูวิธีใน README.md)
 // ค่าชุดนี้เปิดเผยได้ ไม่ใช่รหัสลับ คนที่กันข้อมูลคือกติกาใน firestore.rules
-window.CONFIG = {
+window.CONFIG = DEMO ? 'demo' : {
   apiKey: 'AIzaSyAdUF-KHhFbpSNmpgwQF_Jafy1M-SDvsNY',
   authDomain: 'bueng-6087c.firebaseapp.com',
   projectId: 'bueng-6087c',

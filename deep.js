@@ -50,7 +50,7 @@ const underPond = host => {
     ${PELT}${stems}<svg class="dots">${dots}</svg>${swims}${streams}
     <svg class="mud back" viewBox="0 0 1000 200" preserveAspectRatio="none"><path d="M0 70C120 20 220 60 330 84 450 108 540 40 660 52 780 64 860 20 1000 60V200H0Z"/></svg>
     ${[[2, 190, '#17463f', 1], [17, 230, '#1b5047', 3, 1], [38, 170, '#17463f', 5], [57, 250, '#1b5047', 2, 1], [75, 200, '#17463f', 4], [93, 260, '#1b5047', 6]].map(w => weed(...w)).join('')}
-    ${CRAGS}<svg class="mud" viewBox="0 0 1000 200" preserveAspectRatio="none"><path d="M0 96C90 70 200 84 320 108 430 128 520 92 640 100 770 108 860 74 1000 92V200H0Z"/></svg>${finds}
+    ${CRAGS}<svg class="mud" viewBox="0 0 1000 200" preserveAspectRatio="none"><path d="M0 96C90 70 200 84 320 108 430 128 520 92 640 100 770 108 860 74 1000 92V200H0Z"/></svg>${[['horn', 1, 24, 88, 104], ['tubes', 4, 29.6, 80, 58], ['brain', 2, 37.5, 74, 74], ['fan', 3, 71.5, 84, 108], ['horn', 2, 76.6, 72, 62]].map(coralOf).join('')}${finds}
     <div class="swim" data-n="scholar" style="left:59%;bottom:104px;--far:.6vw;--sec:9s"><div class="dart" style="scale:-1 1">${pic('fish', ART.scholar, 92)}</div></div>
     ${[[-1, 130, '#0e3630', 2], [25, 104, '#0f3b34', 4, 1], [71, 120, '#0e3630', 1, 1], [97, 150, '#0f3b34', 5]].map(w => weed(...w)).join('')}
     ${[[13, 24, 172, 4], [74, 26, 128, 7, 1], [90.5, 40, 112, -6, 1]].map(bunk).join('')}

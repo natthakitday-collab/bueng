@@ -171,6 +171,11 @@ window.openDemo = () => {
     me = null; cb({ uid: id, email: id === 'new' ? 'newfriend@example.com' : id + '@example.com' });
   };
   document.body.prepend(bar); paint();
+  if (DEMO) { // แผงทดสอบ ข้ามเวลาและเรียกของในบึงออกมาดู
+    const s = document.createElement('script');
+    s.src = 'lab.js' + (/\?.*/.exec($('css').getAttribute('href'))?.[0] ?? '');
+    s.onload = () => openLab({ db, hear, bar, day }); document.body.append(s);
+  }
   new ResizeObserver(() => document.documentElement.style.setProperty('--bar', bar.offsetHeight + 'px')).observe(bar);
   // ลิงก์ลองเล่นบน claude.ai โหลดใหม่เองเมื่อมีเวอร์ชันใหม่ ให้ของที่ลองกรอกไว้ยังอยู่ (ยกเว้นรูป)
   const hot = window.claude?.hot, text = ([p]) => !p.startsWith('images/');

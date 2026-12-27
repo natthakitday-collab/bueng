@@ -1,7 +1,9 @@
 // ฟ้าเหนือบึง: กลางวัน กลางคืน หรือตามเวลาจริง พระจันทร์ตามข้างขึ้นข้างแรมจริง และฝนที่ตกเองทุก 2 ชั่วโมง (ภาพฝนอยู่ใน weather.js)
 // โหลดใน <head> ก่อนวาดหน้า หน้าเว็บจะได้ไม่กะพริบเปลี่ยนสี   สีของกลางวันอยู่ใน day.css
+// เปิดด้วย ?demo ต่อท้ายที่อยู่เว็บ = หน้าทดสอบ ข้อมูลสมมติ ค่าที่จำไว้ในเครื่องแยกจากเว็บจริง
+const DEMO = /[?&]demo\b/.test(location.search), KEPT = DEMO ? 'bueng-try-' : 'bueng-';
 const Sky = (() => {
-  const KEY = 'bueng-sky', DAY = 864e5, root = document.documentElement, rad = Math.PI / 180, sin = d => Math.sin(d * rad), cos = d => Math.cos(d * rad), changed = [];
+  const KEY = KEPT + 'sky', DAY = 864e5, root = document.documentElement, rad = Math.PI / 180, sin = d => Math.sin(d * rad), cos = d => Math.cos(d * rad), changed = [];
   const mode = () => { try { const m = localStorage.getItem(KEY); return MODES.includes(m) ? m : 'real'; } catch { return trial ?? 'real'; } };
   // โหมดที่เลือกฝนเอง: sun ฝนกลางวันมีรุ้ง dusk ฝนกลางคืน storm ฝนกระหน่ำฟ้าผ่า
   const WET = { dayrain: 'sun', nightrain: 'dusk', storm: 'storm' }, MODES = ['day', 'night', ...Object.keys(WET)], EVERY = 72e5, SHOWER = 9e5; // ฝนตกเองทุก 2 ชั่วโมงตรง ครั้งละ 15 นาที เวลาไทย ทุกเครื่องจึงเห็นพร้อมกัน

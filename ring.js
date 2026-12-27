@@ -1,6 +1,6 @@
 /* แจ้งเตือนที่เด้งบนเครื่อง แม้ไม่ได้เปิดเว็บ: แต่ละคนเปิดเองทีละเครื่อง เจ้าของเว็บส่งจากหน้าประกาศ
    ไม่มีเซิร์ฟเวอร์ เบราว์เซอร์ของเจ้าของเว็บสั่ง Firebase Cloud Messaging เอง ด้วยสิทธิ์ที่ Google ให้ตอนกดอนุญาต (จำไว้ในหน้านี้ไม่ถึงชั่วโมง ไม่บันทึกที่ไหน) */
-const RING_KEPT = 'bueng-ring', RING_LATER = 'bueng-ring-later', ringPath = () => 'pushes/' + me.uid;
+const RING_KEPT = KEPT + 'ring', RING_LATER = KEPT + 'ring-later', ringPath = () => 'pushes/' + me.uid;
 const onApple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let ring = '', ringWhy = ''; // '' ยังไม่รู้ | old กติกายังไม่มีที่เก็บ | demo | no | iphone | denied | off | wait | on
 const ringMine = () => { try { const x = JSON.parse(localStorage.getItem(RING_KEPT)); return x?.uid === me?.uid ? x : null; } catch { return null; } };

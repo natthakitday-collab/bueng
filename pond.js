@@ -1,5 +1,5 @@
 // บึงบัว: หน้าบึงรวม โหมดโฟกัส และหน้าเข้าใช้   ดอกไม้อยู่ใน plants.js ฟ้ากับพระจันทร์อยู่ใน sky.js
-const wantsCalm = matchMedia('(prefers-reduced-motion:reduce)'), STILL = 'bueng-still';
+const wantsCalm = matchMedia('(prefers-reduced-motion:reduce)'), STILL = KEPT + 'still';
 const setStill = on => { document.documentElement.classList.toggle('still', on); try { on ? localStorage.setItem(STILL, '1') : localStorage.removeItem(STILL); } catch { /* จำไม่ได้ก็ไม่เป็นไร */ } };
 try { document.documentElement.classList.toggle('still', localStorage.getItem(STILL) === '1'); } catch { /* เบราว์เซอร์ไม่ให้เก็บ */ }
 // ไม่ขยับ: เครื่องตั้งให้ลดการเคลื่อนไหว หรือปิดเองในหน้าบัวของฉัน

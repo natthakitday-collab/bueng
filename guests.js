@@ -13,7 +13,7 @@ const spotOn = (id, pond, key, name, run) => { // ปุ่มใสทับข
 };
 
 /* ---------- แตะบ้าน ไฟหน้าต่างเปิดหรือปิด จำไว้บนเครื่องนี้ ---------- */
-const HOMELIGHT = 'bueng-home', homeLit = () => !document.documentElement.classList.contains('homedark');
+const HOMELIGHT = KEPT + 'home', homeLit = () => !document.documentElement.classList.contains('homedark');
 try { document.documentElement.classList.toggle('homedark', localStorage.getItem(HOMELIGHT) === '0'); } catch { /* เบราว์เซอร์ไม่ให้เก็บ ก็เปิดไว้ */ }
 const homeKeys = pondsHere.map(([id, pond]) => spotOn(id, pond, 'house', 'ไฟหน้าต่างบ้านริมบึง', () => {
   const on = !homeLit();

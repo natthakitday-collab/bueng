@@ -504,7 +504,7 @@ form .skies label,.skies label{position:relative;display:grid;gap:6px;justify-it
 #focus .btns{justify-content:center;transition:opacity .6s}
 #focus.idle .btns{opacity:0}#focus.idle{cursor:none}
 #demo{position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:8px 16px;background:var(--gold);color:#241d08;font-size:15px}
-#demo .btns{align-items:center;justify-content:center;gap:6px;--claude-color:#241d08;--claude-background:transparent;--claude-radius:18px;--claude-height:36px}#demo button{border-color:#241d0866}#demo button:hover,#demo [aria-pressed=true]{background:#241d08;color:var(--moon)}
+#demo.withlab{padding-top:54px}#lab-open{position:fixed;z-index:6;top:8px;left:50%;translate:-50% 0;box-shadow:0 4px 18px #0006}#lab section{margin-top:18px}#lab h3{margin:0 0 6px;font-size:17px;font-weight:600}#lab .when{margin:0 0 8px}#lab .btns{flex-wrap:wrap;gap:8px}#demo .btns{align-items:center;justify-content:center;gap:6px;--claude-color:#241d08;--claude-background:transparent;--claude-radius:18px;--claude-height:36px}#demo button{border-color:#241d0866}#demo button:hover,#demo [aria-pressed=true]{background:#241d08;color:var(--moon)}
 
 ::view-transition-old(root){animation:none}
 ::view-transition-new(root){animation:none;mix-blend-mode:normal}

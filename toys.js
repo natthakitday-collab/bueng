@@ -44,7 +44,7 @@ const flipBook = svg => {
 };
 
 /* ---------- โคมไฟ: กดเปิดปิด จำไว้บนเครื่องนี้ ---------- */
-const LAMP = 'bueng-lamp', lampOn = () => !document.documentElement.classList.contains('lampoff');
+const LAMP = KEPT + 'lamp', lampOn = () => !document.documentElement.classList.contains('lampoff');
 try { document.documentElement.classList.toggle('lampoff', localStorage.getItem(LAMP) === '0'); } catch { /* เบราว์เซอร์ไม่ให้เก็บ ก็เปิดไว้ */ }
 const flickLamp = svg => {
   const on = !lampOn();
