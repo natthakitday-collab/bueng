@@ -51,8 +51,9 @@ const dress = to => { // เปลี่ยนหน้า = เปลี่ย�
   growMine(true);
 };
 let grown = -1, clockAt = '';
+const clockFrom = new Date().setHours(0, 0, 0, 0);
 const growMine = force => { // หน้าจับเวลา: บัวของคุณข้าง ๆ ค่อย ๆ บานตามเวลาที่อ่าน และนาฬิกาจมน้ำบอกเวลาจริง
-  const mine = document.getElementById('scene-mine'), clock = document.getElementById('scene-clock'), d = new Date();
+  const mine = document.getElementById('scene-mine'), clock = document.getElementById('scene-clock'), d = new Date(Sky.time());
   if (force) { grown = -1; clockAt = ''; }
   if (mine) {
     const b = busy() && S.mode === 'read' ? .12 + progress() * .88 : done || (busy() && S.mode === 'rest') ? 1 : .12, step = Math.round(b * 60) / 60;
@@ -60,6 +61,7 @@ const growMine = force => { // หน้าจับเวลา: บัวข�
   }
   if (clock && clockAt !== d.getHours() + ':' + d.getMinutes()) {
     clockAt = d.getHours() + ':' + d.getMinutes();
-    clock.querySelector('.minute').style.rotate = d.getMinutes() * 6 + 'deg'; clock.querySelector('.hour').style.rotate = (d.getHours() % 12 + d.getMinutes() / 60) * 30 + 'deg';
+    const turns = Math.floor((d - clockFrom) / 6e4); // นับต่อเนื่องจากเที่ยงคืน เข็มจึงหมุนไปข้างหน้าเสมอ
+    clock.querySelector('.minute').style.rotate = turns * 6 + 'deg'; clock.querySelector('.hour').style.rotate = turns / 2 + 'deg';
   }
 };

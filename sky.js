@@ -4,7 +4,9 @@
 const DEMO = /[?&]demo\b/.test(location.search), KEPT = DEMO ? 'bueng-try-' : 'bueng-';
 const Sky = (() => {
   const KEY = KEPT + 'sky', DAY = 864e5, root = document.documentElement, rad = Math.PI / 180, sin = d => Math.sin(d * rad), cos = d => Math.cos(d * rad), changed = [];
-  const mode = () => { try { const m = localStorage.getItem(KEY); return MODES.includes(m) ? m : 'real'; } catch { return trial ?? 'real'; } };
+  let ahead = null; // เลื่อนเวลาของบึงไปกี่มิลลิวินาทีด้วยนาฬิกาก้นบึง (clock.js)   ไม่จำไว้ เปิดเว็บใหม่กลับเวลาจริง
+  const time = () => Date.now() + (ahead ?? 0);
+  const mode = () => { if (ahead !== null) return 'real'; try { const m = localStorage.getItem(KEY); return MODES.includes(m) ? m : 'real'; } catch { return trial ?? 'real'; } };
   // โหมดที่เลือกฝนเอง: sun ฝนกลางวันมีรุ้ง dusk ฝนกลางคืน storm ฝนกระหน่ำฟ้าผ่า
   const WET = { dayrain: 'sun', nightrain: 'dusk', storm: 'storm' }, MODES = ['day', 'night', ...Object.keys(WET)], EVERY = 72e5, SHOWER = 9e5; // ฝนตกเองทุก 2 ชั่วโมงตรง ครั้งละ 15 นาที เวลาไทย ทุกเครื่องจึงเห็นพร้อมกัน
   let trial = null, face = '', wet = null, black = false; // black = อ่านเกิน 600 นาที บึงกลายเป็นทะเลสีดำ
@@ -51,13 +53,13 @@ const Sky = (() => {
     return t % EVERY >= SHOWER ? null : day ? 'sun' : (n * 7 + Math.floor(n / 12) * 5) % 4 ? 'dusk' : 'storm';
   };
   const nextShower = (ms = Date.now()) => (Math.floor((ms + 7 * 36e5) / EVERY) + 1) * EVERY - 7 * 36e5;
-  const now = (ms = Date.now()) => {
-    const m = trial ?? mode();
+  const now = at => { // ฝนตกตามเวลาจริงเสมอ เลื่อนนาฬิกาแล้วฝนจึงไม่ติด ๆ ดับ ๆ
+    const ms = at ?? time(), wetAt = at === undefined || ahead !== null ? Date.now() : at, m = ahead !== null ? 'real' : trial ?? mode();
     if (black) return { m, day: false, gold: false, rain: 'storm' };
     if (WET[m]) return { m, day: m === 'dayrain', gold: false, rain: WET[m] };
-    if (m !== 'real') return { m, day: m === 'day', gold: false, rain: shower(ms, m === 'day') };
+    if (m !== 'real') return { m, day: m === 'day', gold: false, rain: shower(wetAt, m === 'day') };
     const s = sun(ms), day = ms > s.rise && ms < s.set;
-    return { m, day, gold: day && Math.min(ms - s.rise, s.set - ms) < 45 * 6e4, s, rain: shower(ms, day) };
+    return { m, day, gold: day && Math.min(ms - s.rise, s.set - ms) < 45 * 6e4, s, rain: shower(wetAt, day) };
   };
   const paint = () => { // เรียกบ่อยได้ เปลี่ยนเฉพาะตอนที่ฟ้าเปลี่ยนจริง
     const { day, gold, rain } = now(), was = root.classList.contains('bright'), shape = Math.round(phase(Date.now()) * 200) + (rahu() ? 'r' : '');
@@ -69,13 +71,14 @@ const Sky = (() => {
     if (black) root.dataset.sea = 'black'; else delete root.dataset.sea;
     if (day !== was || washed) for (const f of changed) f(day);
   };
-  const set = m => { try { m === 'real' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, m); } catch { trial = m; } paint(); };
+  const turn = ms => { ahead = ms; paint(); };
+  const set = m => { ahead = null; try { m === 'real' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, m); } catch { trial = m; } paint(); };
   paint();
   setInterval(() => { if (!document.hidden) paint(); }, 30e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
   addEventListener('storage', e => { if (e.key === KEY) paint(); }); // เปิดไว้หลายแท็บ เปลี่ยนพร้อมกัน
   const omen = on => { if (on !== black) { black = on; paint(); } };
-  return { mode, set, omen, now, shower, nextShower, SHOWER, sun, phase, nextPhase, rahu, nextRahu, moon, luna, paint, RAHU, onChange: f => changed.push(f) };
+  return { mode, set, omen, turn, turned: () => ahead !== null, time, now, shower, nextShower, SHOWER, sun, phase, nextPhase, rahu, nextRahu, moon, luna, paint, RAHU, onChange: f => changed.push(f) };
 })();
 
 // หน้าต่างเลือกโหมดฟ้า เปิดจากปุ่มบนแถบบน
@@ -91,9 +94,10 @@ const openSky = () => {
   box.insertAdjacentHTML('beforeend', [['day', 'กลางวัน'], ['night', 'กลางคืน'], ['real', 'ตามเวลาจริง'], ['dayrain', 'กลางวันฝนตก'], ['nightrain', 'กลางคืนฝนตก'], ['storm', 'ฝนกระหน่ำ ฟ้าผ่า']].map(([k, name]) => `<label><input type="radio" name="sky" id="sky-${k}" value="${k}"${Sky.mode() === k ? ' checked' : ''}><svg viewBox="0 0 120 76" aria-hidden="true">${pics[k]}</svg><span>${name}</span></label>`).join(''));
   const tell = () => {
     const s = Sky.sun(), m = Sky.mode(), auto = !m.includes('rain') && m !== 'storm', falling = auto && Sky.now().rain, next = Sky.nextShower();
-    says.replaceChildren(m === 'real' ? `วันนี้สว่าง ${clock(s.rise)} น. มืด ${clock(s.set)} น. ตามดวงอาทิตย์ที่กรุงเทพฯ บึงเปลี่ยนให้เอง` : 'ค้างแบบนี้ไว้จนกว่าจะเลือกใหม่ จำเฉพาะเครื่องนี้', ...(auto ? [h('br'), falling ? `ตอนนี้ฝนกำลังตก หยุดราว ${clock(next - 72e5 + Sky.SHOWER)} น.` : `ฝนตกเองทุก 2 ชั่วโมง ครั้งละ ${Sky.SHOWER / 6e4} นาที ครั้งต่อไป ${clock(next)} น.`] : []));
+    says.replaceChildren(Sky.turned() ? `ตอนนี้หมุนนาฬิกาบึงไปที่ ${clock(Sky.time())} น. กด หมุนนาฬิกา เพื่อเลื่อนต่อหรือกลับเวลาจริง` : m === 'real' ? `วันนี้สว่าง ${clock(s.rise)} น. มืด ${clock(s.set)} น. ตามดวงอาทิตย์ที่กรุงเทพฯ บึงเปลี่ยนให้เอง` : 'ค้างแบบนี้ไว้จนกว่าจะเลือกใหม่ จำเฉพาะเครื่องนี้', ...(auto ? [h('br'), falling ? `ตอนนี้ฝนกำลังตก หยุดราว ${clock(next - 72e5 + Sky.SHOWER)} น.` : `ฝนตกเองทุก 2 ชั่วโมง ครั้งละ ${Sky.SHOWER / 6e4} นาที ครั้งต่อไป ${clock(next)} น.`] : []));
   };
   box.onchange = e => swap(() => { Sky.set(e.target.value); tell(); });
+  const wind = h('button', { type: 'button', class: 'small', id: 'sky-wind', onclick: () => { topSheet()?.close(); openClock(); } }, 'หมุนนาฬิกา เลื่อนเวลาของบึง');
 
   const f = Sky.phase(t), lit = Math.round((1 - Math.cos(2 * Math.PI * f)) * 50), full = Sky.nextPhase(.5, t), dark = Sky.nextPhase(0, t), e = Sky.nextRahu(t), tonight = Sky.rahu(t);
   const name = tonight ? 'คืนนี้ราหูอมจันทร์' : lit >= 99 ? 'คืนนี้พระจันทร์เต็มดวง' : lit <= 1 ? 'คืนนี้เดือนมืด' : `คืนนี้ข้าง${f < .5 ? 'ขึ้น' : 'แรม'} สว่าง ${lit}%`;
@@ -109,5 +113,5 @@ const openSky = () => {
   };
   look.onclick = () => { red = !red; show(); };
   show(); tell();
-  sheet('ฟ้าเหนือบึง', [box, says, h('div', { class: 'moonbox' }, face, h('div', {}, head, note, look))], { id: 'sky-sheet' });
+  sheet('ฟ้าเหนือบึง', [box, says, wind, h('div', { class: 'moonbox' }, face, h('div', {}, head, note, look))], { id: 'sky-sheet' });
 };

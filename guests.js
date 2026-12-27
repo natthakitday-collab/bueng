@@ -128,10 +128,10 @@ const birdsHome = (pond, lasts = 12000) => {
   g.animate([{ transform: at(from, 1.1) }, { transform: at(mid, .85), offset: .6 }, { transform: at([rx, ry], .3), opacity: 1, offset: .97 }, { transform: at([rx, ry], .2), opacity: 0 }], { duration: lasts, easing: 'linear' }).onfinish = () => g.remove();
 };
 const HOURS = { mist: [-40, 85], monk: [-20, 60], birds: [-60, 20] }; // นาทีก่อนและหลังตะวันขึ้นหรือตก
-const during = (what, sun, t = Date.now()) => { const at = what === 'birds' ? sun.set : sun.rise, [a, b] = HOURS[what]; return t > at + a * 6e4 && t < at + b * 6e4; };
+const during = (what, sun, t = Sky.time()) => { const at = what === 'birds' ? sun.set : sun.rise, [a, b] = HOURS[what]; return t > at + a * 6e4 && t < at + b * 6e4; };
 let monkAt = 0, birdsAt = 0;
 const hoursTick = () => {
-  const s = Sky.mode() === 'real' && !Sky.now().rain && !black() ? Sky.sun() : null, t = Date.now(), m = s ? (t - s.rise) / 6e4 : NaN;
+  const s = Sky.mode() === 'real' && !Sky.now().rain && !black() ? Sky.sun(Sky.time()) : null, t = Date.now(), m = s ? (Sky.time() - s.rise) / 6e4 : NaN;
   for (const [, pond] of pondsHere) if (!misting) pond.mist(m > -40 && m < 85 ? Math.min(1, (m + 40) / 25, (85 - m) / 40) * .8 : 0);
   if (!s || document.hidden) return;
   const pond = stage();

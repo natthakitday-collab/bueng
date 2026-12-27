@@ -6,7 +6,7 @@ window.openLab = ({ db, hear, bar, day }) => {
     for (const [p, x] of db) if (p.includes('/months/')) db.set(p, { ...x, s: x.s.filter(s => !made.has(s.id)) });
     for (const [m, all] of months) if (Array.isArray(all)) months.set(m, all.filter(s => !made.has(s.id)));
     S.queue = S.queue.filter(q => !made.has(q.data?.id));
-    S.bottle = null; S.fest = 0; due = null; ver++;
+    S.bottle = S.gifts = null; endGala(); staysCalm = 0; S.fest = 0; due = null; ver++;
     feastTick();
   };
   const shift = ms => { S.from -= ms; S.end -= ms; draw(); };
@@ -24,7 +24,7 @@ window.openLab = ({ db, hear, bar, day }) => {
   const PARTS = [
     ['อ่านแบบไม่กำหนดเวลา ข้ามไปที่', 'เวลาจะไปหยุดก่อนครบ 3 วินาที แล้วเดินต่อเองจนครบ', [
       ['30', '30 นาที พลุ', () => jump(30)], ['60', '60 นาที ปลากระโดด', () => jump(60)], ['90', '90 นาที จดหมายในขวด', () => jump(90)],
-      ['600', '600 นาที ทะเลสีดำ', () => jump(600)], ['week', '7 วัน หยุดเอง', () => jump(10080)], ['stop', 'หยุดอ่าน', () => { if (busy()) reset(); toast('หยุดแล้ว ดูอันดับอ่านไม่พักได้ในหน้าจับเวลา'); }],
+      ...FEAST.filter(x => x.at > 90).map(x => [String(x.at), x.last ? '600 นาที ป้ายไปนอน แล้วทะเลสีดำ' : `${x.at} นาที ${x.name}`, () => jump(x.at)]), ['week', '7 วัน หยุดเอง', () => jump(10080)], ['stop', 'หยุดอ่าน', () => { if (busy()) reset(); toast('หยุดแล้ว ดูอันดับอ่านไม่พักได้ในหน้าจับเวลา'); }],
     ]],
     ['จบรอบและพัก', '', [
       ['round', 'จบรอบ ยอยกและเรือกล้วยปิ้ง', () => { read(); shift(S.end - Date.now() - 3000); }],
@@ -62,6 +62,12 @@ window.openLab = ({ db, hear, bar, day }) => {
     setTimeout(() => { if ($('focus').hidden) scrollTo({ top: 0, behavior: 'instant' }); run($('focus').hidden ? hero : deep); }, far ? 1500 : 250); // รอคลื่นเปลี่ยนหน้าผ่านไปก่อน
   };
   const open = () => { if (topSheet()?.id !== 'lab') sheet('ทดสอบของในบึง', PARTS.map(([title, note, keys]) => h('section', {}, h('h3', {}, title), note && h('p', { class: 'when' }, note), h('div', { class: 'btns' }, keys.map(([k, name, run]) => h('button', { type: 'button', class: 'small', id: 'lab-' + k, onclick: () => go(run) }, name))))), { wide: true, id: 'lab' }); };
+
+  // กดนาฬิกาก้นบึงในหน้าทดสอบ ข้ามเวลาอ่านไปของชิ้นถัดไปได้ด้วย เว็บจริงไม่มีปุ่มนี้ อันดับอ่านจะได้ไม่เพี้ยน
+  clockMore = () => {
+    const next = FEAST.find(x => x.at > (busy() && S.mode === 'read' ? sitSec() / 60 : 0));
+    return h('button', { type: 'button', class: 'small', id: 'dial-skip', onclick: () => { clockBox.hidden = true; go(() => jump(next?.at ?? 30)); } }, `ข้ามเวลาอ่านไป ${next?.at ?? 30} นาที ${next?.name ?? 'พลุ'}`);
+  };
 
   // ปุ่มลอยอยู่บนสุดเสมอ รวมทั้งในโหมดโฟกัส
   const key = h('button', { type: 'button', id: 'lab-open', class: 'main small', onclick: open }, 'ข้ามเวลา ลองของในบึง');

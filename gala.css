@@ -1,0 +1,31 @@
+/* ของขวัญชุดอ่านนาน 120 ถึง 600 นาที (gala.js) */
+.gala{pointer-events:none;--hide:#5b6a70;--hide2:#84939a;--horn:#e2dcc8;--frog1:#6db255;--frog2:#548f43;--frog3:#e6f0be}.aura{opacity:.85}.bright .aura{opacity:.4}
+.pond .gala text{fill:#8d1920;stroke:none;font-weight:600;letter-spacing:0;paint-order:normal}.foam{stroke:#dff2ee;stroke-width:2;opacity:.6}
+.taper{transform-box:fill-box;transform-origin:50% 100%;animation:taper .5s ease-in-out infinite alternate}@keyframes taper{from{transform:scale(1,.86) skewX(-5deg)}to{transform:scale(.9,1.12) skewX(5deg)}}
+.drift{animation:drift 4.200s ease-in-out infinite}@keyframes drift{0%,100%{transform:rotate(-2.500deg)}50%{transform:translateY(-2.500px) rotate(3deg)}}
+.wingbeat{transform-origin:0 -7px;animation:wingbeat .62s ease-in-out infinite alternate}.wingbeat.far{animation-delay:-.05s}@keyframes wingbeat{from{transform:scaleY(1)}to{transform:scaleY(-.62)}}
+.singer{transform-origin:0 8px;animation:bop .84s ease-in-out var(--late,0s) infinite}@keyframes bop{0%,100%{transform:scale(1.05,.9)}45%{transform:translateY(-7px) scale(.96,1.08)}}
+.throat{transform-origin:0 -2px;animation:puff .84s ease-in-out var(--late,0s) infinite}@keyframes puff{0%,100%{transform:scale(.7)}45%{transform:scale(1.35)}}
+.mouth{transform-origin:0 -9px;animation:sing .84s ease-in-out var(--late,0s) infinite}@keyframes sing{0%,100%{transform:scale(.9,.3)}45%{transform:none}}
+.baton{transform-origin:12px -4px;animation:beat .84s ease-in-out infinite}@keyframes beat{0%,100%{transform:rotate(-26deg)}50%{transform:rotate(30deg)}}
+.tune path{opacity:0;stroke:#0a2026;stroke-width:1.200;stroke-opacity:.5;paint-order:stroke;animation:tune 2.600s linear var(--late) infinite}@keyframes tune{0%{opacity:0;transform:none}15%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(var(--sway),-64px) rotate(14deg)}}
+.paddle{transform-origin:50px 8px;animation:paddle 1.900s ease-in-out infinite}@keyframes paddle{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(26deg)}}
+.blinky{transform-origin:160px -64px;animation:blinkeye 3.400s linear infinite}
+.nagasway{transform-origin:40px 20px;animation:nagasway 3.200s ease-in-out infinite}@keyframes nagasway{0%,100%{transform:rotate(2.500deg)}50%{transform:rotate(-4.500deg)}}
+.jaw{transform-origin:-8px -132px;animation:jaw .85s ease-in-out infinite}@keyframes jaw{0%,100%{transform:rotate(10deg)}45%{transform:rotate(-7deg)}}
+.heave{transform-origin:0 4px;animation:heavein .62s ease-in-out infinite}@keyframes heavein{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(12deg)}}
+.dig{transform-origin:5px -20px;animation:dig .62s ease-in-out infinite}@keyframes dig{0%,100%{transform:rotate(-34deg)}50%{transform:rotate(20deg)}}
+.ribbons{transform-origin:258px -62px;animation:ribbons .7s ease-in-out infinite alternate}@keyframes ribbons{from{transform:rotate(-5deg)}to{transform:rotate(9deg) skewX(8deg)}}
+.shout{animation:shout 1.240s ease-in-out infinite}@keyframes shout{0%,40%,100%{transform:scale(1)}20%{transform:translateY(-4px) scale(1.080)}}
+.wag{transform-origin:0 0;animation:wag 1.500s ease-in-out var(--late) infinite}@keyframes wag{0%,100%{transform:rotate(-3.500deg)}50%{transform:rotate(3.500deg)}}
+/* ปุ่มลองดูของเจ้าของเว็บมีหลายปุ่ม วางชิดขอบล่างจะได้ไม่บังฉาก จอเล็กเป็นแถวเดียวเลื่อนข้างได้ */
+#fo-show:not([hidden]){position:fixed;z-index:2;left:50%;bottom:14px;translate:-50% 0;width:min(1320px,96vw);max-width:none;gap:6px;justify-content:center}#fo-show button{min-height:36px;padding:4px 14px;font-size:14px}
+@media(max-width:700px){#fo-show:not([hidden]){flex-wrap:nowrap;justify-content:flex-start;width:100vw;overflow-x:auto;padding:6px 16px;scrollbar-width:none}#fo-show button{flex:none;min-height:44px}#fo-show .main{position:sticky;left:0;order:-1;box-shadow:0 0 0 6px #0b1a1f}}
+.gala .nap{opacity:1}#hero:has(.gala) #santa{opacity:0;pointer-events:none}#santa{transition:opacity .5s}
+.pond :is(.quack,.cargo) text{stroke:none}
+#hero.dusky .over :is(h1,p,#hero-who,#hero-me),#focus:has(.dusky) :is(#fo-time,#fo-label){color:#f4f1e4;text-shadow:0 2px 14px #0b1f36}.over :is(h1,p),#fo-time,#fo-label{transition:color .8s}
+/* แผงเลื่อนเวลาของบึง (clock.js) */
+#dial{position:fixed;z-index:3;left:50%;bottom:20px;translate:-50% 0;width:min(460px,calc(100vw - 32px));padding:14px 18px 16px;border:1px solid var(--line);border-radius:22px;background:var(--deep);box-shadow:0 12px 36px #0008}.dialtop{display:flex;align-items:center;justify-content:space-between}#dial-now{font:400 26px/1.4 var(--head);font-variant-numeric:tabular-nums}#dial-x{min-height:0;width:40px;height:40px;padding:0;border:0;background:none;font-size:24px;line-height:1}
+#dial-at{appearance:none;display:block;width:100%;height:32px;margin:4px 0 10px;padding:0;border:0;background:none;cursor:pointer}#dial-at::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:var(--sky);box-shadow:inset 0 0 0 1px var(--line)}#dial-at::-moz-range-track{height:14px;border-radius:7px;background:var(--sky);box-shadow:inset 0 0 0 1px var(--line)}#dial-at::-webkit-slider-thumb{appearance:none;width:28px;height:28px;margin-top:-7px;border:3px solid #7c6738;border-radius:50%;background:#f6e6b4}#dial-at::-moz-range-thumb{width:22px;height:22px;border:3px solid #7c6738;border-radius:50%;background:#f6e6b4}
+#dial .when{margin:10px 0 0;font-size:14px}#dial-more{margin-top:10px}#clock-keys{position:fixed;inset:0;pointer-events:none;display:none}#scene:has(#scene-clock):not([hidden])+#clock-keys{display:block}
+@media(max-width:700px){#dial{bottom:92px}}
