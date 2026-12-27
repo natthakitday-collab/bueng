@@ -149,7 +149,7 @@ const feastTick = () => {
   if (!me || !ready || $('app').hidden) return;
   const min = sitSec() / 60, was = tooLong;
   if (min) {
-    if ((S.fest ?? 0) > min) { S.fest = FEAST.findLast(x => x.at <= min)?.at ?? 0; S.gifts = null; } // เริ่มนั่งอ่านครั้งใหม่
+    if ((S.fest ?? 0) > min) { S.fest = FEAST.findLast(x => x.at <= min)?.at ?? 0; } // เริ่มนั่งอ่านครั้งใหม่
     const next = FEAST.findLast(x => x.at <= min && x.at > (S.fest ?? 0));
     if (next) { due?.keep?.(); S.fest = next.at; save(); due = next; told = false; }
   }
@@ -167,7 +167,7 @@ const feastTick = () => {
 setInterval(feastTick, 1000);
 
 /* ---------- เจ้าของเว็บลองดูได้ทุกอย่างโดยไม่ต้องรอ ---------- */
-const endTry = () => { trying = tryBlack = tryBottle = false; $('fo-show').hidden = true; $('focus').classList.remove('trying'); document.querySelector('.sparkle')?.remove(); for (const g of document.querySelectorAll('.passer')) g.getAnimations().forEach(a => a.cancel()); leaping.turn++; tryGifts.clear(); endGala(); Sky.omen(black()); showBottles(); giftTick(); endShows(); };
+const endTry = () => { trying = tryBlack = tryBottle = false; $('fo-show').hidden = true; $('focus').classList.remove('trying'); document.querySelector('.sparkle')?.remove(); for (const g of document.querySelectorAll('.passer')) g.getAnimations().forEach(a => a.cancel()); leaping.turn++; endGala(); Sky.omen(black()); showBottles(); endShows(); };
 $('feast-try').onclick = () => {
   trying = true; $('focus').classList.add('trying');
   $('fo-show').replaceChildren(...FEAST.map(x => h('button', { type: 'button', id: 'try-' + x.at, onclick: () => { x.preview?.(); play(x, deep); } }, `${x.at} นาที ${x.name}`)),

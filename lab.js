@@ -6,7 +6,7 @@ window.openLab = ({ db, hear, bar, day }) => {
     for (const [p, x] of db) if (p.includes('/months/')) db.set(p, { ...x, s: x.s.filter(s => !made.has(s.id)) });
     for (const [m, all] of months) if (Array.isArray(all)) months.set(m, all.filter(s => !made.has(s.id)));
     S.queue = S.queue.filter(q => !made.has(q.data?.id));
-    S.bottle = S.gifts = null; endGala(); staysCalm = 0; S.fest = 0; due = null; ver++;
+    S.bottle = null; endGala(); staysCalm = 0; S.fest = 0; due = null; ver++;
     feastTick();
   };
   const shift = ms => { S.from -= ms; S.end -= ms; draw(); };
