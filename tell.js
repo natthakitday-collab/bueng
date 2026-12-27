@@ -124,15 +124,17 @@ $('club-tell').onclick = tellForm;
 
 /* ---------- ลิงก์ที่มีตารางเรียนอยู่ข้างใน (#table=...) ข้อมูลอยู่ในลิงก์เท่านั้น ไม่ส่งไปไหน ---------- */
 let gift = '';
+const holdGift = code => { gift = code; try { code ? sessionStorage.setItem('bueng-table', code) : sessionStorage.removeItem('bueng-table'); } catch {} }; // จำไว้ในแท็บนี้ รีเฟรชก่อนล็อกอินก็ไม่หาย
+try { gift = sessionStorage.getItem('bueng-table') ?? ''; } catch {}
 const takeGift = () => {
   const got = /^#table=([\w-]+)$/.exec(location.hash)?.[1];
   if (!got) return false;
-  gift = got; history.replaceState(null, '', location.pathname + location.search + '#work');
+  holdGift(got); history.replaceState(null, '', location.pathname + location.search + '#work');
   return true;
 };
 const openGift = async () => {
   if (!gift || !ready) return;
-  const code = gift; gift = '';
+  const code = gift; holdGift('');
   try {
     const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     const got = readTable(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
