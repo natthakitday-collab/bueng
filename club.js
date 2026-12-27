@@ -246,22 +246,42 @@ const plantPicker = v => { // เห็นต้นที่เลือกบ�
   forms.onchange = e => { now.form = +e.target.value; paint(); };
   hues.querySelector(`#hue-${now.hue}`).checked = true; forms.querySelector(`#form-${now.form}`).checked = true;
   paint();
-  return { el: [show, field('ชื่อเล่น', name), hues, forms, taken], get: () => ({ name: name.value.trim(), hue: now.hue, form: now.form }) };
+  return { el: [show, field('ชื่อเล่น', name), hues, forms, taken], name, was: v.name, get: () => ({ name: name.value.trim(), hue: now.hue, form: now.form }) };
 };
 const PRIVACY = [
   ['เพื่อนในกลุ่มเห็น', 'ชื่อเล่นกับต้นไม้ของคุณ สิ่งที่คุณเพิ่มหรือแก้ รวมถึงชุดการ์ดที่คุณทำ เวลาอ่านรวมแต่ละสัปดาห์ ตอนที่คุณกำลังจับเวลา จำนวนโจทย์ที่ทำและที่ทำถูก คะแนนในสนามสอบของกลุ่ม และคะแนนในชุดสอบกลาง ทั้งรอบแรก รอบล่าสุด เวลาที่ใช้ และจำนวนข้อที่เคยทำมาก่อน'],
   ['ไม่ขึ้นให้เพื่อนเห็น', 'งานที่ติ๊กว่าทำแล้ว วิชาที่กำลังอ่าน สมุดข้อผิดว่าผิดข้อไหน คิวทบทวนการ์ด ชุดการ์ดเก่าที่คุณยังไม่ได้กดแบ่ง และผลสอบคนเดียว'],
-  ['เจ้าของเว็บ', 'อ่านประวัติของกลุ่มได้คนเดียว ว่าใครเพิ่ม แก้ หรือลบอะไร เมื่อไร เห็นอีเมล Google ของคุณและเครื่องที่คุณเปิดแจ้งเตือนไว้ และใช้ส่งประกาศถึงกลุ่มทางอีเมล ซึ่งเพื่อนที่ได้รับจะเห็นอีเมลของกัน และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
+  ['เจ้าของเว็บ', 'อ่านประวัติของกลุ่มได้คนเดียว ว่าใครเพิ่ม แก้ หรือลบอะไร เมื่อไร เปลี่ยนชื่อเล่นของคุณในกลุ่มได้ เห็นอีเมล Google ของคุณและเครื่องที่คุณเปิดแจ้งเตือนไว้ และใช้ส่งประกาศถึงกลุ่มทางอีเมล ซึ่งเพื่อนที่ได้รับจะเห็นอีเมลของกัน และในฐานะคนดูแลฐานข้อมูล เปิดดูข้อมูลทุกอย่างในระบบได้ รวมถึงของส่วนตัว'],
 ];
 const privacyBox = () => h('dl', { class: 'privacy' }, PRIVACY.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b))));
 
 /* ---------- หน้ากลุ่ม ---------- */
 let picker = null;
+const renameForm = id => { // เจ้าของเว็บเท่านั้น ฐานข้อมูลกันไว้อีกชั้น
+  const p = people.get(id), name = h('input', { id: 'crew-name', required: true, maxlength: 20, autocomplete: 'off', value: p.v.name });
+  const d = sheet('เปลี่ยนชื่อ ' + p.v.name, h('form', { onsubmit: async e => {
+    e.preventDefault();
+    const old = people.get(id), v = { name: name.value.trim(), hue: old.v.hue, form: old.v.form }, ops = [];
+    d.err.textContent = '';
+    if (!old.ok) { d.close(); return toast(`${old.v.name} ไม่ได้อยู่ในกลุ่มแล้ว`); }
+    if (!v.name) { d.err.textContent = 'ใส่ชื่อก่อน'; return; }
+    if (v.name === old.v.name) { d.close(); return toast('ยังไม่มีอะไรเปลี่ยน'); }
+    if (crew().some(x => x.id !== id && nickOf(x.v.name) === nickOf(v.name))) { d.err.textContent = 'มีคนในกลุ่มใช้ชื่อนี้แล้ว ลองเติมอะไรต่อท้าย'; return; }
+    const log = entry(ops, 'members', id, null, null, 'join', old.log, v, 'name');
+    ops.push(['update', 'members/' + id, { ok: true, v, up: Cloud.NOW, log }]);
+    if (await send(ops)) { d.close(); toast(`เปลี่ยนชื่อ ${old.v.name} เป็น ${v.name} แล้ว`); }
+  } }, field('ชื่อที่ทุกคนจะเห็น', name), h('p', { class: 'when' }, 'เปลี่ยนให้ทันทีทุกหน้าของทุกคน เวลาอ่าน คะแนน และงานที่เขากรอกไว้ยังอยู่ครบ'), planter()?.id === id && h('p', { class: 'when', id: 'crew-pine' }, 'ต้นสับปะรดของเขาผูกกับชื่อนี้ ถ้าเปลี่ยน ต้นจะหายจากหน้าเว็บจนกว่าจะเปลี่ยนชื่อกลับ'), h('div', { class: 'btns' }, h('button', { class: 'main' }, 'เปลี่ยนชื่อ'))));
+  name.focus(); name.select();
+};
 const renderClub = () => {
   const my = people.get(me.uid);
   if (!picker && my) {
     picker = plantPicker(my.v);
     $('me-form').replaceChildren(...picker.el, h('div', { class: 'btns' }, h('button', { class: 'main' }, 'บันทึกต้นของฉัน')));
+  }
+  if (picker && my && picker.was !== my.v.name) { // เจ้าของเพิ่งเปลี่ยนชื่อให้ ช่องชื่อต้องตามด้วย ไม่งั้นกดบันทึกต้นแล้วชื่อเก่าจะกลับมา
+    if (picker.name.value.trim() === picker.was) picker.name.value = my.v.name;
+    picker.was = my.v.name;
   }
   $('asks').replaceChildren(...[...asks.values()].map(askRow));
   $('asks-box').hidden = !asks.size;
@@ -269,7 +289,8 @@ const renderClub = () => {
   $('crew').replaceChildren(...crew().map(p => {
     const out = isOwner() && p.id !== me.uid && h('button', { class: 'small', id: 'out-' + p.id }, 'เอาออก');
     if (out) out.onclick = sure(out, async () => { const ops = [], log = entry(ops, 'members', p.id, null, null, 'out', p.log, p.v); ops.push(['update', 'members/' + p.id, { ok: false, v: p.v, up: Cloud.NOW, log }]); if (await send(ops)) { dropMail(p.id); toast(`เอา ${p.v.name} ออกจากกลุ่มแล้ว สิ่งที่เขาเพิ่มไว้ยังอยู่`); } }, 'กดอีกครั้งเพื่อยืนยัน');
-    return h('li', {}, face(p.id), h('div', {}, h('b', {}, p.v.name, p.id === me.uid ? ' (คุณ)' : ''), h('span', { class: 'when' }, `${club?.owner === p.id ? 'เจ้าของเว็บ ' : ''}เข้ากลุ่ม ${shortDay(iso(new Date(p.at)))}`)), out);
+    const pen = out && h('button', { class: 'small', id: 'name-' + p.id, 'aria-label': 'เปลี่ยนชื่อ ' + p.v.name, onclick: () => renameForm(p.id) }, 'แก้ชื่อ');
+    return h('li', {}, face(p.id), h('div', {}, h('b', {}, p.v.name, p.id === me.uid ? ' (คุณ)' : ''), h('span', { class: 'when' }, `${club?.owner === p.id ? 'เจ้าของเว็บ ' : ''}เข้ากลุ่ม ${shortDay(iso(new Date(p.at)))}`)), pen, out);
   }));
   put('club-mail', me.email ? `ล็อกอินด้วย ${me.email}` : '');
   $('club-tell-box').hidden = !isOwner(); renderRules(); renderRing();

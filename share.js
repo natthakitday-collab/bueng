@@ -77,16 +77,17 @@ const verbOf = (act, kind, v, was) => act === 'add' ? ADDED[kind] ?? 'เพิ�
   : act === 'part' ? !was ? 'อัปเดตงานย่อย' : was.who !== v.who ? v.who ? 'รับทำงานย่อย' : 'คืนงานย่อย' : v.done ? 'ทำงานย่อยเสร็จ' : 'เปลี่ยนงานย่อยเป็นยังไม่เสร็จ'
   : act === 'open' ? 'เปิดบึงอ่านหนังสือ' : act === 'goal' ? 'ตั้งเป้าอ่านรวม' : act === 'me' ? 'เปลี่ยนชื่อหรือต้นไม้ของตัวเอง' : act;
 const logs = new Map(); // บรรทัดประวัติที่โหลดแล้ว
+const renamed = e => e.act === 'join' && e.why === 'name'; // เจ้าของเปลี่ยนชื่อให้เพื่อน กติกาในฐานข้อมูลให้ใช้คำว่า join จึงแยกด้วย why
 const fillPrev = async list => { // หาว่าก่อนแก้เป็นอะไร จากบรรทัดก่อนหน้าของรายการเดียวกัน
-  const need = [...new Set(list.filter(e => e.prev && ['edit', 'part', 'me', 'goal'].includes(e.act) && !logs.has(e.prev)).map(e => e.prev))];
+  const need = [...new Set(list.filter(e => e.prev && (['edit', 'part', 'me', 'goal'].includes(e.act) || renamed(e)) && !logs.has(e.prev)).map(e => e.prev))];
   await Promise.all(need.map(id => Cloud.read('log/' + id).then(x => x && logs.set(id, x)).catch(() => {})));
 };
 const longText = s => s.length > 160 ? h('details', { class: 'long' }, h('summary', {}, cutTo(s, 120)), h('span', {}, s)) : h('span', {}, s);
-const deedOf = (e, was) => e.act === 'join' ? (e.by === e.item ? 'เข้ามาเป็นคนแรก' : `รับ ${nameOf(e.item)} เข้ากลุ่ม`) : e.act === 'out' ? `เอา ${nameOf(e.item)} ออกจากกลุ่ม` : verbOf(e.act, e.kind, e.v ?? {}, was);
+const deedOf = (e, was) => renamed(e) ? `เปลี่ยนชื่อให้ ${nameOf(e.item)}` : e.act === 'join' ? (e.by === e.item ? 'เข้ามาเป็นคนแรก' : `รับ ${nameOf(e.item)} เข้ากลุ่ม`) : e.act === 'out' ? `เอา ${nameOf(e.item)} ออกจากกลุ่ม` : verbOf(e.act, e.kind, e.v ?? {}, was);
 const logRow = (e, n = 1, under) => { // under = อยู่ใต้หัวข้อวันแล้ว บอกแค่เวลา
   const was = logs.get(e.prev)?.v, kind = e.kind ?? e.col, parent = e.of && items.get(e.of), x = items.get(e.item);
   const what = deedOf(e, was);
-  const list = was && ['edit', 'me', 'goal'].includes(e.act) ? diffs(kind, was, e.v) : e.act === 'goal' ? diffs(kind, {}, e.v).map(d => ({ label: d.label, to: d.to })) : [];
+  const list = was && (['edit', 'me', 'goal'].includes(e.act) || renamed(e)) ? diffs(kind, was, e.v) : e.act === 'goal' ? diffs(kind, {}, e.v).map(d => ({ label: d.label, to: d.to })) : [];
   return h('li', { class: 'log act-' + e.act }, face(e.by), h('div', {},
     h('p', {}, h('b', {}, nameOf(e.by)), ` ${what} `, e.kind && h('span', { class: 'thing' }, n > 1 ? `${n} รายการ` : titleOf(e.kind, e.v)), parent && h('span', { class: 'when' }, ` ใน${KIND[parent.kind]} ${titleOf(parent.kind, parent.v)}`)),
     e.act === 'flag' && e.why && h('p', { class: 'why-line' }, e.why),

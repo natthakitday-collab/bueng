@@ -100,7 +100,7 @@
 
 ```
 club/main                  { owner, up, log, v:{goal} }                 goal = เป้าอ่านรวม ชั่วโมงต่อสัปดาห์
-members/{uid}              { ok, at, up, log, v:{name, hue, form} }     ok เป็น false เมื่อถูกนำออก
+members/{uid}              { ok, at, up, log, v:{name, hue, form} }     ok เป็น false เมื่อถูกนำออก เจ้าของเว็บเปลี่ยนชื่อให้คนอื่นได้ ประวัติลง act 'join' why 'name'
 asks/{uid}                 { at, email, v }                             คำขอเข้ากลุ่ม ลบเมื่อรับหรือไม่รับ
 items/{id}                 { kind, of, by, at, up, mod, ed, act, log, gone, flags, likes, v }
 items/{room}/results/{uid} { at } แล้วเติม { right, total, sec, done }  ของคนอื่นอ่านได้หลังปิดสนาม
